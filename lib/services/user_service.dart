@@ -150,4 +150,15 @@ class UserService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
+
+  /// Clears [UserProfile.needsLegacyAuthMigration] after the user finished the
+  /// in-app migration (e.g. linked email/password). Safe to call once per user.
+  Future<void> markLegacyAuthMigrationComplete(String uid) async {
+    debugPrint('[UserService] markLegacyAuthMigrationComplete uid=$uid');
+    await _users.doc(uid).update({
+      'needsLegacyAuthMigration': false,
+      'legacyAuthMigrationCompletedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
 }

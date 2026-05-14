@@ -100,4 +100,76 @@ class AuthService {
     debugPrint('[AuthService] signOut');
     await _auth.signOut();
   }
+
+  // ---------------------------------------------------------------------------
+  // Multi-provider (link Google account ↔ email/password)
+  // ---------------------------------------------------------------------------
+
+  /// Whether this user can already sign in with email + password.
+  bool userHasPasswordProvider(User user) {
+    final has = user.providerData.any(
+      (p) => p.providerId == EmailAuthProvider.PROVIDER_ID,
+    );
+    debugPrint('[AuthService] userHasPasswordProvider uid=${user.uid} -> $has');
+    return has;
+  }
+
+  /// Web-only: re-authenticate with Google (e.g. before linking credentials).
+  Future<void> reauthenticateWithGoogleWeb() async {
+    if (!kIsWeb) {
+      throw UnsupportedError(
+        'Google re-auth is web-only on this build.',
+      );
+    }
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Not signed in.');
+    debugPrint('[AuthService] reauthenticateWithGoogleWeb uid=${user.uid}');
+    final provider = GoogleAuthProvider()..addScope('email');
+    await user.reauthenticateWithPopup(provider);
+  }
+
+  /// Links email/password to the **current** user (e.g. after Google sign-in).
+  ///
+  /// [email] defaults to [User.email]. Throws if the account has no email.
+  /// On `requires-recent-login`, performs one Google re-auth (web) and retries.
+  Future<void> linkEmailPasswordToCurrentUser({
+    required String password,
+    String? email,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Not signed in.');
+    final resolved = (email ?? user.email)?.trim();
+    if (resolved == null || resolved.isEmpty) {
+      throw StateError('No email on this account; cannot link a password.');
+    }
+    debugPrint(
+      '[AuthService] linkEmailPasswordToCurrentUser uid=${user.uid} email=$resolved',
+    );
+
+    Future<void> attempt() async {
+      final cred = EmailAuthProvider.credential(
+        email: resolved,
+        password: password,
+      );
+      await user.linkWithCredential(cred);
+      await user.reload();
+      debugPrint(
+        '[AuthService] linkEmailPassword linked; providers=${_auth.currentUser?.providerData.map((p) => p.providerId).toList()}',
+      );
+    }
+
+    try {
+      await attempt();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login' && kIsWeb) {
+        debugPrint(
+          '[AuthService] linkEmailPassword requires-recent-login; reauth then retry',
+        );
+        await reauthenticateWithGoogleWeb();
+        await attempt();
+      } else {
+        rethrow;
+      }
+    }
+  }
 }

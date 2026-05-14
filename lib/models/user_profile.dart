@@ -21,6 +21,12 @@ class UserProfile {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// When true (set in Firestore by support/admin), Settings shows a one-time
+  /// migration prompt so the user links email/password and clears the flag.
+  final bool needsLegacyAuthMigration;
+
+  final DateTime? legacyAuthMigrationCompletedAt;
+
   const UserProfile({
     required this.uid,
     required this.handle,
@@ -29,6 +35,8 @@ class UserProfile {
     this.emailVerified = false,
     this.createdAt,
     this.updatedAt,
+    this.needsLegacyAuthMigration = false,
+    this.legacyAuthMigrationCompletedAt,
   });
 
   factory UserProfile.fromMap(String uid, Map<String, dynamic> map) {
@@ -40,6 +48,10 @@ class UserProfile {
       emailVerified: (map['emailVerified'] as bool?) ?? false,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
+      needsLegacyAuthMigration:
+          (map['needsLegacyAuthMigration'] as bool?) ?? false,
+      legacyAuthMigrationCompletedAt:
+          (map['legacyAuthMigrationCompletedAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -49,6 +61,8 @@ class UserProfile {
         'displayName': displayName,
         'email': email,
         'emailVerified': emailVerified,
+        'needsLegacyAuthMigration': needsLegacyAuthMigration,
+        'legacyAuthMigrationCompletedAt': legacyAuthMigrationCompletedAt,
       };
 
   UserProfile copyWith({
@@ -56,6 +70,8 @@ class UserProfile {
     String? displayName,
     String? email,
     bool? emailVerified,
+    bool? needsLegacyAuthMigration,
+    DateTime? legacyAuthMigrationCompletedAt,
   }) {
     return UserProfile(
       uid: uid,
@@ -65,6 +81,10 @@ class UserProfile {
       emailVerified: emailVerified ?? this.emailVerified,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      needsLegacyAuthMigration:
+          needsLegacyAuthMigration ?? this.needsLegacyAuthMigration,
+      legacyAuthMigrationCompletedAt: legacyAuthMigrationCompletedAt ??
+          this.legacyAuthMigrationCompletedAt,
     );
   }
 }

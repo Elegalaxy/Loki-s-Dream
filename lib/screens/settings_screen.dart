@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -180,55 +181,301 @@ class _AdvancedSectionState extends State<_AdvancedSection> {
 }
 
 /// Account block: display name, handle, email verification status, sign-out.
-class _AccountSection extends StatelessWidget {
+class _AccountSection extends StatefulWidget {
   const _AccountSection();
+
+  @override
+  State<_AccountSection> createState() => _AccountSectionState();
+}
+
+class _AccountSectionState extends State<_AccountSection> {
+  bool _migrationBusy = false;
 
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthService>();
     final users = context.read<UserService>();
-    final user = auth.currentUser;
-    if (user == null) {
-      return const Text('Not signed in.');
-    }
-    return StreamBuilder<UserProfile?>(
-      stream: users.watchProfile(user.uid),
-      builder: (context, snap) {
-        final profile = snap.data;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _AccountRow(
-              label: 'Display name',
-              value: profile?.displayName ?? '—',
-              actionLabel: 'Edit',
-              onAction: profile == null
-                  ? null
-                  : () => _showEditDisplayNameDialog(context, users, profile),
-            ),
-            _LockedRow(
-              label: 'Handle',
-              value: profile == null ? '—' : '@${profile.handle}',
-            ),
-            _AccountRow(label: 'Email', value: user.email ?? '—'),
-            _AccountRow(
-              label: 'Email verified',
-              value: user.emailVerified ? 'Yes' : 'No',
-              actionLabel: user.emailVerified ? null : 'Resend',
-              onAction: user.emailVerified
-                  ? null
-                  : () => _resendVerification(context, auth, users, user),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => auth.signOut(),
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
-            ),
-          ],
+    return StreamBuilder<User?>(
+      stream: auth.userChanges,
+      builder: (context, authSnap) {
+        final user = authSnap.data ?? auth.currentUser;
+        if (user == null) {
+          return const Text('Not signed in.');
+        }
+        return StreamBuilder<UserProfile?>(
+          stream: users.watchProfile(user.uid),
+          builder: (context, snap) {
+            final profile = snap.data;
+            final theme = Theme.of(context);
+            final hasPassword = auth.userHasPasswordProvider(user);
+            final seen = <String>{};
+            final methodLabels = <String>[];
+            for (final p in user.providerData) {
+              if (seen.add(p.providerId)) {
+                methodLabels.add(_providerLabel(p.providerId));
+              }
+            }
+            final methodsText =
+                methodLabels.isEmpty ? '—' : methodLabels.join(', ');
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (profile?.needsLegacyAuthMigration == true) ...[
+                  Card(
+                    color: theme.colorScheme.errorContainer.withValues(
+                      alpha: 0.35,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Account migration',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Your profile is marked for a one-time migration. '
+                            'Add an email/password sign-in below if you have not '
+                            'already, then tap Complete migration. This button '
+                            'can only be used once.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed: _migrationBusy || !hasPassword
+                                ? null
+                                : () => _completeLegacyMigration(
+                                      context,
+                                      auth,
+                                      users,
+                                      user.uid,
+                                    ),
+                            child: _migrationBusy
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Complete migration'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                _AccountRow(
+                  label: 'Display name',
+                  value: profile?.displayName ?? '—',
+                  actionLabel: 'Edit',
+                  onAction: profile == null
+                      ? null
+                      : () => _showEditDisplayNameDialog(
+                            context,
+                            users,
+                            profile,
+                          ),
+                ),
+                _LockedRow(
+                  label: 'Handle',
+                  value: profile == null ? '—' : '@${profile.handle}',
+                ),
+                _AccountRow(label: 'Email', value: user.email ?? '—'),
+                _LockedRow(
+                  label: 'Sign-in methods',
+                  value: methodsText,
+                ),
+                if (user.email != null &&
+                    user.email!.trim().isNotEmpty &&
+                    !hasPassword) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _showAddPasswordDialog(context, auth),
+                    icon: const Icon(Icons.password_outlined),
+                    label: const Text('Add email/password sign-in'),
+                  ),
+                  Text(
+                    kIsWeb
+                        ? 'Use the same email as your account. After linking, '
+                            'you can sign in with email and password on any device.'
+                        : 'Use the same email as your account. You can then '
+                            'sign in with email and password.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                _AccountRow(
+                  label: 'Email verified',
+                  value: user.emailVerified ? 'Yes' : 'No',
+                  actionLabel: user.emailVerified ? null : 'Resend',
+                  onAction: user.emailVerified
+                      ? null
+                      : () => _resendVerification(context, auth, users, user),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => auth.signOut(),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
+  }
+
+  Future<void> _completeLegacyMigration(
+    BuildContext context,
+    AuthService auth,
+    UserService users,
+    String uid,
+  ) async {
+    debugPrint('[Settings] legacy migration complete tapped uid=$uid');
+    setState(() => _migrationBusy = true);
+    try {
+      await users.markLegacyAuthMigrationComplete(uid);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Migration completed.')),
+      );
+    } catch (e) {
+      debugPrint('[Settings] markLegacyAuthMigrationComplete failed: $e');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Migration failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _migrationBusy = false);
+    }
+  }
+
+  Future<void> _showAddPasswordDialog(
+    BuildContext context,
+    AuthService auth,
+  ) async {
+    final user = auth.currentUser;
+    if (user == null) return;
+    final email = user.email?.trim() ?? '';
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This account has no email; password sign-in cannot be added.'),
+        ),
+      );
+      return;
+    }
+
+    final pass = TextEditingController();
+    final confirm = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    String? error;
+    bool busy = false;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Add email/password sign-in'),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Password will be linked to:', style: Theme.of(ctx).textTheme.bodySmall),
+                const SizedBox(height: 4),
+                Text(email, style: Theme.of(ctx).textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: pass,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'New password (min 6)'),
+                  validator: (v) => (v == null || v.length < 6)
+                      ? 'Use at least 6 characters.'
+                      : null,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: confirm,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Confirm password'),
+                  validator: (v) =>
+                      v != pass.text ? 'Passwords do not match.' : null,
+                ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      error!,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setLocal(() {
+                        busy = true;
+                        error = null;
+                      });
+                      try {
+                        debugPrint(
+                          '[Settings] linkEmailPassword tap uid=${user.uid}',
+                        );
+                        await auth.linkEmailPasswordToCurrentUser(
+                          password: pass.text,
+                        );
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } on FirebaseAuthException catch (e) {
+                        debugPrint(
+                          '[Settings] linkEmailPassword FirebaseAuthException ${e.code}',
+                        );
+                        setLocal(() {
+                          busy = false;
+                          error = _humanizeLinkAuthError(e);
+                        });
+                      } catch (e) {
+                        debugPrint('[Settings] linkEmailPassword error: $e');
+                        setLocal(() {
+                          busy = false;
+                          error = e.toString();
+                        });
+                      }
+                    },
+              child: const Text('Link password'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    pass.dispose();
+    confirm.dispose();
+
+    if (ok == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password linked. You can sign in with email next time.'),
+        ),
+      );
+    }
   }
 
   Future<void> _showEditDisplayNameDialog(
@@ -540,3 +787,28 @@ class _LockedRow extends StatelessWidget {
 
 String _capitalize(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+String _providerLabel(String providerId) {
+  if (providerId == GoogleAuthProvider.PROVIDER_ID) return 'Google';
+  if (providerId == EmailAuthProvider.PROVIDER_ID) return 'Email/password';
+  return providerId;
+}
+
+String _humanizeLinkAuthError(FirebaseAuthException e) {
+  switch (e.code) {
+    case 'provider-already-linked':
+      return 'Email/password is already enabled for this account.';
+    case 'credential-already-in-use':
+      return 'That email/password is already linked to a different account.';
+    case 'weak-password':
+      return 'Password is too weak (use at least 6 characters).';
+    case 'invalid-email':
+      return 'That email address is invalid.';
+    case 'requires-recent-login':
+      return 'For security, sign out and sign in again, then retry.';
+    case 'network-request-failed':
+      return 'Network error. Check your connection.';
+    default:
+      return e.message ?? e.code;
+  }
+}
