@@ -1,4 +1,5 @@
 import '../models/game_options.dart' show Difficulty;
+import '../models/power_system.dart';
 import '../models/world.dart';
 
 /// A complete preset world (top-level + first version) before it gets written
@@ -19,7 +20,7 @@ class PresetWorldSpec {
   final WorldTone tone;
   final List<String> themes;
   final String timePeriod;
-  final String magicSystem;
+  final List<PowerSystem> powerSystems;
   final String technologyLevel;
   final List<String> factions;
   final List<String> importantLocations;
@@ -43,7 +44,7 @@ class PresetWorldSpec {
     required this.tone,
     required this.themes,
     required this.timePeriod,
-    required this.magicSystem,
+    required this.powerSystems,
     required this.technologyLevel,
     required this.factions,
     required this.importantLocations,
@@ -80,10 +81,18 @@ const List<PresetWorldSpec> kPresetWorlds = <PresetWorldSpec>[
     tone: WorldTone.grim,
     themes: ['faith', 'sacrifice', 'cosmic-indifference'],
     timePeriod: 'Late iron age with proto-medieval theocratic rule.',
-    magicSystem:
-        'Embergift: only those marked by the volcano-god can shape heat without '
-        'burning. Marks are paid for in years of life. Ash-witches are feared, '
-        'tolerated, and used.',
+    powerSystems: [
+      PowerSystem(
+        name: 'Embergift',
+        template: 'divine',
+        prevalence: 'rare',
+        sources: <String>['granted', 'divine'],
+        rules:
+            'Costs: Marks are paid for in years of life.\n\n'
+            'Only those marked by the volcano-god can shape heat without burning. '
+            'Ash-witches are feared, tolerated, and used.',
+      ),
+    ],
     technologyLevel:
         'Bronze tools, hand-forged steel, lantern oil, no gunpowder. Lifts of '
         'rope and counterweight connect the tiers.',
@@ -140,9 +149,17 @@ const List<PresetWorldSpec> kPresetWorlds = <PresetWorldSpec>[
     timePeriod:
         'Roughly 240 years post-Diaspora. Most of humanity lives on rotating '
         'habitats around three star systems.',
-    magicSystem:
-        'No magic. "Thread comms" are a faster-than-light messaging trick built '
-        'on lattice antennae; how they actually work is classified above your pay grade.',
+    powerSystems: [
+      PowerSystem(
+        name: 'Thread comms',
+        template: 'none',
+        prevalence: 'unknown',
+        sources: <String>['technological'],
+        rules:
+            'No magic. "Thread comms" are a faster-than-light messaging trick built '
+            'on lattice antennae; how they actually work is classified above your pay grade.',
+      ),
+    ],
     technologyLevel:
         'Mature spacefaring with limited FTL communication, conventional '
         'fusion propulsion, partial cybernetics, no true AGI (or so the corporate line says).',
@@ -202,9 +219,18 @@ const List<PresetWorldSpec> kPresetWorlds = <PresetWorldSpec>[
     themes: ['complicity', 'small-town-secrets', 'wrongness'],
     timePeriod:
         'Early 20th century, fishing village. Electricity is rare, motorboats are new.',
-    magicSystem:
-        'Unstated but real. The wells are old and listen. Some villagers can '
-        'borrow the listening for a price they don\'t talk about.',
+    powerSystems: [
+      PowerSystem(
+        name: 'The Listening',
+        template: 'eldritch',
+        prevalence: 'hidden',
+        sources: <String>['contractual', 'parasitic'],
+        rules:
+            'Costs: Borrowing the listening always demands an unnamed price.\n\n'
+            'Unstated but real. The wells are old and listen. Some villagers can '
+            'borrow the listening for a price they do not talk about.',
+      ),
+    ],
     technologyLevel:
         'Pre-industrial maritime with rare modern intrusions (a single '
         'telephone at the post office, a few oil-engine boats).',
@@ -264,10 +290,19 @@ const List<PresetWorldSpec> kPresetWorlds = <PresetWorldSpec>[
     timePeriod:
         'A vaguely 19th-century-ish town with electric kettles and gas lamps; '
         'time runs slightly different on Sundays.',
-    magicSystem:
-        'Small magic, performed in everyday objects: bread that holds a mood, '
-        'thread that remembers, glass that breathes. No spellbooks. Everyone '
-        'in town knows at least one knack.',
+    powerSystems: [
+      PowerSystem(
+        name: 'Small magic',
+        template: 'wild-magic',
+        prevalence: 'common',
+        sources: <String>['innate', 'learned'],
+        rules:
+            'Costs: Works best in handmade objects and everyday rituals.\n\n'
+            'Small magic is performed in everyday objects: bread that holds a mood, '
+            'thread that remembers, glass that breathes. No spellbooks. Everyone '
+            'in town knows at least one knack.',
+      ),
+    ],
     technologyLevel:
         'Pre-modern with cosy anachronisms (steam, electricity in some buildings, no cars).',
     factions: [
@@ -326,9 +361,18 @@ const List<PresetWorldSpec> kPresetWorlds = <PresetWorldSpec>[
     themes: ['scarcity', 'memory', 'who-owns-the-past'],
     timePeriod:
         'Roughly two centuries after the Withdrawing (an unexplained mass-evaporation event).',
-    magicSystem:
-        'Most "magic" is dehydrated chemistry, scavenged tech and salt-witch '
-        'hedging. Some salt-witches really do read the future in a cup of brine, though.',
+    powerSystems: [
+      PowerSystem(
+        name: 'Salt-witch hedging',
+        template: 'custom',
+        prevalence: 'rare',
+        sources: <String>['learned', 'technological'],
+        rules:
+            'Costs: Brine rituals are unreliable and dangerous in drought conditions.\n\n'
+            'Most "magic" is dehydrated chemistry, scavenged tech and salt-witch '
+            'hedging. Some salt-witches really do read the future in a cup of brine.',
+      ),
+    ],
     technologyLevel:
         'Salvage-tier industrial: solar, wind, recovered electronics. No new '
         'manufacturing capacity. Everything is repaired, never replaced.',

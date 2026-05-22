@@ -50,19 +50,29 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------------
     // usernames/{handleLower}  (PRD §7)
-    //   Doc id is the lowercased handle. Stores { uid, createdAt, releasedAt }.
-    //   Created/updated only as part of a claim/change transaction.
+    //   Doc id is the lowercased handle. Stores
+    //     { uid, email, createdAt, releasedAt }.
+    //   `email` is mirrored from `users/{uid}.email` so that logged-out
+    //   clients can resolve a handle to an email for "sign in with handle"
+    //   (single-field email-or-handle login). Created/updated only as part
+    //   of a claim/change transaction (UserService).
+    //
+    //   Privacy: `get` is intentionally public so handle→email resolution
+    //   works before sign-in. `list` is NOT public, so the collection
+    //   cannot be dumped — an attacker must already know a specific handle
+    //   to learn its email.
     // ---------------------------------------------------------------------
     match /usernames/{handleLower} {
-      allow read: if signedIn();
+      allow get: if true;
+      allow list: if signedIn();
 
       // Claim: only when the doc doesn't exist yet, and uid == auth.uid.
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid;
 
       // Update: only the current owner may overwrite (e.g., to release on
-      // handle change). New owner is the same auth.uid, OR uid is being set
-      // to null (release).
+      // handle change, or to refresh the cached email). New owner is the
+      // same auth.uid, OR uid is being set to null (release).
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && (
@@ -160,6 +170,25 @@ service cloud.firestore {
         allow delete: if signedIn()
           && get(/databases/$(database)/documents/worlds/$(worldId)).data.authorUid == request.auth.uid;
       }
+    }
+
+    // ---------------------------------------------------------------------
+    // config/{docId}  (editable app-wide lists: categories, tones, themes,
+    //                  archetypes, eras, powerSources, powerPrevalence)
+    //
+    //   Read:   any signed-in user (consumed by the world builder).
+    //   Create: any signed-in user — this allows the app to seed missing
+    //           docs from its hardcoded fallbacks on first run, so a fresh
+    //           Firestore project doesn't require manual setup. Only allowed
+    //           when the doc does not already exist (`resource == null`),
+    //           so first-write wins and later users can't reset it.
+    //   Update/Delete: denied. Edit in Firebase Console (admin SDK bypasses
+    //           rules); a future admin panel will rewire this.
+    // ---------------------------------------------------------------------
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && resource == null;
+      allow update, delete: if false;
     }
 
     // ---------------------------------------------------------------------

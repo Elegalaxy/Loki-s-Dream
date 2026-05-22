@@ -2,9 +2,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/game_options.dart';
 import '../models/world.dart';
 import '../providers/session_provider.dart';
 import '../services/world_service.dart';
+import '../widgets/new_game_dialog.dart';
 import 'game_screen.dart';
 import 'world_builder_screen.dart';
 
@@ -91,6 +93,60 @@ class _WorldDetailBody extends StatelessWidget {
   final World world;
   final WorldVersion version;
 
+  bool get _canDelete {
+    final user = FirebaseAuth.instance.currentUser;
+    return user != null && user.uid == world.authorUid && !world.isPreset;
+  }
+
+  Future<void> _confirmAndDeleteWorld(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete world?'),
+        content: Text(
+          'This will permanently delete "${world.title}" and all published versions.\n\n'
+          'This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      await context.read<WorldService>().deleteWorld(
+            worldId: world.id,
+            authorUid: user.uid,
+          );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('World deleted.')),
+      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      debugPrint('[WorldDetail] delete failed: $e');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete world: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -147,8 +203,22 @@ class _WorldDetailBody extends StatelessWidget {
           _LabelValue(label: 'Time period', value: version.timePeriod),
         if (version.technologyLevel.isNotEmpty)
           _LabelValue(label: 'Technology', value: version.technologyLevel),
-        if (version.magicSystem.isNotEmpty)
-          _LabelValue(label: 'Magic / paranormal', value: version.magicSystem),
+        if (version.powerSystems.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('Power systems', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          for (final p in version.powerSystems) ...[
+            Text(
+              '  • ${p.name.trim().isEmpty ? '(unnamed)' : p.name}'
+              ' (${p.template}, ${p.prevalence})',
+            ),
+            if (p.rules.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 16, top: 2, bottom: 2),
+                child: Text(p.rules, style: theme.textTheme.bodySmall),
+              ),
+          ],
+        ],
         if (version.factions.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text('Factions', style: theme.textTheme.labelLarge),
@@ -191,6 +261,13 @@ class _WorldDetailBody extends StatelessWidget {
         ],
 
         const SizedBox(height: 32),
+        if (_canDelete)
+          OutlinedButton.icon(
+            onPressed: () => _confirmAndDeleteWorld(context),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Delete world'),
+          ),
+        if (_canDelete) const SizedBox(height: 12),
         _TryThisWorldButton(world: world, version: version),
         const SizedBox(height: 24),
       ],
@@ -254,33 +331,45 @@ class _TryThisWorldButton extends StatelessWidget {
   final World world;
   final WorldVersion version;
 
-  Future<void> _confirmAndStart(BuildContext context) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Try this world?'),
-        content: Text(
-          'Starting "${world.title}" will reset your current save and begin a fresh game in this world.\n\n'
-          'Save slots arrive in Stage 6 — for now there is only one active save.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Start'),
-          ),
-        ],
-      ),
+  /// Pre-fills the NewGameDialog:
+  /// - difficulty: world's suggested override, falling back to the player's
+  ///   current run difficulty, then defaults. (Still changeable in the dialog.)
+  /// - deathModel / lethalWarning: carry over from the player's current run
+  ///   so swapping worlds doesn't lose their preferred punishment level.
+  GameOptions _initialOptions(BuildContext context) {
+    final current = context.read<SessionProvider>().session?.gameOptions ??
+        GameOptions.defaults();
+    return current.copyWith(
+      difficulty: version.difficultyOverride ?? current.difficulty,
     );
-    if (confirm != true || !context.mounted) return;
+  }
+
+  Future<void> _confirmAndStart(BuildContext context) async {
+    debugPrint(
+      '[WorldDetail] Try this world tapped world=${world.id} version=${version.versionId}',
+    );
+    final initial = _initialOptions(context);
+    final options = await NewGameDialog.show(
+      context,
+      initial: initial,
+      warningText:
+          'Starting "${world.title}" will reset your current save. '
+          'Save slots arrive in Stage 6 — for now there is only one active save.',
+    );
+    if (options == null || !context.mounted) return;
 
     final provider = context.read<SessionProvider>();
     final nav = Navigator.of(context);
     try {
-      await provider.startNewGameFromWorld(world: world, version: version);
+      debugPrint(
+        '[WorldDetail] startNewGameFromWorld world=${world.id} '
+        'version=${version.versionId} options=${options.toMap()}',
+      );
+      await provider.startNewGameFromWorld(
+        world: world,
+        version: version,
+        options: options,
+      );
       nav.pop();
       await nav.push(
         MaterialPageRoute<void>(builder: (_) => const GameScreen()),
@@ -300,7 +389,7 @@ class _TryThisWorldButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton.icon(
         icon: const Icon(Icons.play_arrow),
-        label: const Text('Try this world (resets your current save)'),
+        label: const Text('Try this world'),
         onPressed: () => _confirmAndStart(context),
       ),
     );

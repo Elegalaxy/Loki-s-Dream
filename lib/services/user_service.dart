@@ -66,6 +66,7 @@ class UserService {
       }
       tx.set(usernameRef, {
         'uid': uid,
+        'email': email,
         'createdAt': FieldValue.serverTimestamp(),
         'releasedAt': null,
       });
@@ -123,13 +124,19 @@ class UserService {
           throw HandleTakenException(newHandle);
         }
       }
+      // Read the current email off the user doc so the new username doc
+      // carries it forward (needed for handle-based sign-in lookup).
+      final userSnap = await tx.get(userRef);
+      final currentEmail = userSnap.data()?['email'] as String?;
       tx.set(newRef, {
         'uid': uid,
+        'email': currentEmail,
         'createdAt': FieldValue.serverTimestamp(),
         'releasedAt': null,
       });
       tx.set(oldRef, {
         'uid': null,
+        'email': null,
         'releasedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       tx.update(userRef, {
@@ -137,6 +144,71 @@ class UserService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+  }
+
+  /// Resolves a handle to the email address of its owner, used by the
+  /// "sign in with handle" flow. Returns `null` when the handle doesn't
+  /// exist or has no cached email yet (pre-migration accounts).
+  ///
+  /// This read is intentionally allowed for logged-out clients by
+  /// firestore.rules (`usernames/*` `allow get: if true`). Only `get` is
+  /// public — `list` still requires auth — so an attacker must already know
+  /// a handle to learn the email.
+  Future<String?> resolveEmailForHandle(String handle) async {
+    final handleLower = handle.trim().toLowerCase();
+    if (handleLower.isEmpty) return null;
+    debugPrint('[UserService] resolveEmailForHandle handle=$handleLower');
+    try {
+      final snap = await _usernames.doc(handleLower).get();
+      if (!snap.exists) {
+        debugPrint('[UserService] resolveEmailForHandle -> no such handle');
+        return null;
+      }
+      final data = snap.data();
+      final email = data?['email'] as String?;
+      final uid = data?['uid'] as String?;
+      debugPrint(
+        '[UserService] resolveEmailForHandle -> uid=$uid hasEmail=${email != null}',
+      );
+      if (email == null || email.isEmpty) return null;
+      return email;
+    } catch (e) {
+      debugPrint('[UserService] resolveEmailForHandle failed: $e');
+      return null;
+    }
+  }
+
+  /// Best-effort backfill: after a successful email/password sign-in, mirror
+  /// the current FirebaseAuth email into `usernames/{handleLower}.email` so
+  /// the next handle-login works.
+  ///
+  /// Reads the profile to find the user's handle, then writes the email with
+  /// `merge: true`. Idempotent. Swallows errors — login should not fail just
+  /// because the cache write failed.
+  Future<void> syncUsernameEmailFromAuth({
+    required String uid,
+    required String email,
+  }) async {
+    try {
+      final profile = await getProfile(uid);
+      if (profile == null) {
+        debugPrint(
+          '[UserService] syncUsernameEmailFromAuth: no profile for uid=$uid',
+        );
+        return;
+      }
+      final handleLower = profile.handle.trim().toLowerCase();
+      if (handleLower.isEmpty) return;
+      debugPrint(
+        '[UserService] syncUsernameEmailFromAuth uid=$uid handle=$handleLower',
+      );
+      await _usernames.doc(handleLower).set(
+        {'email': email},
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      debugPrint('[UserService] syncUsernameEmailFromAuth failed: $e');
+    }
   }
 
   /// Syncs the cached `emailVerified` flag from FirebaseAuth into the profile.

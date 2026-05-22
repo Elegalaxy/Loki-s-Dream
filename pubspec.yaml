@@ -39,7 +39,11 @@ dependencies:
   firebase_auth: ^6.5.0
   cloud_firestore: ^6.4.0
   flutter_dotenv: ^6.0.1
-  google_generative_ai: ^0.4.7
+  # 3.12.1 misses `import 'package:meta/meta.dart';` for @internal (web compile fails).
+  # After pub get run: dart run tool/ensure_firebase_ai_meta_import.dart
+  firebase_ai: ^3.12.1
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +68,12 @@ flutter:
   uses-material-design: true
 
   assets:
+    # WARNING: .env is bundled into the web build and is publicly readable by
+    # anyone who visits the deployed site (e.g. /assets/.env on Vercel). It
+    # currently holds GEMINI_API_KEY because we route Gemini through the
+    # Developer API directly (Firebase AI Logic disabled — see
+    # lib/services/gemini_service.dart). Mitigate by restricting the key in
+    # GCP (HTTP-referrer + per-key quota) and rotate frequently.
     - .env
 
   # To add assets to your application, add an assets section, like this:

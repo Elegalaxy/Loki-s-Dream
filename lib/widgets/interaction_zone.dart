@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -79,6 +80,7 @@ class _ChoiceButton extends StatelessWidget {
   final LethalWarning lethalWarning;
 
   bool get _isLethal => choice.dangerLevel == DangerLevel.lethal;
+  bool get _isCatastrophic => _isLethal && choice.isCatastrophic;
   bool get _showIcon =>
       _isLethal && lethalWarning != LethalWarning.none;
   bool get _needsConfirmation =>
@@ -86,14 +88,29 @@ class _ChoiceButton extends StatelessWidget {
 
   Future<void> _onTap(BuildContext context) async {
     if (_needsConfirmation) {
+      debugPrint(
+        '[InteractionZone] confirm dialog: '
+        'catastrophic=$_isCatastrophic text="${choice.text}"',
+      );
+      final dialogTitle =
+          _isCatastrophic ? 'This is suicide' : 'This may kill you';
+      final dialogBody = _isCatastrophic
+          ? '"${choice.text}" reads as a near-certain death. The narrator '
+              'is not bluffing. If you somehow survive, the payoff would be '
+              'legendary.\n\nProceed anyway?'
+          : '"${choice.text}" is judged as a likely lethal action. Proceed?';
+      final confirmButton =
+          _isCatastrophic ? 'Embrace oblivion' : 'Take the risk';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.warning_amber, size: 36, color: Colors.redAccent),
-          title: const Text('This may kill you'),
-          content: Text(
-            '"${choice.text}" is judged as a likely lethal action. Proceed?',
+          icon: Icon(
+            _isCatastrophic ? Icons.dangerous : Icons.warning_amber,
+            size: 36,
+            color: _isCatastrophic ? Colors.red.shade900 : Colors.redAccent,
           ),
+          title: Text(dialogTitle),
+          content: Text(dialogBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
@@ -101,12 +118,18 @@ class _ChoiceButton extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Take the risk'),
+              child: Text(confirmButton),
             ),
           ],
         ),
       );
       if (confirmed != true) return;
+    } else {
+      debugPrint(
+        '[InteractionZone] no confirm: lethal=$_isLethal '
+        'catastrophic=$_isCatastrophic warning=${lethalWarning.name} '
+        'text="${choice.text}"',
+      );
     }
     if (!context.mounted) return;
     await context.read<SessionProvider>().submitPresetChoice(choice);
@@ -115,7 +138,7 @@ class _ChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final children = <Widget>[Text(choice.text)];
+    final children = <Widget>[Text(_capFirst(choice.text))];
     if (_showIcon) {
       children.insert(
         0,
@@ -134,4 +157,15 @@ class _ChoiceButton extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
+}
+
+/// Safety-cap helper: upper-cases the first character if it's a lowercase
+/// letter. Used to keep LLM-authored choice text reading like a sentence
+/// even when the model occasionally returns lowercase.
+String _capFirst(String s) {
+  if (s.isEmpty) return s;
+  final first = s[0];
+  final upper = first.toUpperCase();
+  if (first == upper) return s;
+  return upper + s.substring(1);
 }

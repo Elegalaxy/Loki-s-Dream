@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/preset_worlds.dart';
+import '../models/player_grant.dart';
 import '../models/user_profile.dart';
 import '../models/world.dart';
 import '../models/world_draft.dart';
@@ -110,7 +111,7 @@ class WorldService {
             tone: spec.tone,
             themes: spec.themes,
             timePeriod: spec.timePeriod,
-            magicSystem: spec.magicSystem,
+            powerSystems: spec.powerSystems,
             technologyLevel: spec.technologyLevel,
             factions: spec.factions,
             importantLocations: spec.importantLocations,
@@ -119,6 +120,7 @@ class WorldService {
             playerStartingLocation: spec.playerStartingLocation,
             playerStartingInventory: spec.playerStartingInventory,
             playerStartingHealth: spec.playerStartingHealth,
+            playerGrants: const <PlayerGrant>[],
             difficultyOverride: spec.difficultyOverride,
             authorUid: author.uid,
             createdAt: null,
@@ -153,7 +155,7 @@ class WorldService {
         tone: spec.tone,
         themes: spec.themes,
         timePeriod: spec.timePeriod,
-        magicSystem: spec.magicSystem,
+        powerSystems: spec.powerSystems,
         technologyLevel: spec.technologyLevel,
         factions: spec.factions,
         importantLocations: spec.importantLocations,
@@ -162,6 +164,7 @@ class WorldService {
         playerStartingLocation: spec.playerStartingLocation,
         playerStartingInventory: spec.playerStartingInventory,
         playerStartingHealth: spec.playerStartingHealth,
+        playerGrants: const <PlayerGrant>[],
         difficultyOverride: spec.difficultyOverride,
         authorUid: author.uid,
         createdAt: null,
@@ -275,5 +278,42 @@ class WorldService {
     await batch.commit();
     debugPrint('[WorldService] publishWorld $worldId -> $versionId');
     return versionId;
+  }
+
+  /// Deletes a world authored by [authorUid], including all `versions/*` docs.
+  ///
+  /// Firestore does not cascade subcollection deletes automatically, so we
+  /// delete versions in chunks first, then remove the parent world doc.
+  Future<void> deleteWorld({
+    required String worldId,
+    required String authorUid,
+  }) async {
+    final worldRef = _worlds.doc(worldId);
+    final snap = await worldRef.get();
+    if (!snap.exists) {
+      throw StateError('World not found');
+    }
+    final data = snap.data()!;
+    if ((data['authorUid'] as String?) != authorUid) {
+      throw StateError('Not the author of this world');
+    }
+
+    final versionsRef = worldRef.collection('versions');
+    int deletedVersions = 0;
+    while (true) {
+      final page = await versionsRef.limit(400).get();
+      if (page.docs.isEmpty) break;
+      final batch = _db.batch();
+      for (final doc in page.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      deletedVersions += page.docs.length;
+    }
+
+    await worldRef.delete();
+    debugPrint(
+      '[WorldService] deleteWorld $worldId deletedVersions=$deletedVersions',
+    );
   }
 }

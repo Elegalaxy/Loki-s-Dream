@@ -5,11 +5,16 @@ import 'package:provider/provider.dart';
 
 import '../models/game_options.dart';
 import '../models/gemini_model_option.dart';
+import '../models/llm_backend_prefs.dart';
+import '../models/ollama_listed_model.dart';
 import '../models/session.dart';
 import '../models/user_profile.dart';
 import '../providers/session_provider.dart';
 import '../services/auth_service.dart';
+import '../services/llm_prefs_store.dart';
+import '../services/ollama_service.dart';
 import '../services/user_service.dart';
+import '../services/world_migration_service.dart';
 import '../services/world_service.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -25,7 +30,7 @@ class SettingsScreen extends StatelessWidget {
           if (session == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          final selectedId = session.settings.modelId;
+          final selectedGeminiId = session.settings.modelId;
           final isProcessing = session.status == SessionStatus.processingAction;
 
           return ListView(
@@ -68,23 +73,16 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 32),
-              Text(
-                'Story Model',
-                style: Theme.of(context).textTheme.titleMedium,
+              Consumer<LlmPrefsStore>(
+                builder: (context, llmPrefs, _) {
+                  return _StoryBackendSection(
+                    llmPrefs: llmPrefs,
+                    selectedGeminiId: selectedGeminiId,
+                    isProcessing: isProcessing,
+                    onSelectGemini: (id) => provider.updateModel(id),
+                  );
+                },
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Choose which Gemini model writes your next turn. You can change this any time; the next turn will use the new model.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 16),
-              for (final option in GeminiModelCatalog.options)
-                _ModelCard(
-                  option: option,
-                  selected: option.id == selectedId,
-                  disabled: isProcessing,
-                  onSelect: () => provider.updateModel(option.id),
-                ),
               const Divider(height: 32),
               Text(
                 'Account',
@@ -107,6 +105,398 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+class _StoryBackendSection extends StatelessWidget {
+  const _StoryBackendSection({
+    required this.llmPrefs,
+    required this.selectedGeminiId,
+    required this.isProcessing,
+    required this.onSelectGemini,
+  });
+
+  final LlmPrefsStore llmPrefs;
+  final String selectedGeminiId;
+  final bool isProcessing;
+  final ValueChanged<String> onSelectGemini;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (!llmPrefs.ready) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Story backend',
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Cloud uses Gemini (model choice is saved with your account). '
+          'Local uses Ollama on this device; settings stay on this device only.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        SegmentedButton<StoryLlmProvider>(
+          segments: const [
+            ButtonSegment(
+              value: StoryLlmProvider.gemini,
+              label: Text('Gemini (cloud)'),
+              icon: Icon(Icons.cloud_outlined),
+            ),
+            ButtonSegment(
+              value: StoryLlmProvider.ollama,
+              label: Text('Ollama (local)'),
+              icon: Icon(Icons.dns_outlined),
+            ),
+          ],
+          selected: {llmPrefs.provider},
+          onSelectionChanged: isProcessing
+              ? null
+              : (s) {
+                  if (s.isEmpty) return;
+                  final next = s.first;
+                  debugPrint('[Settings] story backend -> $next');
+                  llmPrefs.setProvider(next);
+                },
+          emptySelectionAllowed: false,
+        ),
+        const SizedBox(height: 16),
+        if (llmPrefs.provider == StoryLlmProvider.gemini) ...[
+          Text(
+            'Gemini model',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Choose which Gemini model writes your next turn. You can change this any time.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          for (final option in GeminiModelCatalog.options)
+            _ModelCard(
+              option: option,
+              selected: option.id == selectedGeminiId,
+              disabled: isProcessing,
+              onSelect: () => onSelectGemini(option.id),
+            ),
+        ] else ...[
+          _OllamaSettingsBody(
+            // Keyed on base URL only: a base-URL change should reset the
+            // discovered list (auto-refresh fires on remount), but picking a
+            // chip (which only changes ollamaModel) must NOT remount or it
+            // would trigger a pointless second /api/tags call.
+            key: ObjectKey(llmPrefs.ollamaBaseUrl),
+            llmPrefs: llmPrefs,
+            isProcessing: isProcessing,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _OllamaSettingsBody extends StatefulWidget {
+  const _OllamaSettingsBody({
+    super.key,
+    required this.llmPrefs,
+    required this.isProcessing,
+  });
+
+  final LlmPrefsStore llmPrefs;
+  final bool isProcessing;
+
+  @override
+  State<_OllamaSettingsBody> createState() => _OllamaSettingsBodyState();
+}
+
+class _OllamaSettingsBodyState extends State<_OllamaSettingsBody> {
+  static const String _defaultBaseUrl = 'http://127.0.0.1:11434';
+
+  late final TextEditingController _baseCtrl;
+  late final TextEditingController _modelCtrl;
+  List<OllamaListedModel> _discovered = [];
+  bool _loadingTags = false;
+  String? _listError;
+  // True until the first auto-refresh (triggered on mount) finishes. Used to
+  // swallow the inevitable "connection refused" / timeout error on the very
+  // first open with the default localhost URL, so first-time users don't see
+  // a scary red message before they've configured anything.
+  bool _isFirstAutoRefresh = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _baseCtrl = TextEditingController(text: widget.llmPrefs.ollamaBaseUrl);
+    _modelCtrl = TextEditingController(text: widget.llmPrefs.ollamaModel);
+    widget.llmPrefs.addListener(_onPrefs);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _refreshModels(auto: true);
+    });
+  }
+
+  void _onPrefs() {
+    if (!mounted || !widget.llmPrefs.ready) return;
+    if (_baseCtrl.text != widget.llmPrefs.ollamaBaseUrl) {
+      _baseCtrl.text = widget.llmPrefs.ollamaBaseUrl;
+    }
+    if (_modelCtrl.text != widget.llmPrefs.ollamaModel) {
+      _modelCtrl.text = widget.llmPrefs.ollamaModel;
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.llmPrefs.removeListener(_onPrefs);
+    _baseCtrl.dispose();
+    _modelCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshModels({bool auto = false}) async {
+    final isFirstAuto = auto && _isFirstAutoRefresh;
+    final isDefaultUrl = _baseCtrl.text.trim() == _defaultBaseUrl;
+    if (auto) {
+      debugPrint(
+        '[Settings] Ollama auto-refresh on tab open '
+        '(baseUrl=${_baseCtrl.text}, firstAuto=$isFirstAuto)',
+      );
+    }
+    setState(() {
+      _loadingTags = true;
+      _listError = null;
+    });
+    try {
+      final models = await OllamaService.listLocalModels(_baseCtrl.text);
+      if (!mounted) return;
+      setState(() {
+        _discovered = models;
+        _listError = models.isEmpty
+            ? 'No models reported (pull a model in Ollama first).'
+            : null;
+      });
+      debugPrint('[Settings] Ollama tags count=${models.length}');
+    } catch (e) {
+      if (!mounted) return;
+      final suppress = isFirstAuto && isDefaultUrl;
+      setState(() {
+        _discovered = [];
+        _listError = suppress ? null : '$e';
+      });
+      debugPrint(
+        '[Settings] Ollama list models failed'
+        '${suppress ? ' (suppressed: first auto on default URL)' : ''}: $e',
+      );
+    } finally {
+      if (mounted) setState(() => _loadingTags = false);
+      if (auto) _isFirstAutoRefresh = false;
+    }
+  }
+
+  Future<void> _persistConnection() async {
+    await widget.llmPrefs.setOllamaBaseUrl(_baseCtrl.text);
+    await widget.llmPrefs.setOllamaModel(_modelCtrl.text);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ollama settings saved on this device.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Ollama',
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Point Base URL at your Ollama server, pick or type a model name, then save. '
+          'Turns use this immediately after save.',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (kIsWeb) ...[
+          const SizedBox(height: 8),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              'Web browser + Ollama (CORS)',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Browsers block responses from another origin unless Ollama allows your app\'s origin. '
+                  'Configure Ollama with an allowlist (e.g. OLLAMA_ORIGINS) so your web app\'s URL can call the Ollama API, '
+                  'or use a small same-origin proxy.\n'
+                  'See Ollama docs for “origins” / CORS for your version.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextField(
+          controller: _baseCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Ollama base URL',
+            hintText: 'http://127.0.0.1:11434',
+            border: OutlineInputBorder(),
+          ),
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: widget.isProcessing || _loadingTags
+                    ? null
+                    : _refreshModels,
+                icon: _loadingTags
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+                label: const Text('Refresh model list'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: widget.isProcessing ? null : _persistConnection,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+        if (_listError != null) ...[
+          const SizedBox(height: 8),
+          Text(_listError!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        if (_discovered.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Installed models (tap to use; size = on-disk)',
+            style: theme.textTheme.labelMedium,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final m in _discovered)
+                _OllamaModelChip(
+                  model: m,
+                  selected: m.name == widget.llmPrefs.ollamaModel,
+                  disabled: widget.isProcessing,
+                  onSelect: () async {
+                    _modelCtrl.text = m.name;
+                    await widget.llmPrefs.setOllamaModel(m.name);
+                    debugPrint(
+                      '[Settings] Ollama model chip -> ${m.name} (${m.sizeLabel})',
+                    );
+                  },
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextField(
+          controller: _modelCtrl,
+          decoration: InputDecoration(
+            labelText: 'Model name',
+            hintText: 'e.g. llama3.2 or model from list above',
+            border: const OutlineInputBorder(),
+            errorText: _modelCtrl.text.trim().isEmpty
+                ? 'Required. Pick from list or type a model name, then Save.'
+                : null,
+          ),
+          autocorrect: false,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _persistConnection(),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'This name is sent to Ollama as-is (must match `ollama list`).',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _OllamaModelChip extends StatelessWidget {
+  const _OllamaModelChip({
+    required this.model,
+    required this.selected,
+    required this.disabled,
+    required this.onSelect,
+  });
+
+  final OllamaListedModel model;
+  final bool selected;
+  final bool disabled;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final nameStyle = theme.textTheme.bodySmall?.copyWith(
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+      color: selected ? theme.colorScheme.onPrimaryContainer : null,
+    );
+    final sizeStyle = theme.textTheme.labelSmall?.copyWith(
+      color: selected
+          ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8)
+          : theme.colorScheme.onSurfaceVariant,
+    );
+    return FilterChip(
+      selected: selected,
+      showCheckmark: false,
+      avatar: selected
+          ? Icon(
+              Icons.check_circle,
+              size: 18,
+              color: theme.colorScheme.primary,
+            )
+          : null,
+      label: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(model.name, style: nameStyle),
+          Text(model.sizeLabel, style: sizeStyle),
+        ],
+      ),
+      selectedColor: theme.colorScheme.primaryContainer,
+      side: selected
+          ? BorderSide(color: theme.colorScheme.primary, width: 1.5)
+          : null,
+      onSelected: disabled ? null : (_) => onSelect(),
+    );
+  }
+}
+
 /// Settings → Advanced: seeding curated preset worlds (PRD Stage 4).
 class _AdvancedSection extends StatefulWidget {
   const _AdvancedSection();
@@ -118,6 +508,9 @@ class _AdvancedSection extends StatefulWidget {
 class _AdvancedSectionState extends State<_AdvancedSection> {
   bool _busy = false;
   String? _lastResult;
+
+  bool _migrationBusy = false;
+  String? _migrationResult;
 
   Future<void> _seed(BuildContext context) async {
     final auth = context.read<AuthService>();
@@ -144,6 +537,36 @@ class _AdvancedSectionState extends State<_AdvancedSection> {
       setState(() => _lastResult = 'Seed failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _runWorldMigration(BuildContext context) async {
+    final auth = context.read<AuthService>();
+    final user = auth.currentUser;
+    if (user == null) {
+      setState(() => _migrationResult = 'Not signed in.');
+      return;
+    }
+    setState(() {
+      _migrationBusy = true;
+      _migrationResult = null;
+    });
+    debugPrint('[Settings] world migration tap uid=${user.uid}');
+    try {
+      final svc = WorldMigrationService();
+      final report = await svc.migrateForUser(user.uid);
+      setState(() {
+        _migrationResult =
+            'Migration done. Worlds scanned ${report.worldsScanned} '
+            '(updated ${report.worldsUpdated}, drafts rewritten ${report.draftsRewritten}). '
+            'Versions scanned ${report.versionsScanned} '
+            '(updated ${report.versionsUpdated}).';
+      });
+    } catch (e) {
+      debugPrint('[Settings] world migration failed: $e');
+      setState(() => _migrationResult = 'Migration failed: $e');
+    } finally {
+      if (mounted) setState(() => _migrationBusy = false);
     }
   }
 
@@ -174,6 +597,34 @@ class _AdvancedSectionState extends State<_AdvancedSection> {
         if (_lastResult != null) ...[
           const SizedBox(height: 8),
           Text(_lastResult!, style: theme.textTheme.bodySmall),
+        ],
+        const SizedBox(height: 24),
+        Text(
+          'One-time data migration',
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Updates older worlds to the new schema (drops cover prompt, '
+          'merges power costs into rules, trims tones to a single value). '
+          'Safe to re-run; will be removed in a future build.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _migrationBusy ? null : () => _runWorldMigration(context),
+          icon: _migrationBusy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.upgrade_outlined),
+          label: const Text('Run migration'),
+        ),
+        if (_migrationResult != null) ...[
+          const SizedBox(height: 8),
+          Text(_migrationResult!, style: theme.textTheme.bodySmall),
         ],
       ],
     );

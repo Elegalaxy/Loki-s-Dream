@@ -5,10 +5,14 @@ import 'package:flutter/foundation.dart';
 
 import '../models/choice.dart';
 import '../models/game_options.dart';
+import '../models/llm_backend_prefs.dart';
 import '../models/session.dart';
 import '../models/status_effect.dart';
+import '../models/story_engine_result.dart';
 import '../models/world.dart';
 import '../services/gemini_service.dart';
+import '../services/llm_prefs_store.dart';
+import '../services/ollama_service.dart';
 import '../services/session_service.dart';
 
 /// Provider exposing the live Firestore session + turn-processing actions.
@@ -17,11 +21,17 @@ class SessionProvider extends ChangeNotifier {
   SessionProvider({
     required SessionService sessionService,
     required GeminiService geminiService,
+    required OllamaService ollamaService,
+    required LlmPrefsStore llmPrefs,
   })  : _sessionService = sessionService,
-        _geminiService = geminiService;
+        _geminiService = geminiService,
+        _ollamaService = ollamaService,
+        _llmPrefs = llmPrefs;
 
   final SessionService _sessionService;
   final GeminiService _geminiService;
+  final OllamaService _ollamaService;
+  final LlmPrefsStore _llmPrefs;
 
   StreamSubscription<Session?>? _sub;
   final Random _rng = Random();
@@ -161,16 +171,22 @@ class SessionProvider extends ChangeNotifier {
           ? <String>[current.worldRef!.tone]
           : const <String>[];
       final worldThemes = current.worldRef?.themes ?? const <String>[];
+      final worldSettingDigest = current.worldRef?.settingDigest ?? '';
+      debugPrint(
+        '[SessionProvider] world context tone=${worldTone.join(",")} '
+        'themes=${worldThemes.length} digestLen=${worldSettingDigest.length}',
+      );
 
-      final result = await _geminiService.generateNextTurn(
-        modelId: current.settings.modelId,
+      final result = await _generateNextTurn(
+        current: current,
         action: choice.text,
         actionArchetype: choice.archetype?.name,
-        difficulty: current.gameOptions.difficulty.name,
-        playerState: current.playerState.toMap(),
+        actionDangerLevel: choice.dangerLevel.name,
+        actionIsCatastrophic: choice.isCatastrophic,
         recentHistory: recent,
         worldTone: worldTone,
         worldThemes: worldThemes,
+        worldSettingDigest: worldSettingDigest,
       );
 
       final preActionSnapshot = PlayerStateSnapshot.from(current.playerState);
@@ -348,8 +364,8 @@ class SessionProvider extends ChangeNotifier {
       ],
     );
 
-    final resurrection = await _geminiService.generateResurrection(
-      modelId: current.settings.modelId,
+    final resurrection = await _generateResurrection(
+      current: current,
       lastSceneSummary: {
         'final_narrative': result.narrativeText,
         'location': result.location,
@@ -400,6 +416,94 @@ class SessionProvider extends ChangeNotifier {
 
   String _truncate(String s, int max) =>
       s.length <= max ? s : '${s.substring(0, max)}...';
+
+  Future<StoryTurnResult> _generateNextTurn({
+    required Session current,
+    required String action,
+    String? actionArchetype,
+    String? actionDangerLevel,
+    bool actionIsCatastrophic = false,
+    required List<Map<String, dynamic>> recentHistory,
+    required List<String> worldTone,
+    required List<String> worldThemes,
+    required String worldSettingDigest,
+  }) async {
+    if (_llmPrefs.provider == StoryLlmProvider.ollama) {
+      final model = _llmPrefs.ollamaModel.trim();
+      if (model.isEmpty) {
+        throw const FormatException(
+          'Ollama model is not set. Pick or enter a model in Settings.',
+        );
+      }
+      debugPrint(
+        '[SessionProvider] story backend=ollama model=$model base=${_llmPrefs.ollamaBaseUrl} '
+        'action_danger=${actionDangerLevel ?? 'n/a'} catastrophic=$actionIsCatastrophic',
+      );
+      return _ollamaService.generateNextTurn(
+        baseUrl: _llmPrefs.ollamaBaseUrl,
+        model: model,
+        action: action,
+        actionArchetype: actionArchetype,
+        actionDangerLevel: actionDangerLevel,
+        actionIsCatastrophic: actionIsCatastrophic,
+        difficulty: current.gameOptions.difficulty.name,
+        playerState: current.playerState.toMap(),
+        recentHistory: recentHistory,
+        worldTone: worldTone,
+        worldThemes: worldThemes,
+        worldSettingDigest: worldSettingDigest,
+      );
+    }
+    debugPrint(
+      '[SessionProvider] story backend=gemini model=${current.settings.modelId} '
+      'action_danger=${actionDangerLevel ?? 'n/a'} catastrophic=$actionIsCatastrophic',
+    );
+    return _geminiService.generateNextTurn(
+      modelId: current.settings.modelId,
+      action: action,
+      actionArchetype: actionArchetype,
+      actionDangerLevel: actionDangerLevel,
+      actionIsCatastrophic: actionIsCatastrophic,
+      difficulty: current.gameOptions.difficulty.name,
+      playerState: current.playerState.toMap(),
+      recentHistory: recentHistory,
+      worldTone: worldTone,
+      worldThemes: worldThemes,
+      worldSettingDigest: worldSettingDigest,
+    );
+  }
+
+  Future<ResurrectionResult> _generateResurrection({
+    required Session current,
+    required Map<String, dynamic> lastSceneSummary,
+    required Map<String, dynamic> postPenaltyPlayerState,
+  }) async {
+    if (_llmPrefs.provider == StoryLlmProvider.ollama) {
+      final model = _llmPrefs.ollamaModel.trim();
+      if (model.isEmpty) {
+        throw const FormatException(
+          'Ollama model is not set. Pick or enter a model in Settings.',
+        );
+      }
+      debugPrint(
+        '[SessionProvider] resurrection backend=ollama model=$model base=${_llmPrefs.ollamaBaseUrl}',
+      );
+      return _ollamaService.generateResurrection(
+        baseUrl: _llmPrefs.ollamaBaseUrl,
+        model: model,
+        lastSceneSummary: lastSceneSummary,
+        postPenaltyPlayerState: postPenaltyPlayerState,
+      );
+    }
+    debugPrint(
+      '[SessionProvider] resurrection backend=gemini model=${current.settings.modelId}',
+    );
+    return _geminiService.generateResurrection(
+      modelId: current.settings.modelId,
+      lastSceneSummary: lastSceneSummary,
+      postPenaltyPlayerState: postPenaltyPlayerState,
+    );
+  }
 
   /// Updates the active Gemini model in Firestore. UI reflects via stream.
   Future<void> updateModel(String modelId) async {

@@ -5,6 +5,7 @@ library;
 import 'choice.dart';
 import 'game_options.dart';
 import 'gemini_model_option.dart';
+import 'player_grant.dart';
 import 'status_effect.dart';
 
 enum SessionStatus { idle, processingAction, rejected, gameOver }
@@ -40,23 +41,28 @@ class PlayerState {
   final int health;
   final List<String> inventory;
   final String location;
-  final String loreContext;
   final List<StatusEffect> statusEffects;
+
+  /// Canon character powers/traits granted at world start. Read-only from
+  /// the Story Engine's perspective — the model SEES them every turn but
+  /// MUST NOT mutate them (the response schema has no slot for traits).
+  /// Carried verbatim across turns via [copyWith].
+  final List<PlayerGrant> traits;
 
   const PlayerState({
     required this.health,
     required this.inventory,
     required this.location,
-    required this.loreContext,
     this.statusEffects = const <StatusEffect>[],
+    this.traits = const <PlayerGrant>[],
   });
 
   factory PlayerState.initial() => const PlayerState(
         health: 100,
         inventory: <String>[],
         location: 'Unknown',
-        loreContext: 'Fantasy medieval, magic exists but is rare.',
         statusEffects: <StatusEffect>[],
+        traits: <PlayerGrant>[],
       );
 
   factory PlayerState.fromMap(Map<String, dynamic> map) {
@@ -64,11 +70,13 @@ class PlayerState {
       health: (map['health'] as num?)?.toInt() ?? 100,
       inventory: (map['inventory'] as List?)?.cast<String>() ?? const <String>[],
       location: (map['location'] as String?) ?? 'Unknown',
-      loreContext: (map['lore_context'] as String?) ??
-          'Fantasy medieval, magic exists but is rare.',
       statusEffects: ((map['status_effects'] as List?) ?? const [])
           .cast<Map>()
           .map((m) => StatusEffect.fromMap(m.cast<String, dynamic>()))
+          .toList(),
+      traits: ((map['traits'] as List?) ?? const [])
+          .cast<Map>()
+          .map((m) => PlayerGrant.fromMap(m.cast<String, dynamic>()))
           .toList(),
     );
   }
@@ -77,23 +85,23 @@ class PlayerState {
         'health': health,
         'inventory': inventory,
         'location': location,
-        'lore_context': loreContext,
         'status_effects': statusEffects.map((e) => e.toMap()).toList(),
+        'traits': traits.map((t) => t.toMap()).toList(),
       };
 
   PlayerState copyWith({
     int? health,
     List<String>? inventory,
     String? location,
-    String? loreContext,
     List<StatusEffect>? statusEffects,
+    List<PlayerGrant>? traits,
   }) {
     return PlayerState(
       health: health ?? this.health,
       inventory: inventory ?? this.inventory,
       location: location ?? this.location,
-      loreContext: loreContext ?? this.loreContext,
       statusEffects: statusEffects ?? this.statusEffects,
+      traits: traits ?? this.traits,
     );
   }
 }
@@ -313,6 +321,7 @@ class WorldRef {
   final String title;
   final String tone; // matches WorldTone.name
   final List<String> themes;
+  final String settingDigest;
 
   const WorldRef({
     required this.worldId,
@@ -320,6 +329,7 @@ class WorldRef {
     required this.title,
     required this.tone,
     required this.themes,
+    required this.settingDigest,
   });
 
   factory WorldRef.fromMap(Map<String, dynamic> map) {
@@ -329,6 +339,7 @@ class WorldRef {
       title: (map['title'] as String?) ?? '',
       tone: (map['tone'] as String?) ?? '',
       themes: (map['themes'] as List?)?.cast<String>() ?? const <String>[],
+      settingDigest: (map['settingDigest'] as String?) ?? '',
     );
   }
 
@@ -338,6 +349,7 @@ class WorldRef {
         'title': title,
         'tone': tone,
         'themes': themes,
+        'settingDigest': settingDigest,
       };
 }
 

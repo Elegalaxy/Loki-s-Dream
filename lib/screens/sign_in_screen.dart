@@ -1,9 +1,23 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/user_profile.dart';
 import '../services/auth_service.dart';
+import '../services/user_service.dart';
+
+/// Thrown by [_resolveIdentifierToEmail] when the user typed a handle that
+/// either fails validation or doesn't resolve to a registered email. Carries
+/// a UI-ready message; [_runGuarded] surfaces it as-is.
+class _HandleLookupException implements Exception {
+  _HandleLookupException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
 
 /// Sign-in screen with Google (web only) + Email/Password tabs (PRD §7).
 ///
@@ -42,6 +56,9 @@ class _SignInScreenState extends State<SignInScreen>
     });
     try {
       await action();
+    } on _HandleLookupException catch (e) {
+      debugPrint('[SignIn] HandleLookupException: ${e.message}');
+      setState(() => _error = e.message);
     } on FirebaseAuthException catch (e) {
       debugPrint('[SignIn] FirebaseAuthException ${e.code}: ${e.message}');
       setState(() => _error = _humanizeAuthError(e));
@@ -51,6 +68,71 @@ class _SignInScreenState extends State<SignInScreen>
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Maps a user-typed identifier to an email address.
+  ///
+  /// Rule: anything containing `@` is treated as an email and returned as-is
+  /// (trimmed). Anything else is treated as a handle, validated against the
+  /// same regex used at profile creation, and resolved through
+  /// `usernames/{handleLower}.email` via [UserService.resolveEmailForHandle].
+  ///
+  /// Throws [_HandleLookupException] with a UI-ready message on any failure.
+  Future<String> _resolveIdentifierToEmail(
+    String rawIdentifier,
+    UserService users,
+  ) async {
+    final identifier = rawIdentifier.trim();
+    debugPrint('[SignIn] resolveIdentifier input="$identifier"');
+    if (identifier.contains('@')) {
+      debugPrint('[SignIn] resolveIdentifier -> email path');
+      return identifier;
+    }
+    final handleError = validateHandle(identifier);
+    if (handleError != null) {
+      debugPrint('[SignIn] resolveIdentifier handle invalid: $handleError');
+      throw _HandleLookupException(handleError);
+    }
+    final email = await users.resolveEmailForHandle(identifier);
+    debugPrint(
+      '[SignIn] resolveIdentifier handle="$identifier" -> hasEmail=${email != null}',
+    );
+    if (email == null) {
+      throw _HandleLookupException(
+        'No account with that handle, or the handle is from before '
+        'handle-login was added. Sign in with your email this time — '
+        "we'll remember your handle next time.",
+      );
+    }
+    return email;
+  }
+
+  Future<void> _doSignIn(String identifier, String password) async {
+    final auth = context.read<AuthService>();
+    final users = context.read<UserService>();
+    final email = await _resolveIdentifierToEmail(identifier, users);
+    debugPrint('[SignIn] signing in email=$email');
+    await auth.signInWithEmail(email: email, password: password);
+    // Lazy backfill: ensure the username doc has the current email so the
+    // next handle-login works. Fire-and-forget; never block the UI.
+    final user = auth.currentUser;
+    if (user != null && user.email != null && user.email!.isNotEmpty) {
+      unawaited(
+        users.syncUsernameEmailFromAuth(uid: user.uid, email: user.email!),
+      );
+    }
+  }
+
+  Future<void> _doForgot(String identifier) async {
+    final auth = context.read<AuthService>();
+    final users = context.read<UserService>();
+    final email = await _resolveIdentifierToEmail(identifier, users);
+    debugPrint('[SignIn] sending password reset to $email');
+    await auth.sendPasswordReset(email);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Password reset sent to $email')),
+    );
   }
 
   @override
@@ -123,21 +205,11 @@ class _SignInScreenState extends State<SignInScreen>
                       children: [
                         _SignInForm(
                           busy: _busy,
-                          onSubmit: (email, password) => _runGuarded(
-                            () => auth.signInWithEmail(
-                              email: email,
-                              password: password,
-                            ),
+                          onSubmit: (identifier, password) => _runGuarded(
+                            () => _doSignIn(identifier, password),
                           ),
-                          onForgot: (email) => _runGuarded(() async {
-                            await auth.sendPasswordReset(email);
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Password reset sent to $email'),
-                              ),
-                            );
-                          }),
+                          onForgot: (identifier) =>
+                              _runGuarded(() => _doForgot(identifier)),
                         ),
                         _SignUpForm(
                           busy: _busy,
@@ -201,21 +273,28 @@ class _SignInForm extends StatefulWidget {
   });
 
   final bool busy;
-  final void Function(String email, String password) onSubmit;
-  final void Function(String email) onForgot;
+
+  /// Receives the raw identifier (either an email or a handle) plus the
+  /// password. The screen-level [_SignInScreenState._doSignIn] decides which
+  /// it is and dispatches accordingly.
+  final void Function(String identifier, String password) onSubmit;
+
+  /// Receives the raw identifier for password-reset. Resolved to an email by
+  /// the screen before calling Firebase.
+  final void Function(String identifier) onForgot;
 
   @override
   State<_SignInForm> createState() => _SignInFormState();
 }
 
 class _SignInFormState extends State<_SignInForm> {
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -228,12 +307,18 @@ class _SignInFormState extends State<_SignInForm> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
           TextFormField(
-            controller: _email,
-            decoration: const InputDecoration(labelText: 'Email'),
+            controller: _identifier,
+            decoration: const InputDecoration(
+              labelText: 'Email or handle',
+              helperText: 'e.g. you@example.com or loki_player',
+            ),
             keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Email is required.' : null,
+            // `username` covers both email- and handle-style inputs; password
+            // managers will still autofill the paired credential.
+            autofillHints: const [AutofillHints.username],
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? 'Email or handle is required.'
+                : null,
           ),
           const SizedBox(height: 8),
           TextFormField(
@@ -250,7 +335,7 @@ class _SignInFormState extends State<_SignInForm> {
                 ? null
                 : () {
                     if (_formKey.currentState!.validate()) {
-                      widget.onSubmit(_email.text.trim(), _password.text);
+                      widget.onSubmit(_identifier.text.trim(), _password.text);
                     }
                   },
             child: const Text('Sign in'),
@@ -259,17 +344,19 @@ class _SignInFormState extends State<_SignInForm> {
             onPressed: widget.busy
                 ? null
                 : () {
-                    final email = _email.text.trim();
-                    if (email.isEmpty) {
+                    final id = _identifier.text.trim();
+                    if (id.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content:
-                              Text('Enter your email above first, then tap forgot password.'),
+                          content: Text(
+                            'Enter your email or handle above first, '
+                            'then tap forgot password.',
+                          ),
                         ),
                       );
                       return;
                     }
-                    widget.onForgot(email);
+                    widget.onForgot(id);
                   },
             child: const Text('Forgot password?'),
           ),

@@ -4,17 +4,28 @@ import '../models/game_options.dart';
 
 /// Dialog shown before starting a new game. Captures difficulty, deathModel,
 /// and lethalWarning. Death model + lethal warning are locked for the run.
+///
+/// [warningText] (optional) renders as an inline caution banner at the top —
+/// used by "Try this world" to surface the "resets your current save" notice
+/// without a separate confirm dialog.
 class NewGameDialog extends StatefulWidget {
-  const NewGameDialog({super.key, this.initial});
+  const NewGameDialog({super.key, this.initial, this.warningText});
 
   /// If provided, pre-fills the dialog. Defaults to [GameOptions.defaults].
   final GameOptions? initial;
 
+  /// Optional caution banner shown above the pickers.
+  final String? warningText;
+
   /// Convenience helper: returns the chosen [GameOptions], or null on cancel.
-  static Future<GameOptions?> show(BuildContext context, {GameOptions? initial}) {
+  static Future<GameOptions?> show(
+    BuildContext context, {
+    GameOptions? initial,
+    String? warningText,
+  }) {
     return showDialog<GameOptions>(
       context: context,
-      builder: (_) => NewGameDialog(initial: initial),
+      builder: (_) => NewGameDialog(initial: initial, warningText: warningText),
     );
   }
 
@@ -48,6 +59,36 @@ class _NewGameDialogState extends State<NewGameDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.warningText != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: theme.colorScheme.error.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_outlined,
+                        size: 18,
+                        color: theme.colorScheme.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.warningText!,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               Text(
                 'Difficulty (changeable any time)',
                 style: theme.textTheme.titleSmall,

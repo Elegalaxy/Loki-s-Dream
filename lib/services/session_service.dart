@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/choice.dart';
 import '../models/game_options.dart';
+import '../models/player_grant.dart';
 import '../models/session.dart';
 import '../models/status_effect.dart';
 import '../models/world.dart';
@@ -43,6 +44,9 @@ class SessionService {
   /// version. Stage 4 wire-now flow (the formal Save Slot system arrives in
   /// Stage 6). Difficulty falls back to the world's `difficultyOverride` if
   /// the caller didn't supply explicit options.
+  ///
+  /// Carries over the existing session's Gemini `model_id` so that picking
+  /// a model in Settings is not silently reset every New Game.
   Future<void> resetSessionFromWorld({
     required String uid,
     required World world,
@@ -52,12 +56,30 @@ class SessionService {
     debugPrint(
       '[SessionService] Resetting session for $uid from world ${world.id}/${version.versionId}',
     );
+
+    final existing = await _docRef(uid).get();
+    SessionSettings carriedSettings = SessionSettings.initial();
+    if (existing.exists) {
+      final data = existing.data();
+      final rawSettings = (data?['settings'] as Map?)?.cast<String, dynamic>();
+      if (rawSettings != null) {
+        carriedSettings = SessionSettings.fromMap(rawSettings);
+      }
+    }
+    debugPrint(
+      '[SessionService] Carrying over modelId=${carriedSettings.modelId} into new run',
+    );
+
     final playerState = PlayerState(
       health: version.playerStartingHealth,
       inventory: List<String>.from(version.playerStartingInventory),
       location: version.playerStartingLocation,
-      loreContext: _truncateLore(version.worldOverview),
       statusEffects: const <StatusEffect>[],
+      traits: List<PlayerGrant>.from(version.playerGrants),
+    );
+    debugPrint(
+      '[SessionService] resetSessionFromWorld traits=${playerState.traits.length} '
+      '(copied from version.playerGrants)',
     );
     final openingScene = _openingSceneFromWorld(version);
 
@@ -67,7 +89,7 @@ class SessionService {
       playerState: playerState,
       currentScene: openingScene,
       history: const <HistoryEntry>[],
-      settings: SessionSettings.initial(),
+      settings: carriedSettings,
       gameOptions: options,
       worldRef: WorldRef(
         worldId: world.id,
@@ -75,6 +97,7 @@ class SessionService {
         title: world.title,
         tone: version.tone.name,
         themes: version.themes,
+        settingDigest: _buildSettingDigest(version),
       ),
     );
     await _docRef(uid).set(session.toMap());
@@ -83,11 +106,31 @@ class SessionService {
   /// Builds a synthetic opening scene from world content. No Gemini call is
   /// made — the first player action triggers a real Story Engine turn that
   /// already knows the world tone/themes via `worldRef`.
+  ///
+  /// When the world declares any [WorldVersion.playerGrants], an
+  /// "already-granted" line is appended so turn 0 acknowledges the powers
+  /// the protagonist starts with. The Story Engine then picks them up from
+  /// `PlayerState.traits` on every subsequent turn.
   Scene _openingSceneFromWorld(WorldVersion version) {
-    final narrative =
-        '${version.worldOverview}\n\n${version.playerStartingDescription}';
+    final buf = StringBuffer()
+      ..writeln(version.worldOverview)
+      ..writeln()
+      ..write(version.playerStartingDescription);
+    if (version.playerGrants.isNotEmpty) {
+      final names = version.playerGrants
+          .map((g) => g.name.trim().isEmpty ? '(unnamed)' : g.name.trim())
+          .join('; ');
+      buf
+        ..writeln()
+        ..writeln()
+        ..write('You begin already attuned to: $names.');
+      debugPrint(
+        '[SessionService] _openingSceneFromWorld appended grants line '
+        '(${version.playerGrants.length} grant(s))',
+      );
+    }
     return Scene(
-      narrativeText: narrative,
+      narrativeText: buf.toString(),
       imageUrl: null,
       choices: const <Choice>[
         Choice(
@@ -112,9 +155,14 @@ class SessionService {
     );
   }
 
-  String _truncateLore(String s) {
-    const max = 280;
-    return s.length <= max ? s : '${s.substring(0, max)}...';
+  String _buildSettingDigest(WorldVersion version) {
+    final digest = version.buildSettingDigest(maxLoreChars: 400);
+    debugPrint(
+      '[SessionService] settingDigest len=${digest.length} '
+      'powers=${version.powerSystems.length} '
+      'grants=${version.playerGrants.length}',
+    );
+    return digest;
   }
 
   /// Realtime stream of the session for the given user.

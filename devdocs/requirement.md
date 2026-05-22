@@ -181,7 +181,8 @@ A dynamic, text-based RPG where the narrative and environment visuals are genera
     "image_url": "gs://bucket-name/images/scene_12.jpg",
     "choices": [
       { "text": "Attack", "archetype": "aggressive", "danger_level": "risky" },
-      { "text": "Run",    "archetype": "cautious",   "danger_level": "normal" }
+      { "text": "Run",    "archetype": "cautious",   "danger_level": "normal" },
+      { "text": "Charge the dragon alone", "archetype": "gambit", "danger_level": "lethal", "is_catastrophic": true }
     ],
     "rejection_reason": null,
     "last_damage_delta": -15,                                  // see §11.4; UI shows toast
@@ -254,7 +255,8 @@ The Flutter client must enforce strict JSON outputs from the Gemini endpoint and
     {
       "text": "string",
       "archetype": "aggressive | cautious | strategic | creative | greedy | gambit | stealthy | diplomatic",
-      "danger_level": "normal | risky | lethal"
+      "danger_level": "normal | risky | lethal",
+      "is_catastrophic": boolean    // optional; only meaningful when danger_level == "lethal" (see §11.3)
     }
   ],
   "wildcard_event": {                   // optional; only present when one fires (see §14)
@@ -484,6 +486,26 @@ Drives the optional visual hint on choice buttons whose `danger_level == "lethal
 | `none` | No indication. Blind risk. |
 | `subtle` | Small warning icon (e.g., red `!`) appended to lethal choices. (Default.) |
 | `explicit` | Lethal choices show the icon AND open a confirmation dialog when tapped. |
+
+#### 11.3.1 Catastrophic Sub-tier
+
+Within `danger_level == "lethal"`, the Story Engine may flag a choice with `is_catastrophic: true` to mark it as objectively suicidal (near-certain death). This is a **prompt-driven sub-tier**: the field is set by the Story Engine when a choice belongs in a genuinely desperate scene (cornered, last stand, no good options remain). Multiple lethal choices — including a catastrophic one — may appear in the same turn when the scene earns it.
+
+| Setting | Behavior for `is_catastrophic == true` |
+|---|---|
+| `none` / `subtle` | Identical to a tier-1 lethal — the player cannot distinguish them. The risk lives entirely in the gamble. |
+| `explicit` | The confirmation dialog uses graver wording ("This is suicide", "Embrace oblivion") and a stronger icon. |
+
+**Survival rewards (prompt-side).** When the player takes a lethal/catastrophic choice and survives, the Story Engine grants a payoff whose magnitude tracks the tier and whose frequency runs **inverse** to difficulty (so brutal survival earns the biggest payoffs):
+
+| Difficulty | Tier-1 lethal reward odds | Catastrophic reward odds |
+|---|---|---|
+| `easy` | rarely | almost never |
+| `standard` | sometimes | rarely |
+| `harsh` | often | sometimes |
+| `brutal` | almost always | often, and legendary in flavor |
+
+Rewards manifest through `narrative_text`, `updated_state.inventory`, `damage_delta` (negative for heals), and `status_effects`. A no-reward survival is still valid — sometimes you simply live.
 
 ### 11.4 Damage Feedback
 

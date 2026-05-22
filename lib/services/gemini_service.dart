@@ -1,65 +1,54 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
 
-import '../config/env.dart';
 import '../config/prompts.dart';
-import '../models/choice.dart';
-import '../models/session.dart';
-import '../models/status_effect.dart';
+import '../models/story_engine_result.dart';
+import 'story_engine_parse.dart';
 
-/// Result of a single Story Engine call, parsed and validated from JSON.
-class StoryTurnResult {
-  final String narrativeText;
-  final int health;
-  final List<String> inventory;
-  final String location;
-  final List<StatusEffect> statusEffects;
-  final int damageDelta;
-  final List<Choice> nextChoices;
-  final WildcardEvent? wildcardEvent;
+// ---------------------------------------------------------------------------
+// 2026-05-19: Firebase AI Logic disabled (project lacks Blaze credit).
+// Calls now go directly to the Gemini Developer API over HTTP using
+// GEMINI_API_KEY from `.env`. To restore the Firebase AI path:
+//   1. Uncomment the FirebaseAI-based GeminiService at the bottom of this
+//      file and delete (or comment out) the HTTP-based GeminiService above.
+//   2. Uncomment `import 'package:firebase_ai/firebase_ai.dart';` below.
+//   3. You can leave Env.load() and the .env asset entry in place; they will
+//      simply hold a key that nothing reads anymore.
+// ---------------------------------------------------------------------------
+// import 'package:firebase_ai/firebase_ai.dart';
 
-  const StoryTurnResult({
-    required this.narrativeText,
-    required this.health,
-    required this.inventory,
-    required this.location,
-    required this.statusEffects,
-    required this.damageDelta,
-    required this.nextChoices,
-    required this.wildcardEvent,
-  });
-}
-
-/// Result of the Resurrection call (PRD §12.3). Narrative + next choices only.
-class ResurrectionResult {
-  final String narrativeText;
-  final List<Choice> nextChoices;
-
-  const ResurrectionResult({
-    required this.narrativeText,
-    required this.nextChoices,
-  });
-}
-
+/// HTTP client for the Gemini Developer API
+/// (`https://generativelanguage.googleapis.com`).
+///
+/// Public method signatures match the previous FirebaseAI-based implementation
+/// so callers in `SessionProvider` do not change.
+///
+/// WARNING (web/Vercel): the API key is read from `.env` which is bundled into
+/// the web build as a public asset. Lock the key down in GCP (HTTP-referrer
+/// restriction + per-key quota) and rotate regularly. For a truly private key,
+/// proxy these calls through a serverless function instead.
 class GeminiService {
-  final Map<String, GenerativeModel> _modelCache = {};
+  GeminiService();
 
-  GenerativeModel _modelFor(String modelId, String systemPrompt) {
-    final cacheKey = '$modelId::${systemPrompt.hashCode}';
-    return _modelCache.putIfAbsent(
-      cacheKey,
-      () => GenerativeModel(
-        model: modelId,
-        apiKey: Env.geminiApiKey,
-        systemInstruction: Content.system(systemPrompt),
-        generationConfig: GenerationConfig(
-          responseMimeType: 'application/json',
-          temperature: 0.9,
-        ),
-      ),
-    );
+  static const String _apiBase =
+      'https://generativelanguage.googleapis.com/v1beta';
+
+  /// Reads `GEMINI_API_KEY` from dotenv. Throws a clear [StateError] if it is
+  /// missing so the developer notices in dev rather than getting an opaque
+  /// 400 from Google.
+  String get _apiKey {
+    final raw = dotenv.env['GEMINI_API_KEY'];
+    if (raw == null || raw.trim().isEmpty) {
+      throw StateError(
+        'GEMINI_API_KEY is not set in .env. Add a line:\n'
+        '  GEMINI_API_KEY=AIza...\n'
+        'or switch the LLM provider to Ollama in Settings.',
+      );
+    }
+    return raw.trim();
   }
 
   /// Calls the Story Engine and returns a validated turn result.
@@ -67,90 +56,46 @@ class GeminiService {
     required String modelId,
     required String action,
     String? actionArchetype,
+    String? actionDangerLevel,
+    bool actionIsCatastrophic = false,
     required String difficulty,
     required Map<String, dynamic> playerState,
     required List<Map<String, dynamic>> recentHistory,
     List<String> worldTone = const <String>[],
     List<String> worldThemes = const <String>[],
+    String worldSettingDigest = '',
   }) async {
     final userPrompt = Prompts.buildStoryUserPrompt(
       action: action,
       actionArchetype: actionArchetype,
+      actionDangerLevel: actionDangerLevel,
+      actionIsCatastrophic: actionIsCatastrophic,
       playerState: playerState,
       recentHistory: recentHistory,
       difficulty: difficulty,
       worldTone: worldTone,
       worldThemes: worldThemes,
+      worldSettingDigest: worldSettingDigest,
     );
     debugPrint(
-      '[GeminiService] >>> model=$modelId difficulty=$difficulty Sending story prompt:\n$userPrompt',
+      '[GeminiService] worldSettingDigest len=${worldSettingDigest.length}',
     );
-
-    final response = await _modelFor(modelId, Prompts.storySystemPrompt)
-        .generateContent([Content.text(userPrompt)]);
-    final raw = response.text ?? '';
-    debugPrint('[GeminiService] <<< Raw response:\n$raw');
-
-    if (raw.isEmpty) {
-      throw const FormatException('Empty response from Gemini');
-    }
-
-    final Map<String, dynamic> parsed;
-    try {
-      parsed = json.decode(raw) as Map<String, dynamic>;
-    } catch (e) {
-      throw FormatException('Gemini response was not valid JSON: $e');
-    }
-
-    final narrative = parsed['narrative_text'];
-    final stateMap = parsed['updated_state'];
-    final rawChoices = parsed['next_choices'];
-    final damageDelta = (parsed['damage_delta'] as num?)?.toInt() ?? 0;
-
-    if (narrative is! String ||
-        stateMap is! Map ||
-        rawChoices is! List ||
-        rawChoices.length < 3 ||
-        rawChoices.length > 5) {
-      throw const FormatException(
-        'Gemini response missing required fields or wrong choice count (3-5).',
-      );
-    }
-
-    final state = stateMap.cast<String, dynamic>();
-    final health = (state['health'] as num?)?.toInt() ?? 100;
-    final inventory =
-        (state['inventory'] as List?)?.cast<String>() ?? const <String>[];
-    final location = (state['location'] as String?) ?? 'Unknown';
-    final statusEffects = ((state['status_effects'] as List?) ?? const [])
-        .cast<Map>()
-        .map((m) => StatusEffect.fromMap(m.cast<String, dynamic>()))
-        .where((e) => e.turnsRemaining > 0)
-        .toList();
-
-    final choices = _parseChoices(rawChoices);
-
-    WildcardEvent? wildcard;
-    final rawWildcard = parsed['wildcard_event'];
-    if (rawWildcard is Map) {
-      final m = rawWildcard.cast<String, dynamic>();
-      final label = m['label'];
-      final summary = m['summary'];
-      if (label is String && summary is String && label.isNotEmpty) {
-        wildcard = WildcardEvent.fromMap(m);
-      }
-    }
-
-    return StoryTurnResult(
-      narrativeText: narrative,
-      health: health,
-      inventory: inventory,
-      location: location,
-      statusEffects: statusEffects,
-      damageDelta: damageDelta,
-      nextChoices: choices,
-      wildcardEvent: wildcard,
+    debugPrint(
+      '[GeminiService] >>> backend=GeminiDeveloperAPI model=$modelId difficulty=$difficulty '
+      'action="$action" danger=${actionDangerLevel ?? 'n/a'} catastrophic=$actionIsCatastrophic',
     );
+    _debugPrintFullPrompt(
+      tag: 'GeminiService',
+      systemPrompt: Prompts.storySystemPrompt,
+      userPrompt: userPrompt,
+    );
+    final raw = await _generateContent(
+      modelId: modelId,
+      systemPrompt: Prompts.storySystemPrompt,
+      userPrompt: userPrompt,
+    );
+    debugPrint('[GeminiService] <<< story raw len=${raw.length}');
+    return StoryEngineParse.storyTurnFromRaw(raw);
   }
 
   /// Calls the Resurrection prompt (PRD §12.3).
@@ -163,65 +108,202 @@ class GeminiService {
       lastSceneSummary: lastSceneSummary,
       postPenaltyPlayerState: postPenaltyPlayerState,
     );
-    debugPrint('[GeminiService] >>> Resurrection prompt:\n$userPrompt');
-
-    final response = await _modelFor(modelId, Prompts.resurrectionSystemPrompt)
-        .generateContent([Content.text(userPrompt)]);
-    final raw = response.text ?? '';
-    debugPrint('[GeminiService] <<< Resurrection raw response:\n$raw');
-
-    if (raw.isEmpty) {
-      throw const FormatException('Empty resurrection response from Gemini');
-    }
-
-    final Map<String, dynamic> parsed;
-    try {
-      parsed = json.decode(raw) as Map<String, dynamic>;
-    } catch (e) {
-      throw FormatException('Resurrection response was not valid JSON: $e');
-    }
-
-    final narrative = parsed['narrative_text'];
-    final rawChoices = parsed['next_choices'];
-    if (narrative is! String || rawChoices is! List) {
-      throw const FormatException('Resurrection response malformed.');
-    }
-    final choices = _parseChoices(rawChoices);
-    return ResurrectionResult(narrativeText: narrative, nextChoices: choices);
+    debugPrint(
+      '[GeminiService] >>> backend=GeminiDeveloperAPI model=$modelId resurrection',
+    );
+    final raw = await _generateContent(
+      modelId: modelId,
+      systemPrompt: Prompts.resurrectionSystemPrompt,
+      userPrompt: userPrompt,
+    );
+    debugPrint('[GeminiService] <<< resurrection raw len=${raw.length}');
+    return StoryEngineParse.resurrectionFromRaw(raw);
   }
 
-  /// Shared choice parser used by both story-engine and resurrection results.
-  List<Choice> _parseChoices(List<dynamic> rawChoices) {
-    final choices = <Choice>[];
-    final seenArchetypes = <ChoiceArchetype>{};
-    for (final item in rawChoices) {
-      if (item is! Map) {
-        throw const FormatException(
-          'Each next_choices entry must be an object with text + archetype + danger_level.',
-        );
-      }
-      final m = item.cast<String, dynamic>();
-      final text = m['text'];
-      final archRaw = m['archetype'];
-      if (text is! String || text.isEmpty) {
-        throw const FormatException('Choice text missing or empty.');
-      }
-      final archetype = ChoiceArchetype.fromString(archRaw as String?);
-      if (archetype == null) {
-        throw FormatException(
-          'Choice archetype "$archRaw" is not one of the 8 catalog values.',
-        );
-      }
-      if (!seenArchetypes.add(archetype)) {
-        throw FormatException(
-          'Duplicate archetype "${archetype.name}" in next_choices.',
-        );
-      }
-      choices.add(Choice.fromAny(m));
+  /// Low-level POST to `:generateContent`. Returns the model's raw text
+  /// (still JSON-shaped because we ask for `responseMimeType=application/json`).
+  Future<String> _generateContent({
+    required String modelId,
+    required String systemPrompt,
+    required String userPrompt,
+  }) async {
+    final encodedModel = Uri.encodeComponent(modelId);
+    // Build the URI with the API key appended as a query parameter. We log
+    // only the path (NOT the key) below so the key never appears in console
+    // output / saved terminal files.
+    final uri = Uri.parse(
+      '$_apiBase/models/$encodedModel:generateContent?key=$_apiKey',
+    );
+
+    final body = json.encode({
+      'systemInstruction': {
+        'parts': [
+          {'text': systemPrompt},
+        ],
+      },
+      'contents': [
+        {
+          'role': 'user',
+          'parts': [
+            {'text': userPrompt},
+          ],
+        },
+      ],
+      'generationConfig': {
+        'responseMimeType': 'application/json',
+        'temperature': 0.9,
+      },
+    });
+
+    debugPrint(
+      '[GeminiService] POST $_apiBase/models/$encodedModel:generateContent (key redacted)',
+    );
+    final res = await http
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: body,
+        )
+        .timeout(const Duration(minutes: 5));
+    debugPrint('[GeminiService] status=${res.statusCode} bodyLen=${res.body.length}');
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw FormatException(
+        'Gemini API failed: ${res.statusCode} ${res.body}',
+      );
     }
-    if (choices.length < 3 || choices.length > 5) {
-      throw const FormatException('Must have 3 to 5 choices.');
+
+    final Object? decoded = json.decode(res.body);
+    if (decoded is! Map) {
+      throw const FormatException('Gemini response not a JSON object.');
     }
-    return choices;
+
+    // Surface prompt-level blocks (e.g., safety) explicitly rather than
+    // throwing a generic "missing candidates" error.
+    final promptFeedback = decoded['promptFeedback'];
+    if (promptFeedback is Map && promptFeedback['blockReason'] != null) {
+      throw FormatException(
+        'Gemini blocked the prompt: ${promptFeedback['blockReason']}. '
+        'Full feedback: ${json.encode(promptFeedback)}',
+      );
+    }
+
+    final candidates = decoded['candidates'];
+    if (candidates is! List || candidates.isEmpty) {
+      throw FormatException(
+        'Gemini response missing candidates. Body: ${res.body}',
+      );
+    }
+    final first = candidates.first;
+    if (first is! Map) {
+      throw const FormatException('Gemini candidate is not a JSON object.');
+    }
+    final content = first['content'];
+    if (content is! Map) {
+      throw FormatException(
+        'Gemini candidate.content missing. finishReason='
+        '${first['finishReason']} body=${res.body}',
+      );
+    }
+    final parts = content['parts'];
+    if (parts is! List || parts.isEmpty) {
+      throw const FormatException('Gemini content.parts is empty.');
+    }
+    final firstPart = parts.first;
+    if (firstPart is! Map || firstPart['text'] is! String) {
+      throw const FormatException('Gemini content.parts[0].text missing.');
+    }
+    return firstPart['text'] as String;
   }
 }
+
+/// Dumps the full system + user prompt to the debug console with clear
+/// delimiters. `debugPrint` is a no-op in release builds, so this never ships.
+/// Used to verify the new pacing instructions and setting digest reach the
+/// model on every turn.
+void _debugPrintFullPrompt({
+  required String tag,
+  required String systemPrompt,
+  required String userPrompt,
+}) {
+  debugPrint('[$tag] ========== STORY PROMPT (SYSTEM) ==========');
+  for (final line in systemPrompt.split('\n')) {
+    debugPrint('[$tag] | $line');
+  }
+  debugPrint('[$tag] ========== STORY PROMPT (USER) ==========');
+  for (final line in userPrompt.split('\n')) {
+    debugPrint('[$tag] | $line');
+  }
+  debugPrint('[$tag] ========== END PROMPT ==========');
+}
+
+// ---------------------------------------------------------------------------
+// PREVIOUS IMPLEMENTATION (Firebase AI Logic) — kept for one-step rollback.
+// To restore: comment out the GeminiService class above, uncomment the
+// `firebase_ai` import near the top of this file, and uncomment everything
+// below.
+// ---------------------------------------------------------------------------
+//
+// class GeminiService {
+//   GeminiService() : _firebaseAi = FirebaseAI.googleAI();
+//
+//   final FirebaseAI _firebaseAi;
+//   final Map<String, GenerativeModel> _modelCache = {};
+//
+//   GenerativeModel _modelFor(String modelId, String systemPrompt) {
+//     final cacheKey = '$modelId::${systemPrompt.hashCode}';
+//     return _modelCache.putIfAbsent(
+//       cacheKey,
+//       () => _firebaseAi.generativeModel(
+//         model: modelId,
+//         systemInstruction: Content.system(systemPrompt),
+//         generationConfig: GenerationConfig(
+//           responseMimeType: 'application/json',
+//           temperature: 0.9,
+//         ),
+//       ),
+//     );
+//   }
+//
+//   /// Calls the Story Engine and returns a validated turn result.
+//   Future<StoryTurnResult> generateNextTurn({
+//     required String modelId,
+//     required String action,
+//     String? actionArchetype,
+//     required String difficulty,
+//     required Map<String, dynamic> playerState,
+//     required List<Map<String, dynamic>> recentHistory,
+//     List<String> worldTone = const <String>[],
+//     List<String> worldThemes = const <String>[],
+//   }) async {
+//     final userPrompt = Prompts.buildStoryUserPrompt(
+//       action: action,
+//       actionArchetype: actionArchetype,
+//       playerState: playerState,
+//       recentHistory: recentHistory,
+//       difficulty: difficulty,
+//       worldTone: worldTone,
+//       worldThemes: worldThemes,
+//     );
+//     final response = await _modelFor(modelId, Prompts.storySystemPrompt)
+//         .generateContent([Content.text(userPrompt)]);
+//     final raw = response.text ?? '';
+//     return StoryEngineParse.storyTurnFromRaw(raw);
+//   }
+//
+//   /// Calls the Resurrection prompt (PRD §12.3).
+//   Future<ResurrectionResult> generateResurrection({
+//     required String modelId,
+//     required Map<String, dynamic> lastSceneSummary,
+//     required Map<String, dynamic> postPenaltyPlayerState,
+//   }) async {
+//     final userPrompt = Prompts.buildResurrectionUserPrompt(
+//       lastSceneSummary: lastSceneSummary,
+//       postPenaltyPlayerState: postPenaltyPlayerState,
+//     );
+//     final response = await _modelFor(modelId, Prompts.resurrectionSystemPrompt)
+//         .generateContent([Content.text(userPrompt)]);
+//     final raw = response.text ?? '';
+//     return StoryEngineParse.resurrectionFromRaw(raw);
+//   }
+// }
