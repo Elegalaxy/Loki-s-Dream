@@ -13,9 +13,9 @@ import 'world_builder_screen.dart';
 /// Read-only detail screen for a world (PRD §8 / Stage 4). Shows Identity,
 /// Setting & Lore, and Player Setup sections from the world's `currentVersionId`.
 ///
-/// Stage 4 wires up a "Try this world (resets your current save)" CTA that
-/// overwrites the existing single-session doc. Stage 6 will replace this with
-/// proper save slot creation.
+/// "Try this world" spawns a new save slot via Stage 6's
+/// [SessionProvider.createSaveFromWorld] (one save per call — does not
+/// overwrite existing saves).
 class WorldDetailScreen extends StatelessWidget {
   const WorldDetailScreen({super.key, required this.worldId});
 
@@ -349,35 +349,43 @@ class _TryThisWorldButton extends StatelessWidget {
       '[WorldDetail] Try this world tapped world=${world.id} version=${version.versionId}',
     );
     final initial = _initialOptions(context);
-    final options = await NewGameDialog.show(
+    final selection = await NewGameDialog.show(
       context,
       initial: initial,
-      warningText:
-          'Starting "${world.title}" will reset your current save. '
-          'Save slots arrive in Stage 6 — for now there is only one active save.',
+      currentVersionId: version.versionId,
     );
-    if (options == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
 
     final provider = context.read<SessionProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     try {
       debugPrint(
-        '[WorldDetail] startNewGameFromWorld world=${world.id} '
-        'version=${version.versionId} options=${options.toMap()}',
+        '[WorldDetail] createSaveFromWorld world=${world.id} '
+        'version=${version.versionId} versionMode=${selection.versionMode.name} '
+        'options=${selection.options.toMap()}',
       );
-      await provider.startNewGameFromWorld(
+      final saveId = await provider.createSaveFromWorld(
         world: world,
         version: version,
-        options: options,
+        versionMode: selection.versionMode,
+        options: selection.options,
       );
+      if (saveId == null || !context.mounted) {
+        debugPrint('[WorldDetail] createSaveFromWorld returned null saveId');
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not start a new save.')),
+        );
+        return;
+      }
       nav.pop();
       await nav.push(
-        MaterialPageRoute<void>(builder: (_) => const GameScreen()),
+        MaterialPageRoute<void>(builder: (_) => GameScreen(saveId: saveId)),
       );
     } catch (e) {
       debugPrint('[WorldDetail] start failed: $e');
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('Could not start: $e')),
       );
     }

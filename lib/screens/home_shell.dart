@@ -19,7 +19,7 @@ import 'world_builder_screen.dart';
 
 /// Global tab selector for the Home shell. Anything that pops back to the
 /// home tree (e.g. Game Over overlay after a deleted world) can write here
-/// to switch tabs. 0 = My worlds, 1 = Library.
+/// to switch tabs. 0 = My worlds, 1 = Library, 2 = Continue.
 final ValueNotifier<int> homeTabIndex = ValueNotifier<int>(0);
 
 /// Opens [WorldBuilderScreen] in **creation mode** — no Firestore doc is
@@ -86,26 +86,31 @@ class _HomeShellState extends State<HomeShell> {
     homeTabIndex.value = i;
   }
 
-  void _openResume(BuildContext context) {
-    debugPrint('[HomeShell] Resume → GameScreen');
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const GameScreen()),
+  Future<void> _openResume(BuildContext context) async {
+    final provider = context.read<SessionProvider>();
+    final recent = provider.mostRecentSave;
+    if (recent == null) {
+      debugPrint('[HomeShell] Resume ignored: no saves yet');
+      return;
+    }
+    debugPrint('[HomeShell] Resume → GameScreen(saveId=${recent.saveId})');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => GameScreen(saveId: recent.saveId)),
     );
   }
 
   Future<void> _startNewGame(BuildContext context) async {
     final provider = context.read<SessionProvider>();
     if (!provider.bootstrapped) return;
-    final session = provider.session;
-    final worldRef = session?.worldRef;
-    if (worldRef == null) {
-      // Button should already be disabled in this state; defensive only.
-      debugPrint('[HomeShell] New game ignored: no worldRef on session');
+    final recent = provider.mostRecentSave;
+    if (recent == null || recent.worldId.isEmpty) {
+      debugPrint('[HomeShell] New game ignored: no recent save with world');
       return;
     }
 
     debugPrint(
-      '[HomeShell] New game → resolving world ${worldRef.worldId}/${worldRef.versionId}',
+      '[HomeShell] New game → resolving world ${recent.worldId} '
+      '(from recent save ${recent.saveId})',
     );
     final worlds = context.read<WorldService>();
     final messenger = ScaffoldMessenger.of(context);
@@ -113,10 +118,13 @@ class _HomeShellState extends State<HomeShell> {
     World? world;
     WorldVersion? version;
     try {
-      world = await worlds.getWorld(worldRef.worldId);
-      version = world == null
+      world = await worlds.getWorld(recent.worldId);
+      // For "new game" we always spawn against the world's current version,
+      // regardless of what version the prior save was pinned to.
+      final vid = world?.currentVersionId;
+      version = (world == null || vid == null)
           ? null
-          : await worlds.getVersion(worldRef.worldId, worldRef.versionId);
+          : await worlds.getVersion(world.id, vid);
     } catch (e) {
       debugPrint('[HomeShell] New game world fetch failed: $e');
     }
@@ -140,19 +148,26 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     debugPrint('[HomeShell] New game dialog (world="${world.title}")');
-    final options = await NewGameDialog.show(
+    final selection = await NewGameDialog.show(
       context,
-      initial: session!.gameOptions,
+      initial: provider.session?.gameOptions,
+      currentVersionId: version.versionId,
     );
-    if (options == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
 
     debugPrint(
-      '[HomeShell] startNewGameFromWorld world=${world.id} options=${options.toMap()}',
+      '[HomeShell] createSaveFromWorld world=${world.id} '
+      'versionMode=${selection.versionMode.name} options=${selection.options.toMap()}',
     );
-    await provider.startNewGameFromWorld(
+    final saveId = await provider.createSaveFromWorld(
       world: world,
       version: version,
-      options: options,
+      versionMode: selection.versionMode,
+      options: selection.options,
+    );
+    if (saveId == null || !context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => GameScreen(saveId: saveId)),
     );
   }
 
@@ -220,6 +235,15 @@ class _HomeShellState extends State<HomeShell> {
                           Navigator.of(context).pop();
                         },
                       ),
+                      ListTile(
+                        leading: const Icon(Icons.bookmark_border),
+                        title: const Text('Continue'),
+                        selected: _selectedIndex == 2,
+                        onTap: () {
+                          _setTab(2);
+                          Navigator.of(context).pop();
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -245,6 +269,11 @@ class _HomeShellState extends State<HomeShell> {
                       selectedIcon: Icon(Icons.public),
                       label: Text('Library'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.bookmark_border),
+                      selectedIcon: Icon(Icons.bookmark),
+                      label: Text('Continue'),
+                    ),
                   ],
                 ),
               Expanded(
@@ -256,9 +285,11 @@ class _HomeShellState extends State<HomeShell> {
                       onNewGame: () => _startNewGame(context),
                     ),
                     Expanded(
-                      child: _selectedIndex == 0
-                          ? MyWorldsBody(authorUid: uid)
-                          : const LibraryBody(),
+                      child: switch (_selectedIndex) {
+                        0 => MyWorldsBody(authorUid: uid),
+                        1 => const LibraryBody(),
+                        _ => const ContinueBody(),
+                      },
                     ),
                   ],
                 ),
@@ -303,7 +334,7 @@ class _ResumeBar extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Loading session…',
+                      'Loading saves…',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -311,13 +342,14 @@ class _ResumeBar extends StatelessWidget {
               );
             }
             final llmPrefs = context.watch<LlmPrefsStore>();
-            final session = provider.session;
-            if (session == null) {
+            final recent = provider.mostRecentSave;
+            if (recent == null) {
               return Row(
                 children: [
                   Expanded(
                     child: Text(
-                      'No save loaded yet. Pick a world in the Library or My worlds.',
+                      'No saves yet. Pick a world in the Library or My worlds '
+                      'and tap “Try this world” to start.',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -333,17 +365,24 @@ class _ResumeBar extends StatelessWidget {
                 ],
               );
             }
-            final hasWorld = session.worldRef != null;
-            final worldLine = session.worldRef?.title;
-            final meta = StringBuffer('Turn ${session.currentTurn}')
+            final hasWorld = recent.worldId.isNotEmpty;
+            final isProcessing = recent.status == SessionStatus.processingAction;
+            final meta = StringBuffer(recent.label.isEmpty
+                ? 'Untitled run'
+                : recent.label)
+              ..write(' · Turn ${recent.currentTurn}')
               ..write(' · ')
-              ..write(_statusPretty(session.status));
-            if (session.status == SessionStatus.gameOver) {
+              ..write(_statusPretty(recent.status));
+            if (recent.status == SessionStatus.gameOver) {
               meta.write(' · Game over');
             }
-            if (worldLine != null && worldLine.isNotEmpty) {
-              meta.write(' · $worldLine');
+            if (recent.worldTitle.isNotEmpty) {
+              meta.write(' · ${recent.worldTitle}');
             }
+            // Model is per-account now — read straight from LlmPrefsStore so
+            // the Resume bar reflects the user's choice even before they
+            // open any save.
+            final modelId = llmPrefs.geminiModelId;
             return LayoutBuilder(
               builder: (context, c) {
                 final narrow = c.maxWidth < 480;
@@ -377,11 +416,8 @@ class _ResumeBar extends StatelessWidget {
                                   ? ''
                                   : 'Pick a world first',
                               child: OutlinedButton.icon(
-                                onPressed: !hasWorld ||
-                                        session.status ==
-                                            SessionStatus.processingAction
-                                    ? null
-                                    : onNewGame,
+                                onPressed:
+                                    !hasWorld || isProcessing ? null : onNewGame,
                                 icon: const Icon(Icons.restart_alt, size: 20),
                                 label: const Text('New game'),
                               ),
@@ -400,7 +436,7 @@ class _ResumeBar extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 32),
                       child: _ModelChipLine(
                         llmPrefs: llmPrefs,
-                        sessionModelId: session.settings.modelId,
+                        sessionModelId: modelId,
                       ),
                     ),
                   ],
@@ -491,6 +527,237 @@ String _statusPretty(SessionStatus s) {
       return 'Rejected';
     case SessionStatus.gameOver:
       return 'Game over';
+  }
+}
+
+/// Continue tab body: lists every `sessions/{uid}/saves/{saveId}` doc with
+/// resume / rename / delete actions. Sorted most-recently-played first by
+/// [SessionProvider.saves].
+class ContinueBody extends StatelessWidget {
+  const ContinueBody({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<SessionProvider>(
+      builder: (context, provider, _) {
+        if (!provider.bootstrapped) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final saves = provider.saves;
+        if (saves.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.bookmark_border,
+                    size: 56,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No saves yet',
+                    style: Theme.of(context).textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Open a world from Library or My worlds and tap '
+                    '“Try this world”. Each run creates its own save slot here.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: saves.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, i) => _SaveListTile(summary: saves[i]),
+        );
+      },
+    );
+  }
+}
+
+class _SaveListTile extends StatelessWidget {
+  const _SaveListTile({required this.summary});
+
+  final SaveSummary summary;
+
+  Future<void> _openResume(BuildContext context) async {
+    debugPrint(
+      '[ContinueBody] resume saveId=${summary.saveId} '
+      'turn=${summary.currentTurn} mode=${summary.versionMode.name}',
+    );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GameScreen(saveId: summary.saveId),
+      ),
+    );
+  }
+
+  Future<void> _showRenameDialog(BuildContext context) async {
+    final controller = TextEditingController(text: summary.label);
+    final provider = context.read<SessionProvider>();
+    final next = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename save'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Label'),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (next == null || next.isEmpty) return;
+    debugPrint(
+      '[ContinueBody] rename saveId=${summary.saveId} "${summary.label}" -> "$next"',
+    );
+    await provider.renameSave(summary.saveId, next);
+  }
+
+  Future<void> _confirmAndDelete(BuildContext context) async {
+    final provider = context.read<SessionProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete save?'),
+        content: Text(
+          'Permanently delete "${summary.label.isEmpty ? 'this save' : summary.label}"? '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    debugPrint('[ContinueBody] delete saveId=${summary.saveId}');
+    await provider.deleteSave(summary.saveId);
+  }
+
+  String _lastPlayedLabel(DateTime? when) {
+    if (when == null) return 'never played';
+    final now = DateTime.now();
+    final diff = now.difference(when);
+    if (diff.inSeconds < 60) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    String pad(int v) => v.toString().padLeft(2, '0');
+    return '${when.year}-${pad(when.month)}-${pad(when.day)}';
+  }
+
+  String _modeBadge() => summary.versionMode == VersionMode.pinned
+      ? 'PINNED ${summary.pinnedVersionId ?? ""}'
+      : 'LATEST';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDead = summary.status == SessionStatus.gameOver;
+    final hasWorld = summary.worldId.isNotEmpty;
+    final subtitle = StringBuffer()
+      ..write(summary.worldTitle.isEmpty
+          ? '(no world)'
+          : summary.worldTitle)
+      ..write(' · Turn ${summary.currentTurn}')
+      ..write(' · HP ${summary.healthForDisplay}')
+      ..write(' · ${_lastPlayedLabel(summary.lastPlayedAt)}');
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          isDead ? Icons.dangerous_outlined : Icons.bookmark,
+          color:
+              isDead ? theme.colorScheme.error : theme.colorScheme.primary,
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                summary.label.isEmpty ? 'Untitled run' : summary.label,
+                style: theme.textTheme.titleMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _modeBadge(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  letterSpacing: 0.8,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(subtitle.toString(),
+              style: theme.textTheme.bodySmall, maxLines: 2),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: hasWorld ? 'Resume' : 'World missing',
+              icon: const Icon(Icons.play_arrow),
+              onPressed: hasWorld ? () => _openResume(context) : null,
+            ),
+            PopupMenuButton<String>(
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'rename', child: Text('Rename')),
+                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              ],
+              onSelected: (v) {
+                if (v == 'rename') _showRenameDialog(context);
+                if (v == 'delete') _confirmAndDelete(context);
+              },
+            ),
+          ],
+        ),
+        onTap: hasWorld ? () => _openResume(context) : null,
+      ),
+    );
   }
 }
 

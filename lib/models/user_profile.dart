@@ -27,6 +27,12 @@ class UserProfile {
 
   final DateTime? legacyAuthMigrationCompletedAt;
 
+  /// Per-account default Gemini model id. Used by every Gemini story turn
+  /// across all of this user's saves. Null when the user has never chosen a
+  /// model (in which case `LlmPrefsStore`'s local default applies until they
+  /// pick one in Settings).
+  final String? defaultGeminiModelId;
+
   const UserProfile({
     required this.uid,
     required this.handle,
@@ -37,6 +43,7 @@ class UserProfile {
     this.updatedAt,
     this.needsLegacyAuthMigration = false,
     this.legacyAuthMigrationCompletedAt,
+    this.defaultGeminiModelId,
   });
 
   factory UserProfile.fromMap(String uid, Map<String, dynamic> map) {
@@ -52,6 +59,7 @@ class UserProfile {
           (map['needsLegacyAuthMigration'] as bool?) ?? false,
       legacyAuthMigrationCompletedAt:
           (map['legacyAuthMigrationCompletedAt'] as Timestamp?)?.toDate(),
+      defaultGeminiModelId: map['defaultGeminiModelId'] as String?,
     );
   }
 
@@ -63,6 +71,7 @@ class UserProfile {
         'emailVerified': emailVerified,
         'needsLegacyAuthMigration': needsLegacyAuthMigration,
         'legacyAuthMigrationCompletedAt': legacyAuthMigrationCompletedAt,
+        'defaultGeminiModelId': defaultGeminiModelId,
       };
 
   UserProfile copyWith({
@@ -72,6 +81,7 @@ class UserProfile {
     bool? emailVerified,
     bool? needsLegacyAuthMigration,
     DateTime? legacyAuthMigrationCompletedAt,
+    String? defaultGeminiModelId,
   }) {
     return UserProfile(
       uid: uid,
@@ -85,6 +95,8 @@ class UserProfile {
           needsLegacyAuthMigration ?? this.needsLegacyAuthMigration,
       legacyAuthMigrationCompletedAt: legacyAuthMigrationCompletedAt ??
           this.legacyAuthMigrationCompletedAt,
+      defaultGeminiModelId:
+          defaultGeminiModelId ?? this.defaultGeminiModelId,
     );
   }
 }

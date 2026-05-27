@@ -223,6 +223,22 @@ class UserService {
     });
   }
 
+  /// Writes the per-account Gemini model id used by every story turn.
+  /// `LlmPrefsStore` is updated in parallel by the caller so the in-memory
+  /// cache reflects the new value immediately.
+  Future<void> updateDefaultGeminiModel({
+    required String uid,
+    required String modelId,
+  }) async {
+    debugPrint(
+      '[UserService] updateDefaultGeminiModel uid=$uid -> $modelId',
+    );
+    await _users.doc(uid).update({
+      'defaultGeminiModelId': modelId,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   /// Clears [UserProfile.needsLegacyAuthMigration] after the user finished the
   /// in-app migration (e.g. linked email/password). Safe to call once per user.
   Future<void> markLegacyAuthMigrationComplete(String uid) async {

@@ -292,7 +292,7 @@ Each pre-set choice is tagged with a **strategic archetype** so the player is pr
 
 **Visibility:** archetype labels are **not** shown in the UI. The choice text alone communicates intent. The archetype field is stored in Firestore (and the history) for future use (analytics, alignment tracking, prompt context).
 
-**Validation:** the client must reject any choice whose `archetype` is not one of the 8 catalog values. Total choices must be 3-5. No archetype may repeat within a single `next_choices` array.
+**Validation:** the client must reject any choice whose `archetype` is not one of the 9 catalog values. Total choices must be 3-5. No archetype may repeat within a single `next_choices` array.
 
 
 

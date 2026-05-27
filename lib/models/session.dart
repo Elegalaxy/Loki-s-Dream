@@ -1,12 +1,28 @@
-/// Domain models for the Firestore `sessions/{uid}` document.
-/// Schema mirrors the PRD exactly. Image fields are kept but unused in text-only stage.
+/// Domain models for the Firestore session save-slot documents at
+/// `sessions/{uid}/saves/{saveId}` (Stage 6 / PRD §9). Image fields are kept
+/// but unused in the text-only MVP. Pre-Stage 6 `sessions/{uid}` docs are
+/// migrated forward by `SessionMigrationService`.
 library;
 
 import 'choice.dart';
 import 'game_options.dart';
-import 'gemini_model_option.dart';
 import 'player_grant.dart';
+import 'power_manifest_entry.dart';
 import 'status_effect.dart';
+
+/// How a save resolves its world version on every turn.
+///
+/// `pinned` freezes the save on the version that was current at game-start.
+/// `latest` re-reads `world.currentVersionId` per turn so the player picks up
+/// fresh content the author publishes mid-run.
+enum VersionMode { pinned, latest }
+
+VersionMode versionModeFromString(String? raw) {
+  for (final m in VersionMode.values) {
+    if (m.name == raw) return m;
+  }
+  return VersionMode.latest;
+}
 
 enum SessionStatus { idle, processingAction, rejected, gameOver }
 
@@ -151,6 +167,11 @@ class Scene {
   final int lastDamageDelta;
   final WildcardEvent? lastWildcard;
 
+  /// Per-trait blurbs emitted by the Story Engine for the just-resolved turn.
+  /// Empty when nothing concrete to surface. Persisted on the scene so it
+  /// survives Resume.
+  final List<PowerManifestEntry> powerManifest;
+
   const Scene({
     required this.narrativeText,
     required this.imageUrl,
@@ -158,6 +179,7 @@ class Scene {
     required this.rejectionReason,
     this.lastDamageDelta = 0,
     this.lastWildcard,
+    this.powerManifest = const <PowerManifestEntry>[],
   });
 
   factory Scene.opening() => const Scene(
@@ -192,6 +214,7 @@ class Scene {
   factory Scene.fromMap(Map<String, dynamic> map) {
     final rawChoices = (map['choices'] as List?) ?? const [];
     final rawWildcard = map['last_wildcard'];
+    final rawPower = (map['power_manifest'] as List?) ?? const [];
     return Scene(
       narrativeText: (map['narrative_text'] as String?) ?? '',
       imageUrl: map['image_url'] as String?,
@@ -201,6 +224,11 @@ class Scene {
       lastWildcard: rawWildcard is Map
           ? WildcardEvent.fromMap(rawWildcard.cast<String, dynamic>())
           : null,
+      powerManifest: rawPower
+          .whereType<Map>()
+          .map((m) => PowerManifestEntry.fromMap(m.cast<String, dynamic>()))
+          .where((e) => e.traitName.isNotEmpty && e.lines.isNotEmpty)
+          .toList(growable: false),
     );
   }
 
@@ -211,6 +239,7 @@ class Scene {
         'rejection_reason': rejectionReason,
         'last_damage_delta': lastDamageDelta,
         'last_wildcard': lastWildcard?.toMap(),
+        'power_manifest': powerManifest.map((e) => e.toMap()).toList(),
       };
 }
 
@@ -292,26 +321,6 @@ class HistoryEntry {
       };
 }
 
-class SessionSettings {
-  final String modelId;
-
-  const SessionSettings({required this.modelId});
-
-  factory SessionSettings.initial() =>
-      const SessionSettings(modelId: GeminiModelCatalog.defaultModelId);
-
-  factory SessionSettings.fromMap(Map<String, dynamic> map) {
-    return SessionSettings(
-      modelId: (map['model_id'] as String?) ?? GeminiModelCatalog.defaultModelId,
-    );
-  }
-
-  Map<String, dynamic> toMap() => {'model_id': modelId};
-
-  SessionSettings copyWith({String? modelId}) =>
-      SessionSettings(modelId: modelId ?? this.modelId);
-}
-
 /// Denormalized reference to the world version the save was started against.
 /// Stored on the session doc so prompt-time we don't need an extra Firestore
 /// read. Stage 6 will move this into the proper save-slot subcollection.
@@ -354,42 +363,88 @@ class WorldRef {
 }
 
 class Session {
+  /// Stable id of this save slot (Firestore doc id under
+  /// `sessions/{uid}/saves/{saveId}`). Empty for legacy in-memory defaults
+  /// that have not been persisted yet.
+  final String saveId;
+
+  /// Human-readable, user-editable label shown in the Continue list. Defaults
+  /// to `"<world.title> · <YYYY-MM-DD HH:mm>"` at creation time.
+  final String label;
+
+  /// Denormalized world id for the Continue list and provider lookups.
+  /// Empty when the save was created without a world (legacy fallback).
+  final String worldId;
+
+  /// `pinned` vs `latest` (see [VersionMode]). Default `latest`.
+  final VersionMode versionMode;
+
+  /// Frozen version id when [versionMode] == `pinned`; null when `latest`.
+  final String? pinnedVersionId;
+
   final SessionStatus status;
   final int currentTurn;
   final PlayerState playerState;
   final Scene currentScene;
   final List<HistoryEntry> history;
-  final SessionSettings settings;
   final GameOptions gameOptions;
 
-  /// Optional reference to the world this save was started against. Null for
-  /// legacy / generic-opening sessions.
+  /// Denormalized reference to the world version the save is currently using.
+  /// In `latest` mode this is rewritten when the world's `currentVersionId`
+  /// changes; in `pinned` mode this stays on [pinnedVersionId].
   final WorldRef? worldRef;
 
+  /// Firestore-managed timestamps. Null on freshly-built in-memory objects.
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? lastPlayedAt;
+
   const Session({
+    required this.saveId,
+    required this.label,
+    required this.worldId,
+    required this.versionMode,
+    required this.pinnedVersionId,
     required this.status,
     required this.currentTurn,
     required this.playerState,
     required this.currentScene,
     required this.history,
-    required this.settings,
     required this.gameOptions,
     this.worldRef,
+    this.createdAt,
+    this.updatedAt,
+    this.lastPlayedAt,
   });
 
+  /// In-memory default used by the legacy "no world" fallback. The persisted
+  /// shape lives at `sessions/{uid}/saves/{saveId}` and is created via the
+  /// `SessionService.createSave*` family.
   factory Session.initial({GameOptions? gameOptions}) => Session(
+        saveId: '',
+        label: 'Untitled run',
+        worldId: '',
+        versionMode: VersionMode.latest,
+        pinnedVersionId: null,
         status: SessionStatus.idle,
         currentTurn: 0,
         playerState: PlayerState.initial(),
         currentScene: Scene.opening(),
         history: const <HistoryEntry>[],
-        settings: SessionSettings.initial(),
         gameOptions: gameOptions ?? GameOptions.defaults(),
       );
 
   factory Session.fromMap(Map<String, dynamic> map) {
     final rawWorldRef = map['worldRef'];
+    final rawCreatedAt = map['createdAt'];
+    final rawUpdatedAt = map['updatedAt'];
+    final rawLastPlayed = map['lastPlayedAt'];
     return Session(
+      saveId: (map['saveId'] as String?) ?? '',
+      label: (map['label'] as String?) ?? '',
+      worldId: (map['worldId'] as String?) ?? '',
+      versionMode: versionModeFromString(map['versionMode'] as String?),
+      pinnedVersionId: map['pinnedVersionId'] as String?,
       status: _statusFromString(map['status'] as String?),
       currentTurn: (map['current_turn'] as num?)?.toInt() ?? 0,
       playerState: PlayerState.fromMap(
@@ -402,26 +457,97 @@ class Session {
           .cast<Map>()
           .map((m) => HistoryEntry.fromMap(m.cast<String, dynamic>()))
           .toList(),
-      settings: SessionSettings.fromMap(
-        (map['settings'] as Map?)?.cast<String, dynamic>() ?? const {},
-      ),
       gameOptions: GameOptions.fromMap(
         (map['gameOptions'] as Map?)?.cast<String, dynamic>() ?? const {},
       ),
       worldRef: rawWorldRef is Map
           ? WorldRef.fromMap(rawWorldRef.cast<String, dynamic>())
           : null,
+      createdAt: _readDateLike(rawCreatedAt),
+      updatedAt: _readDateLike(rawUpdatedAt),
+      lastPlayedAt: _readDateLike(rawLastPlayed),
     );
   }
 
+  /// Firestore -> DateTime helper. Accepts `Timestamp`, `DateTime`, or null.
+  /// Kept loose so we don't crash on hand-edited docs.
+  static DateTime? _readDateLike(Object? raw) {
+    if (raw == null) return null;
+    if (raw is DateTime) return raw;
+    try {
+      // `Timestamp` from cloud_firestore has .toDate(); we duck-type to avoid
+      // importing the package into the model layer.
+      final dyn = raw as dynamic;
+      final dt = dyn.toDate();
+      if (dt is DateTime) return dt;
+    } catch (_) {
+      // fall through
+    }
+    return null;
+  }
+
   Map<String, dynamic> toMap() => {
+        'saveId': saveId,
+        'label': label,
+        'worldId': worldId,
+        'versionMode': versionMode.name,
+        if (pinnedVersionId != null) 'pinnedVersionId': pinnedVersionId,
         'status': statusToString(status),
         'current_turn': currentTurn,
         'player_state': playerState.toMap(),
         'current_scene': currentScene.toMap(),
         'history': history.map((h) => h.toMap()).toList(),
-        'settings': settings.toMap(),
         'gameOptions': gameOptions.toMap(),
         if (worldRef != null) 'worldRef': worldRef!.toMap(),
       };
+}
+
+/// Lightweight projection for the Continue list. Avoids parsing the full
+/// scene/history payload when rendering save cards.
+class SaveSummary {
+  final String saveId;
+  final String label;
+  final String worldId;
+  final String worldTitle;
+  final VersionMode versionMode;
+  final String? pinnedVersionId;
+  final SessionStatus status;
+  final int currentTurn;
+  final int healthForDisplay;
+  final DateTime? lastPlayedAt;
+  final DateTime? createdAt;
+
+  const SaveSummary({
+    required this.saveId,
+    required this.label,
+    required this.worldId,
+    required this.worldTitle,
+    required this.versionMode,
+    required this.pinnedVersionId,
+    required this.status,
+    required this.currentTurn,
+    required this.healthForDisplay,
+    required this.lastPlayedAt,
+    required this.createdAt,
+  });
+
+  factory SaveSummary.fromMap(String saveId, Map<String, dynamic> map) {
+    final rawWorldRef = (map['worldRef'] as Map?)?.cast<String, dynamic>();
+    final rawPlayer = (map['player_state'] as Map?)?.cast<String, dynamic>();
+    return SaveSummary(
+      saveId: saveId,
+      label: (map['label'] as String?)?.trim().isNotEmpty == true
+          ? (map['label'] as String).trim()
+          : 'Untitled run',
+      worldId: (map['worldId'] as String?) ?? '',
+      worldTitle: (rawWorldRef?['title'] as String?) ?? '',
+      versionMode: versionModeFromString(map['versionMode'] as String?),
+      pinnedVersionId: map['pinnedVersionId'] as String?,
+      status: _statusFromString(map['status'] as String?),
+      currentTurn: (map['current_turn'] as num?)?.toInt() ?? 0,
+      healthForDisplay: (rawPlayer?['health'] as num?)?.toInt() ?? 100,
+      lastPlayedAt: Session._readDateLike(map['lastPlayedAt']),
+      createdAt: Session._readDateLike(map['createdAt']),
+    );
+  }
 }

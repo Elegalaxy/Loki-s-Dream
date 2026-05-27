@@ -3,13 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/game_options.dart';
 import '../models/gemini_model_option.dart';
 import '../models/llm_backend_prefs.dart';
 import '../models/ollama_listed_model.dart';
-import '../models/session.dart';
 import '../models/user_profile.dart';
-import '../providers/session_provider.dart';
 import '../services/auth_service.dart';
 import '../services/llm_prefs_store.dart';
 import '../services/ollama_service.dart';
@@ -17,6 +14,8 @@ import '../services/user_service.dart';
 import '../services/world_migration_service.dart';
 import '../services/world_service.dart';
 
+/// Global, account-level settings. Per-run options (difficulty, death model,
+/// lethal warning) live in the in-game "Run options" sheet on `GameScreen`.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -24,99 +23,63 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: Consumer<SessionProvider>(
-        builder: (context, provider, _) {
-          final session = provider.session;
-          if (session == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final selectedGeminiId = session.settings.modelId;
-          final isProcessing = session.status == SessionStatus.processingAction;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                'Difficulty',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'How harsh the world is. Changeable any time; takes effect from your next turn.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
-              _DifficultyRow(
-                current: session.gameOptions.difficulty,
-                disabled: isProcessing,
-                onSelect: (d) => provider.updateDifficulty(d),
-              ),
-              const Divider(height: 32),
-              Text(
-                'Locked for this run',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              _LockedRow(
-                label: 'Death Model',
-                value: _capitalize(session.gameOptions.deathModel.name),
-              ),
-              _LockedRow(
-                label: 'Lethal Warning',
-                value: _capitalize(session.gameOptions.lethalWarning.name),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'Use "New Game" (top-right) to change locked options for the next run.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              const Divider(height: 32),
-              Consumer<LlmPrefsStore>(
-                builder: (context, llmPrefs, _) {
-                  return _StoryBackendSection(
-                    llmPrefs: llmPrefs,
-                    selectedGeminiId: selectedGeminiId,
-                    isProcessing: isProcessing,
-                    onSelectGemini: (id) => provider.updateModel(id),
-                  );
-                },
-              ),
-              const Divider(height: 32),
-              Text(
-                'Account',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const _AccountSection(),
-              const Divider(height: 32),
-              Text(
-                'Advanced',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const _AdvancedSection(),
-            ],
-          );
-        },
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Consumer<LlmPrefsStore>(
+            builder: (context, llmPrefs, _) {
+              return _StoryBackendSection(llmPrefs: llmPrefs);
+            },
+          ),
+          const Divider(height: 32),
+          Text(
+            'Account',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          const _AccountSection(),
+          const Divider(height: 32),
+          Text(
+            'Advanced',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          const _AdvancedSection(),
+        ],
       ),
     );
   }
 }
 
 class _StoryBackendSection extends StatelessWidget {
-  const _StoryBackendSection({
-    required this.llmPrefs,
-    required this.selectedGeminiId,
-    required this.isProcessing,
-    required this.onSelectGemini,
-  });
+  const _StoryBackendSection({required this.llmPrefs});
 
   final LlmPrefsStore llmPrefs;
-  final String selectedGeminiId;
-  final bool isProcessing;
-  final ValueChanged<String> onSelectGemini;
+
+  Future<void> _selectGeminiModel(BuildContext context, String id) async {
+    final auth = context.read<AuthService>();
+    final users = context.read<UserService>();
+    final uid = auth.currentUser?.uid;
+    debugPrint('[Settings] Gemini model tap -> $id (uid=${uid ?? "anon"})');
+
+    await llmPrefs.setGeminiModelId(id);
+
+    if (uid == null) {
+      debugPrint(
+        '[Settings] no signed-in uid; LlmPrefsStore updated locally only',
+      );
+      return;
+    }
+    try {
+      await users.updateDefaultGeminiModel(uid: uid, modelId: id);
+    } catch (e) {
+      debugPrint('[Settings] updateDefaultGeminiModel ERROR: $e');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save model to account: $e')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +92,8 @@ class _StoryBackendSection extends StatelessWidget {
         ),
       );
     }
+
+    final selectedGeminiId = llmPrefs.geminiModelId;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,14 +123,12 @@ class _StoryBackendSection extends StatelessWidget {
             ),
           ],
           selected: {llmPrefs.provider},
-          onSelectionChanged: isProcessing
-              ? null
-              : (s) {
-                  if (s.isEmpty) return;
-                  final next = s.first;
-                  debugPrint('[Settings] story backend -> $next');
-                  llmPrefs.setProvider(next);
-                },
+          onSelectionChanged: (s) {
+            if (s.isEmpty) return;
+            final next = s.first;
+            debugPrint('[Settings] story backend -> $next');
+            llmPrefs.setProvider(next);
+          },
           emptySelectionAllowed: false,
         ),
         const SizedBox(height: 16),
@@ -176,7 +139,8 @@ class _StoryBackendSection extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Choose which Gemini model writes your next turn. You can change this any time.',
+            'Account-wide. Used by every story turn across all your saves; '
+            'takes effect from your next turn.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -184,8 +148,7 @@ class _StoryBackendSection extends StatelessWidget {
             _ModelCard(
               option: option,
               selected: option.id == selectedGeminiId,
-              disabled: isProcessing,
-              onSelect: () => onSelectGemini(option.id),
+              onSelect: () => _selectGeminiModel(context, option.id),
             ),
         ] else ...[
           _OllamaSettingsBody(
@@ -195,7 +158,6 @@ class _StoryBackendSection extends StatelessWidget {
             // would trigger a pointless second /api/tags call.
             key: ObjectKey(llmPrefs.ollamaBaseUrl),
             llmPrefs: llmPrefs,
-            isProcessing: isProcessing,
           ),
         ],
       ],
@@ -207,11 +169,9 @@ class _OllamaSettingsBody extends StatefulWidget {
   const _OllamaSettingsBody({
     super.key,
     required this.llmPrefs,
-    required this.isProcessing,
   });
 
   final LlmPrefsStore llmPrefs;
-  final bool isProcessing;
 
   @override
   State<_OllamaSettingsBody> createState() => _OllamaSettingsBodyState();
@@ -369,9 +329,7 @@ class _OllamaSettingsBodyState extends State<_OllamaSettingsBody> {
           children: [
             Expanded(
               child: FilledButton.tonalIcon(
-                onPressed: widget.isProcessing || _loadingTags
-                    ? null
-                    : _refreshModels,
+                onPressed: _loadingTags ? null : _refreshModels,
                 icon: _loadingTags
                     ? const SizedBox(
                         width: 18,
@@ -384,7 +342,7 @@ class _OllamaSettingsBodyState extends State<_OllamaSettingsBody> {
             ),
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: widget.isProcessing ? null : _persistConnection,
+              onPressed: _persistConnection,
               child: const Text('Save'),
             ),
           ],
@@ -408,7 +366,6 @@ class _OllamaSettingsBodyState extends State<_OllamaSettingsBody> {
                 _OllamaModelChip(
                   model: m,
                   selected: m.name == widget.llmPrefs.ollamaModel,
-                  disabled: widget.isProcessing,
                   onSelect: () async {
                     _modelCtrl.text = m.name;
                     await widget.llmPrefs.setOllamaModel(m.name);
@@ -449,13 +406,11 @@ class _OllamaModelChip extends StatelessWidget {
   const _OllamaModelChip({
     required this.model,
     required this.selected,
-    required this.disabled,
     required this.onSelect,
   });
 
   final OllamaListedModel model;
   final bool selected;
-  final bool disabled;
   final VoidCallback onSelect;
 
   @override
@@ -492,7 +447,7 @@ class _OllamaModelChip extends StatelessWidget {
       side: selected
           ? BorderSide(color: theme.colorScheme.primary, width: 1.5)
           : null,
-      onSelected: disabled ? null : (_) => onSelect(),
+      onSelected: (_) => onSelect(),
     );
   }
 }
@@ -1072,13 +1027,11 @@ class _ModelCard extends StatelessWidget {
   const _ModelCard({
     required this.option,
     required this.selected,
-    required this.disabled,
     required this.onSelect,
   });
 
   final GeminiModelOption option;
   final bool selected;
-  final bool disabled;
   final VoidCallback onSelect;
 
   @override
@@ -1094,7 +1047,7 @@ class _ModelCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
-        onTap: disabled ? null : onSelect,
+        onTap: onSelect,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -1182,36 +1135,6 @@ class _IndicatorRow extends StatelessWidget {
   }
 }
 
-class _DifficultyRow extends StatelessWidget {
-  const _DifficultyRow({
-    required this.current,
-    required this.disabled,
-    required this.onSelect,
-  });
-
-  final Difficulty current;
-  final bool disabled;
-  final ValueChanged<Difficulty> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final d in Difficulty.values)
-          ChoiceChip(
-            label: Text(_capitalize(d.name)),
-            selected: d == current,
-            onSelected: disabled ? null : (_) => onSelect(d),
-            selectedColor: theme.colorScheme.primaryContainer,
-          ),
-      ],
-    );
-  }
-}
-
 class _LockedRow extends StatelessWidget {
   const _LockedRow({required this.label, required this.value});
 
@@ -1235,9 +1158,6 @@ class _LockedRow extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String s) =>
-    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 String _providerLabel(String providerId) {
   if (providerId == GoogleAuthProvider.PROVIDER_ID) return 'Google';

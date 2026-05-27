@@ -1,15 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../models/game_options.dart';
+import '../models/session.dart' show VersionMode;
+
+/// Bundle returned by [NewGameDialog]: the chosen [GameOptions] plus the
+/// `versionMode` for the new save (latest vs pinned-to-current-version).
+class NewGameSelection {
+  final GameOptions options;
+  final VersionMode versionMode;
+
+  const NewGameSelection({
+    required this.options,
+    required this.versionMode,
+  });
+}
 
 /// Dialog shown before starting a new game. Captures difficulty, deathModel,
-/// and lethalWarning. Death model + lethal warning are locked for the run.
+/// lethalWarning, and (when a world version is supplied) the save's
+/// versionMode. Death model + lethal warning are locked for the run.
 ///
 /// [warningText] (optional) renders as an inline caution banner at the top —
-/// used by "Try this world" to surface the "resets your current save" notice
-/// without a separate confirm dialog.
+/// used by "Try this world" to surface any pre-flight notice without a
+/// separate confirm dialog.
 class NewGameDialog extends StatefulWidget {
-  const NewGameDialog({super.key, this.initial, this.warningText});
+  const NewGameDialog({
+    super.key,
+    this.initial,
+    this.warningText,
+    this.currentVersionId,
+    this.initialVersionMode = VersionMode.latest,
+  });
 
   /// If provided, pre-fills the dialog. Defaults to [GameOptions.defaults].
   final GameOptions? initial;
@@ -17,15 +37,32 @@ class NewGameDialog extends StatefulWidget {
   /// Optional caution banner shown above the pickers.
   final String? warningText;
 
-  /// Convenience helper: returns the chosen [GameOptions], or null on cancel.
-  static Future<GameOptions?> show(
+  /// World version this save will start on. When non-null the dialog renders
+  /// the version-mode picker (Latest vs Pin); when null the dialog hides it
+  /// and defaults to `latest`.
+  final String? currentVersionId;
+
+  /// Pre-selected version mode (effective only when [currentVersionId] is
+  /// supplied). Defaults to `latest` per PRD §9 / Stage 6.
+  final VersionMode initialVersionMode;
+
+  /// Convenience helper: returns the chosen [NewGameSelection], or null on
+  /// cancel.
+  static Future<NewGameSelection?> show(
     BuildContext context, {
     GameOptions? initial,
     String? warningText,
+    String? currentVersionId,
+    VersionMode initialVersionMode = VersionMode.latest,
   }) {
-    return showDialog<GameOptions>(
+    return showDialog<NewGameSelection>(
       context: context,
-      builder: (_) => NewGameDialog(initial: initial, warningText: warningText),
+      builder: (_) => NewGameDialog(
+        initial: initial,
+        warningText: warningText,
+        currentVersionId: currentVersionId,
+        initialVersionMode: initialVersionMode,
+      ),
     );
   }
 
@@ -37,6 +74,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
   late Difficulty _difficulty;
   late DeathModel _deathModel;
   late LethalWarning _lethalWarning;
+  late VersionMode _versionMode;
 
   @override
   void initState() {
@@ -45,11 +83,13 @@ class _NewGameDialogState extends State<NewGameDialog> {
     _difficulty = init.difficulty;
     _deathModel = init.deathModel;
     _lethalWarning = init.lethalWarning;
+    _versionMode = widget.initialVersionMode;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showVersionMode = widget.currentVersionId != null;
     return AlertDialog(
       title: const Text('Start New Game'),
       content: SizedBox(
@@ -88,6 +128,19 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   ),
                 ),
                 const SizedBox(height: 16),
+              ],
+              if (showVersionMode) ...[
+                Text(
+                  'World version (locked for this run)',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                _VersionModePicker(
+                  value: _versionMode,
+                  pinnedVersionId: widget.currentVersionId!,
+                  onChanged: (v) => setState(() => _versionMode = v),
+                ),
+                const SizedBox(height: 20),
               ],
               Text(
                 'Difficulty (changeable any time)',
@@ -129,14 +182,60 @@ class _NewGameDialogState extends State<NewGameDialog> {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(
-            GameOptions(
-              difficulty: _difficulty,
-              deathModel: _deathModel,
-              lethalWarning: _lethalWarning,
+            NewGameSelection(
+              options: GameOptions(
+                difficulty: _difficulty,
+                deathModel: _deathModel,
+                lethalWarning: _lethalWarning,
+              ),
+              versionMode: _versionMode,
             ),
           ),
           child: const Text('Begin'),
         ),
+      ],
+    );
+  }
+}
+
+class _VersionModePicker extends StatelessWidget {
+  const _VersionModePicker({
+    required this.value,
+    required this.pinnedVersionId,
+    required this.onChanged,
+  });
+
+  final VersionMode value;
+  final String pinnedVersionId;
+  final ValueChanged<VersionMode> onChanged;
+
+  static const Map<VersionMode, String> _labels = {
+    VersionMode.latest: 'Always latest',
+    VersionMode.pinned: 'Pin to current version',
+  };
+
+  String _descriptionFor(VersionMode m) {
+    switch (m) {
+      case VersionMode.latest:
+        return 'Each turn uses the world\'s newest published version. New '
+            'lore from the author flows in mid-run.';
+      case VersionMode.pinned:
+        return 'Locks the save to this version ($pinnedVersionId). Future '
+            'edits the author publishes will not affect this run.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final m in VersionMode.values)
+          _RadioRow(
+            label: _labels[m] ?? m.name,
+            description: _descriptionFor(m),
+            selected: m == value,
+            onTap: () => onChanged(m),
+          ),
       ],
     );
   }

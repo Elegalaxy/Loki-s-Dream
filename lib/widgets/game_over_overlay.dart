@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/session.dart';
 import '../models/world.dart';
 import '../providers/session_provider.dart';
+import '../screens/game_screen.dart';
 import '../screens/home_shell.dart';
 import '../services/world_service.dart';
 import 'new_game_dialog.dart';
@@ -25,15 +26,18 @@ class GameOverOverlay extends StatelessWidget {
       // Defensive fallback: a session that died without a world ref. Today
       // this shouldn't happen because dying requires a world-launched run,
       // but if it does, keep the legacy "fresh defaults" path so the player
-      // isn't stuck.
+      // isn't stuck. Stage 6 still produces a brand-new save slot here.
       debugPrint('[GameOverOverlay] No worldRef on session; legacy fallback.');
-      final options = await NewGameDialog.show(
+      final selection = await NewGameDialog.show(
         context,
         initial: session.gameOptions,
       );
-      if (options != null && context.mounted) {
-        await provider.startNewGame(options);
-      }
+      if (selection == null || !context.mounted) return;
+      final newSaveId = await provider.startNewLegacyGame(selection.options);
+      if (newSaveId == null || !context.mounted) return;
+      nav.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => GameScreen(saveId: newSaveId)),
+      );
       return;
     }
 
@@ -45,9 +49,11 @@ class GameOverOverlay extends StatelessWidget {
     WorldVersion? version;
     try {
       world = await worlds.getWorld(worldRef.worldId);
-      version = world == null
-          ? null
-          : await worlds.getVersion(worldRef.worldId, worldRef.versionId);
+      // For "New Game" after death we want the world's CURRENT version, not
+      // whatever the dead save was pinned to — they may want fresh content.
+      final vid = world?.currentVersionId ?? worldRef.versionId;
+      version =
+          world == null ? null : await worlds.getVersion(world.id, vid);
     } catch (e) {
       debugPrint('[GameOverOverlay] world fetch failed: $e');
     }
@@ -70,19 +76,28 @@ class GameOverOverlay extends StatelessWidget {
       return;
     }
 
-    final options = await NewGameDialog.show(
+    final selection = await NewGameDialog.show(
       context,
       initial: session.gameOptions,
+      currentVersionId: version.versionId,
     );
-    if (options == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
 
     debugPrint(
-      '[GameOverOverlay] startNewGameFromWorld world=${world.id} options=${options.toMap()}',
+      '[GameOverOverlay] createSaveFromWorld world=${world.id} '
+      'versionMode=${selection.versionMode.name} options=${selection.options.toMap()}',
     );
-    await provider.startNewGameFromWorld(
+    final newSaveId = await provider.createSaveFromWorld(
       world: world,
       version: version,
-      options: options,
+      versionMode: selection.versionMode,
+      options: selection.options,
+    );
+    if (newSaveId == null || !context.mounted) return;
+    // Replace the dead GameScreen with the fresh save so back-arrow takes the
+    // player straight to Home instead of through the corpse of the prior run.
+    nav.pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => GameScreen(saveId: newSaveId)),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'choice.dart';
+import 'power_manifest_entry.dart';
 import 'session.dart' show WildcardEvent;
 import 'status_effect.dart';
 
@@ -13,6 +14,10 @@ class StoryTurnResult {
   final List<Choice> nextChoices;
   final WildcardEvent? wildcardEvent;
 
+  /// Per-trait "what your powers are doing right now" entries. Empty when
+  /// no active trait had anything concrete to surface this turn.
+  final List<PowerManifestEntry> powerManifest;
+
   const StoryTurnResult({
     required this.narrativeText,
     required this.health,
@@ -22,6 +27,7 @@ class StoryTurnResult {
     required this.damageDelta,
     required this.nextChoices,
     required this.wildcardEvent,
+    this.powerManifest = const <PowerManifestEntry>[],
   });
 }
 

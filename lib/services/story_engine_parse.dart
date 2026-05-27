@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/choice.dart';
+import '../models/power_manifest_entry.dart';
 import '../models/session.dart' show WildcardEvent;
 import '../models/status_effect.dart';
 import '../models/story_engine_result.dart';
@@ -27,13 +28,24 @@ class StoryEngineParse {
     final rawChoices = parsed['next_choices'];
     final damageDelta = (parsed['damage_delta'] as num?)?.toInt() ?? 0;
 
-    if (narrative is! String ||
-        stateMap is! Map ||
-        rawChoices is! List ||
-        rawChoices.length < 3 ||
-        rawChoices.length > 5) {
+    if (narrative is! String) {
       throw const FormatException(
-        'Gemini response missing required fields or wrong choice count (3-5).',
+        'Response missing or invalid "narrative_text".',
+      );
+    }
+    if (stateMap is! Map) {
+      throw const FormatException(
+        'Response missing or invalid "updated_state".',
+      );
+    }
+    if (rawChoices is! List) {
+      throw const FormatException(
+        'Response missing or invalid "next_choices".',
+      );
+    }
+    if (rawChoices.length < 3 || rawChoices.length > 5) {
+      throw FormatException(
+        'Response has ${rawChoices.length} choices; expected 3-5.',
       );
     }
 
@@ -61,6 +73,8 @@ class StoryEngineParse {
       }
     }
 
+    final powerManifest = _parsePowerManifest(parsed['power_manifest']);
+
     return StoryTurnResult(
       narrativeText: narrative,
       health: health,
@@ -70,7 +84,54 @@ class StoryEngineParse {
       damageDelta: damageDelta,
       nextChoices: choices,
       wildcardEvent: wildcard,
+      powerManifest: powerManifest,
     );
+  }
+
+  /// Defensive parse for the optional `power_manifest` field.
+  ///
+  /// The contract with the model is loose on purpose (free-form lines, per
+  /// trait), so we just clean up obvious noise:
+  /// - drop entries with empty `trait_name` or no usable lines
+  /// - cap each entry's `lines` at 4 (anything beyond is the model rambling)
+  /// - cap each line at 160 chars
+  /// - cap the total number of entries at 6
+  static List<PowerManifestEntry> _parsePowerManifest(dynamic raw) {
+    if (raw is! List) return const <PowerManifestEntry>[];
+    const maxEntries = 6;
+    const maxLinesPerEntry = 4;
+    const maxLineChars = 160;
+    final out = <PowerManifestEntry>[];
+    for (final item in raw) {
+      if (out.length >= maxEntries) break;
+      if (item is! Map) continue;
+      final m = item.cast<String, dynamic>();
+      final trait = (m['trait_name'] as String?)?.trim() ?? '';
+      if (trait.isEmpty) continue;
+      final linked = (m['linked_power_system'] as String?)?.trim() ?? '';
+      final rawLines = m['lines'];
+      if (rawLines is! List) continue;
+      final lines = <String>[];
+      for (final l in rawLines) {
+        if (lines.length >= maxLinesPerEntry) break;
+        if (l is! String) continue;
+        final t = l.trim();
+        if (t.isEmpty) continue;
+        lines.add(
+          t.length <= maxLineChars ? t : '${t.substring(0, maxLineChars - 1)}…',
+        );
+      }
+      if (lines.isEmpty) continue;
+      out.add(PowerManifestEntry(
+        traitName: trait,
+        linkedPowerSystem: linked,
+        lines: lines,
+      ));
+    }
+    debugPrint(
+      '[StoryEngineParse] parsed power_manifest entries=${out.length}',
+    );
+    return out;
   }
 
   static ResurrectionResult resurrectionFromRaw(String raw) {
@@ -105,15 +166,28 @@ class StoryEngineParse {
         );
       }
       final m = item.cast<String, dynamic>();
-      final text = m['text'];
+      final rawText = m['text'];
       final archRaw = m['archetype'];
-      if (text is! String || text.isEmpty) {
+      if (rawText is! String || rawText.isEmpty) {
         throw const FormatException('Choice text missing or empty.');
+      }
+      final text = stripArchetypeLabel(rawText);
+      if (text != rawText) {
+        debugPrint(
+          '[StoryEngineParse] stripped archetype label from text: '
+          '"$rawText" -> "$text"',
+        );
+      }
+      if (text.isEmpty) {
+        throw const FormatException(
+          'Choice text was only an archetype label, nothing actionable.',
+        );
       }
       final requestedArchetype = ChoiceArchetype.fromString(archRaw as String?);
       if (requestedArchetype == null) {
         throw FormatException(
-          'Choice archetype "$archRaw" is not one of the 8 catalog values.',
+          'Choice archetype "$archRaw" is not one of the '
+          '${ChoiceArchetype.values.length} catalog values.',
         );
       }
       var archetype = requestedArchetype;
@@ -163,6 +237,10 @@ class StoryEngineParse {
     if (choices.length < 3 || choices.length > 5) {
       throw const FormatException('Must have 3 to 5 choices.');
     }
+    debugPrint(
+      '[StoryEngineParse] LLM next_choices archetypes: '
+      '${choices.map((c) => c.archetype?.name).toList()}',
+    );
     return choices;
   }
 

@@ -9,7 +9,6 @@ import '../models/player_grant.dart';
 import '../models/power_system.dart';
 import '../models/world.dart';
 import '../models/world_draft.dart';
-import '../providers/session_provider.dart';
 import '../services/config_service.dart';
 import '../services/llm_prefs_store.dart';
 import '../services/synopsis_service.dart';
@@ -461,8 +460,7 @@ class _WorldBuilderScreenState extends State<WorldBuilderScreen>
   Future<void> _tryAutogenerateSynopsis() async {
     final synopsisService = context.read<SynopsisService>();
     final llmPrefs = context.read<LlmPrefsStore>();
-    final session = context.read<SessionProvider>().session;
-    final geminiModelId = session?.settings.modelId;
+    final geminiModelId = llmPrefs.geminiModelId;
 
     debugPrint(
       '[WorldBuilder] auto-generating synopsis '

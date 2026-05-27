@@ -11,6 +11,7 @@ import 'services/config_service.dart';
 import 'services/gemini_service.dart';
 import 'services/llm_prefs_store.dart';
 import 'services/ollama_service.dart';
+import 'services/session_migration_service.dart';
 import 'services/session_service.dart';
 import 'services/synopsis_service.dart';
 import 'services/user_service.dart';
@@ -49,6 +50,9 @@ class LokisDreamApp extends StatelessWidget {
         Provider<UserService>(create: (_) => UserService()),
         Provider<WorldService>(create: (_) => WorldService()),
         Provider<SessionService>(create: (_) => SessionService()),
+        Provider<SessionMigrationService>(
+          create: (_) => SessionMigrationService(),
+        ),
         Provider<GeminiService>(create: (_) => GeminiService()),
         Provider<OllamaService>(create: (_) => OllamaService()),
         Provider<SynopsisService>(create: (_) => SynopsisService()),
@@ -57,8 +61,10 @@ class LokisDreamApp extends StatelessWidget {
         ChangeNotifierProvider<SessionProvider>(
           create: (ctx) => SessionProvider(
             sessionService: ctx.read<SessionService>(),
+            migrationService: ctx.read<SessionMigrationService>(),
             geminiService: ctx.read<GeminiService>(),
             ollamaService: ctx.read<OllamaService>(),
+            worldService: ctx.read<WorldService>(),
             llmPrefs: ctx.read<LlmPrefsStore>(),
           ),
         ),

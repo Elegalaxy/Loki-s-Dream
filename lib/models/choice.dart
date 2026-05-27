@@ -4,15 +4,44 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+/// Matches archetype-label suffixes that some LLMs (notably local Ollama
+/// models) leak into the `text` field even though the prompt forbids it, e.g.
+///   "Look around, archetype: cautious"
+///   "Press Alex for more info (archetype: aggressive)"
+/// Anchored to end-of-string so legitimate prose like "Use the archetype:
+/// aggressive trait" is NOT stripped.
+final RegExp _archetypeSuffixPattern = RegExp(
+  r'(?:[\s,(\[]*archetype\s*:\s*[A-Za-z_]+[\s)\]]*)+$',
+  caseSensitive: false,
+);
+
+/// Strips trailing archetype-label suffixes the LLM accidentally appends to
+/// choice text. Used by [Choice.fromAny], [StoryEngineParse.parseChoices],
+/// and [SessionProvider] when building recent-history payloads, so the LLM
+/// never sees its own polluted output echoed back as a "this is the format"
+/// signal. See PRD §5.1.
+String stripArchetypeLabel(String input) {
+  final cleaned = input.replaceAll(_archetypeSuffixPattern, '');
+  return cleaned.trim();
+}
+
 enum ChoiceArchetype {
-  aggressive,
-  cautious,
-  strategic,
-  creative,
-  greedy,
-  gambit,
-  stealthy,
-  diplomatic;
+  aggressive('direct force, combat, confrontation'),
+  cautious('defend, retreat, observe, minimize risk'),
+  strategic('plan, prepare, gather information first'),
+  creative('unconventional, lateral, surprising solution'),
+  greedy('loot, exploit, self-interest'),
+  gambit('high-risk high-reward bold move'),
+  stealthy('sneak, bypass, deceive, ambush'),
+  diplomatic('talk, negotiate, persuade'),
+  exploratory('investigate, search, examine surroundings');
+
+  const ChoiceArchetype(this.description);
+
+  /// Short LLM-facing description used to build the archetype catalog block
+  /// in [Prompts]. Single source of truth: edit here, prompts update on the
+  /// next run.
+  final String description;
 
   static ChoiceArchetype? fromString(String? raw) {
     if (raw == null) return null;
@@ -59,7 +88,7 @@ class Choice {
   /// `{ text, archetype, danger_level, is_catastrophic }` map (new schema).
   /// Old saves without `is_catastrophic` simply default to `false`.
   factory Choice.fromAny(Object? raw) {
-    if (raw is String) return Choice(text: raw);
+    if (raw is String) return Choice(text: stripArchetypeLabel(raw));
     if (raw is Map) {
       final m = raw.cast<String, dynamic>();
       final danger = _dangerFromString(m['danger_level'] as String?);
@@ -71,7 +100,7 @@ class Choice {
         );
       }
       return Choice(
-        text: (m['text'] as String?) ?? '',
+        text: stripArchetypeLabel((m['text'] as String?) ?? ''),
         archetype: ChoiceArchetype.fromString(m['archetype'] as String?),
         dangerLevel: danger,
         isCatastrophic: catastrophic && danger == DangerLevel.lethal,

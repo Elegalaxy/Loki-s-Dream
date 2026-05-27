@@ -86,8 +86,11 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------
-    // sessions/{uid}  (legacy single-save doc, Stages 1-2)
-    //   sessions/{uid}/saves/{saveId}  (planned, Stage 6+)
+    // sessions/{uid}                  (legacy single-save doc, Stages 1-5)
+    //                                 — read/write still allowed so the
+    //                                 Stage 6 SessionMigrationService can
+    //                                 read it once and then delete it.
+    // sessions/{uid}/saves/{saveId}   (Stage 6 — per-save slot)
     // ---------------------------------------------------------------------
     match /sessions/{uid} {
       allow read, write: if isOwner(uid);

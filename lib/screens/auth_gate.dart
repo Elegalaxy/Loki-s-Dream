@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/user_profile.dart';
 import '../providers/session_provider.dart';
 import '../services/auth_service.dart';
+import '../services/llm_prefs_store.dart';
 import '../services/user_service.dart';
 import 'home_shell.dart';
 import 'profile_setup_screen.dart';
@@ -84,6 +85,7 @@ class _GameBootstrap extends StatefulWidget {
 class _GameBootstrapState extends State<_GameBootstrap> {
   Future<void>? _bootstrapFuture;
   String? _lastBootstrappedUid;
+  String? _lastHydratedModelForUid;
 
   void _kick(BuildContext context) {
     final provider = context.read<SessionProvider>();
@@ -94,9 +96,26 @@ class _GameBootstrapState extends State<_GameBootstrap> {
     _bootstrapFuture = provider.bootstrap(widget.user.uid);
   }
 
+  /// Pushes the per-account Gemini model from the Firestore profile into
+  /// `LlmPrefsStore`. Runs once per uid; no-op if the profile has no value
+  /// yet (new accounts) so the device's local cache wins until the user
+  /// explicitly picks a model in Settings.
+  void _hydrateLlmPrefs(BuildContext context) {
+    if (_lastHydratedModelForUid == widget.user.uid) return;
+    _lastHydratedModelForUid = widget.user.uid;
+    final llmPrefs = context.read<LlmPrefsStore>();
+    final modelId = widget.profile.defaultGeminiModelId;
+    debugPrint(
+      '[AuthGate] hydrate LlmPrefsStore for uid=${widget.user.uid} '
+      'profileModel=${modelId ?? "(none)"}',
+    );
+    llmPrefs.hydrateGeminiModelFromProfile(modelId);
+  }
+
   @override
   Widget build(BuildContext context) {
     _kick(context);
+    _hydrateLlmPrefs(context);
     return FutureBuilder<void>(
       future: _bootstrapFuture,
       builder: (context, snap) {

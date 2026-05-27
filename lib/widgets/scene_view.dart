@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/player_grant.dart';
+import '../models/power_manifest_entry.dart';
 import '../models/session.dart';
 
 /// Renders the narrative text for the current scene plus HP/turn/location
@@ -83,6 +84,13 @@ class SceneView extends StatelessWidget {
               ],
             ),
           ],
+          if (scene.powerManifest.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _PowerStateSection(
+              entries: scene.powerManifest,
+              traits: session.playerState.traits,
+            ),
+          ],
           if (scene.lastWildcard != null) ...[
             const SizedBox(height: 16),
             _WildcardBanner(event: scene.lastWildcard!),
@@ -159,6 +167,287 @@ String _capFirst(String s) {
   final upper = first.toUpperCase();
   if (first == upper) return s;
   return upper + s.substring(1);
+}
+
+/// Vertical stack of one card per active trait that surfaced something
+/// concrete this turn. Rendered between the trait chips and the wildcard /
+/// narrative so the player sees "what my powers are doing right now" before
+/// reading the prose. Empty when the LLM omitted the field for this turn.
+class _PowerStateSection extends StatelessWidget {
+  const _PowerStateSection({required this.entries, required this.traits});
+
+  final List<PowerManifestEntry> entries;
+  final List<PlayerGrant> traits;
+
+  @override
+  Widget build(BuildContext context) {
+    final showToggles = entries.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < entries.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          _PowerStateCard(
+            entry: entries[i],
+            matchingTrait: _findMatchingTrait(entries[i].traitName, traits),
+            allowCollapse: showToggles,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Looks up the active [PlayerGrant] whose name matches the manifest entry
+/// (case-insensitive, whitespace-trimmed). Returns null when the LLM emitted
+/// a trait_name that doesn't correspond to an active grant — the UI then
+/// hides the info icon / disables the tap-for-details popover.
+PlayerGrant? _findMatchingTrait(String name, List<PlayerGrant> traits) {
+  final n = name.trim().toLowerCase();
+  if (n.isEmpty) return null;
+  for (final t in traits) {
+    if (t.name.trim().toLowerCase() == n) return t;
+  }
+  return null;
+}
+
+class _PowerStateCard extends StatefulWidget {
+  const _PowerStateCard({
+    required this.entry,
+    required this.matchingTrait,
+    required this.allowCollapse,
+  });
+
+  final PowerManifestEntry entry;
+  final PlayerGrant? matchingTrait;
+  final bool allowCollapse;
+
+  @override
+  State<_PowerStateCard> createState() => _PowerStateCardState();
+}
+
+class _PowerStateCardState extends State<_PowerStateCard> {
+  // Per user spec: when only 1 entry, no collapse UI; when >1, each card
+  // has its own chevron and defaults expanded.
+  bool _expanded = true;
+
+  void _showTraitDetails() {
+    final t = widget.matchingTrait;
+    if (t == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final tags = <String>[
+          if (t.linkedPowerSystem.trim().isNotEmpty) t.linkedPowerSystem.trim(),
+          if (t.tier.trim().isNotEmpty) t.tier.trim(),
+        ];
+        return AlertDialog(
+          title: Text(t.name.trim().isEmpty ? '(unnamed grant)' : t.name.trim()),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (tags.isNotEmpty)
+                  Text(tags.join(' • '), style: theme.textTheme.labelLarge),
+                if (t.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(t.description.trim()),
+                ],
+                if (t.limits.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Limit: ${t.limits.trim()}',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(fontStyle: FontStyle.italic),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final icon = _iconForPowerSystem(widget.entry.linkedPowerSystem);
+    final hasDetails = widget.matchingTrait != null;
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: hasDetails ? _showTraitDetails : null,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: accent.withValues(alpha: 0.35),
+              width: 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 16, color: accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _capFirst(widget.entry.traitName),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (hasDetails)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: accent.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  if (widget.allowCollapse)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      iconSize: 18,
+                      tooltip: _expanded ? 'Collapse' : 'Expand',
+                      icon: Icon(
+                        _expanded ? Icons.expand_less : Icons.expand_more,
+                      ),
+                      onPressed: () =>
+                          setState(() => _expanded = !_expanded),
+                    ),
+                ],
+              ),
+              if (_expanded) ...[
+                const SizedBox(height: 6),
+                for (final line in widget.entry.lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.6),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Heuristic icon picker for a power-system label. Keyword-based — the
+/// player's authored power systems can name themselves anything, so we look
+/// for common flavor cues. Falls back to a generic spark for unlinked or
+/// unrecognized systems.
+IconData _iconForPowerSystem(String linked) {
+  final s = linked.toLowerCase();
+  if (s.isEmpty) return Icons.auto_awesome;
+  if (s.contains('system') ||
+      s.contains('interface') ||
+      s.contains('overlay') ||
+      s.contains('hud') ||
+      s.contains('menu')) {
+    return Icons.dashboard_outlined;
+  }
+  if (s.contains('eye') ||
+      s.contains('sight') ||
+      s.contains('vision') ||
+      s.contains('seer')) {
+    return Icons.visibility_outlined;
+  }
+  if (s.contains('fire') || s.contains('pyro') || s.contains('flame')) {
+    return Icons.local_fire_department_outlined;
+  }
+  if (s.contains('ice') || s.contains('frost') || s.contains('cryo')) {
+    return Icons.ac_unit;
+  }
+  if (s.contains('psionic') ||
+      s.contains('psychic') ||
+      s.contains('mind') ||
+      s.contains('telepath') ||
+      s.contains('empath')) {
+    return Icons.psychology_outlined;
+  }
+  if (s.contains('mana') ||
+      s.contains('magic') ||
+      s.contains('spell') ||
+      s.contains('arcane') ||
+      s.contains('wizard') ||
+      s.contains('sorcery')) {
+    return Icons.auto_fix_high;
+  }
+  if (s.contains('ki') ||
+      s.contains('qi') ||
+      s.contains('chi') ||
+      s.contains('nen') ||
+      s.contains('energy') ||
+      s.contains('aura')) {
+    return Icons.bolt;
+  }
+  if (s.contains('bond') ||
+      s.contains('familiar') ||
+      s.contains('spirit') ||
+      s.contains('summon') ||
+      s.contains('beast') ||
+      s.contains('pet')) {
+    return Icons.pets_outlined;
+  }
+  if (s.contains('shadow') || s.contains('dark') || s.contains('void')) {
+    return Icons.dark_mode_outlined;
+  }
+  if (s.contains('light') || s.contains('holy') || s.contains('divine')) {
+    return Icons.light_mode_outlined;
+  }
+  if (s.contains('skill') || s.contains('craft') || s.contains('trade')) {
+    return Icons.handyman_outlined;
+  }
+  return Icons.auto_awesome;
 }
 
 class _WildcardBanner extends StatelessWidget {
