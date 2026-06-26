@@ -10,6 +10,7 @@ import '../providers/session_provider.dart';
 import '../services/llm_prefs_store.dart';
 import '../services/user_service.dart';
 import '../services/world_service.dart';
+import '../widgets/model_indicator.dart';
 import '../widgets/new_game_dialog.dart';
 import '../widgets/world_list_card.dart';
 import 'game_screen.dart';
@@ -188,6 +189,7 @@ class _HomeShellState extends State<HomeShell> {
           appBar: AppBar(
             title: const Text("Loki's Dream"),
             actions: [
+              const Center(child: ModelIndicator()),
               IconButton(
                 icon: const Icon(Icons.settings_outlined),
                 tooltip: 'Settings',

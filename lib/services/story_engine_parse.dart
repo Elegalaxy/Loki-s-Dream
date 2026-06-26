@@ -7,20 +7,31 @@ import '../models/power_manifest_entry.dart';
 import '../models/session.dart' show WildcardEvent;
 import '../models/status_effect.dart';
 import '../models/story_engine_result.dart';
+import 'json_repair.dart';
 
 /// Parses story-engine and resurrection JSON text into typed results.
 /// Shared by [GeminiService] and [OllamaService].
 class StoryEngineParse {
-  static StoryTurnResult storyTurnFromRaw(String raw) {
+  static StoryTurnResult storyTurnFromRaw(
+    String raw, {
+    String providerLabel = 'The AI',
+  }) {
     if (raw.isEmpty) {
-      throw const FormatException('Empty response from Gemini');
+      throw FormatException('Empty response from $providerLabel');
     }
 
+    final repaired = JsonRepair.repair(raw).repaired;
     final Map<String, dynamic> parsed;
     try {
-      parsed = (json.decode(raw) as Map).cast<String, dynamic>();
+      parsed = (json.decode(repaired) as Map).cast<String, dynamic>();
     } catch (e) {
-      throw FormatException('Gemini response was not valid JSON: $e');
+      debugPrint(
+        '[StoryEngineParse] $providerLabel JSON still invalid after repair: $e',
+      );
+      throw FormatException(
+        '${kLlmMalformedJsonSentinel}$providerLabel returned malformed JSON. '
+        'Try the action again.',
+      );
     }
 
     final narrative = parsed['narrative_text'];
@@ -134,16 +145,27 @@ class StoryEngineParse {
     return out;
   }
 
-  static ResurrectionResult resurrectionFromRaw(String raw) {
+  static ResurrectionResult resurrectionFromRaw(
+    String raw, {
+    String providerLabel = 'The AI',
+  }) {
     if (raw.isEmpty) {
-      throw const FormatException('Empty resurrection response from Gemini');
+      throw FormatException('Empty resurrection response from $providerLabel');
     }
 
+    final repaired = JsonRepair.repair(raw).repaired;
     final Map<String, dynamic> parsed;
     try {
-      parsed = (json.decode(raw) as Map).cast<String, dynamic>();
+      parsed = (json.decode(repaired) as Map).cast<String, dynamic>();
     } catch (e) {
-      throw FormatException('Resurrection response was not valid JSON: $e');
+      debugPrint(
+        '[StoryEngineParse] $providerLabel resurrection JSON still invalid '
+        'after repair: $e',
+      );
+      throw FormatException(
+        '${kLlmMalformedJsonSentinel}$providerLabel returned malformed JSON '
+        'for resurrection. Try the action again.',
+      );
     }
 
     final narrative = parsed['narrative_text'];

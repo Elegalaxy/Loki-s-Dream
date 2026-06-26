@@ -13,6 +13,140 @@ class Prompts {
   static final String _archetypeSchemaEnum =
       ChoiceArchetype.values.map((a) => a.name).join('|');
 
+  /// List form of the archetype enum, used to build the strict JSON-schema
+  /// `enum` constraint sent as `responseSchema` (Gemini) / `format` (Ollama).
+  static final List<String> _archetypeEnumList =
+      ChoiceArchetype.values.map((a) => a.name).toList();
+
+  /// Strict JSON schema for the Story Engine response. Used by the Gemini
+  /// Developer API as `generationConfig.responseSchema` and by Ollama as the
+  /// `format` field. Hard-enforces `next_choices` count of 3-5 server-side so
+  /// the model can no longer return 1 (or 6+) choices.
+  static Map<String, dynamic> get storyResponseSchema => <String, dynamic>{
+        'type': 'object',
+        'properties': <String, dynamic>{
+          'narrative_text': <String, dynamic>{'type': 'string'},
+          'updated_state': <String, dynamic>{
+            'type': 'object',
+            'properties': <String, dynamic>{
+              'health': <String, dynamic>{'type': 'number'},
+              'inventory': <String, dynamic>{
+                'type': 'array',
+                'items': <String, dynamic>{'type': 'string'},
+              },
+              'location': <String, dynamic>{'type': 'string'},
+              'status_effects': <String, dynamic>{
+                'type': 'array',
+                'items': <String, dynamic>{
+                  'type': 'object',
+                  'properties': <String, dynamic>{
+                    'type': <String, dynamic>{'type': 'string'},
+                    'severity': <String, dynamic>{
+                      'type': 'string',
+                      'enum': <String>['mild', 'moderate', 'severe'],
+                    },
+                    'turns_remaining': <String, dynamic>{'type': 'number'},
+                  },
+                  'required': <String>['type', 'severity', 'turns_remaining'],
+                },
+              },
+            },
+            'required': <String>[
+              'health',
+              'inventory',
+              'location',
+              'status_effects',
+            ],
+          },
+          'damage_delta': <String, dynamic>{'type': 'number'},
+          'next_choices': _choicesArraySchema(),
+          'wildcard_event': <String, dynamic>{
+            'type': 'object',
+            'nullable': true,
+            'properties': <String, dynamic>{
+              'label': <String, dynamic>{'type': 'string'},
+              'summary': <String, dynamic>{'type': 'string'},
+              'tone': <String, dynamic>{
+                'type': 'string',
+                'enum': <String>['positive', 'neutral', 'negative'],
+              },
+            },
+          },
+          'power_manifest': <String, dynamic>{
+            'type': 'array',
+            'items': <String, dynamic>{
+              'type': 'object',
+              'properties': <String, dynamic>{
+                'trait_name': <String, dynamic>{'type': 'string'},
+                'linked_power_system': <String, dynamic>{'type': 'string'},
+                'lines': <String, dynamic>{
+                  'type': 'array',
+                  'items': <String, dynamic>{'type': 'string'},
+                },
+              },
+              'required': <String>['trait_name', 'lines'],
+            },
+          },
+        },
+        'required': <String>[
+          'narrative_text',
+          'updated_state',
+          'next_choices',
+        ],
+      };
+
+  /// Strict JSON schema for the Resurrection response. Same `next_choices`
+  /// count enforcement as the story turn.
+  static Map<String, dynamic> get resurrectionResponseSchema =>
+      <String, dynamic>{
+        'type': 'object',
+        'properties': <String, dynamic>{
+          'narrative_text': <String, dynamic>{'type': 'string'},
+          'next_choices': _choicesArraySchema(),
+        },
+        'required': <String>['narrative_text', 'next_choices'],
+      };
+
+  static Map<String, dynamic> _choicesArraySchema() => <String, dynamic>{
+        'type': 'array',
+        'minItems': 3,
+        'maxItems': 5,
+        'items': <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'text': <String, dynamic>{'type': 'string'},
+            'archetype': <String, dynamic>{
+              'type': 'string',
+              'enum': _archetypeEnumList,
+            },
+            'danger_level': <String, dynamic>{
+              'type': 'string',
+              'enum': <String>['normal', 'risky', 'lethal'],
+            },
+            'is_catastrophic': <String, dynamic>{'type': 'boolean'},
+          },
+          'required': <String>['text', 'archetype', 'danger_level'],
+        },
+      };
+
+  /// Appended to the user prompt on a retry when the previous response failed
+  /// validation due to a bad `next_choices` count or malformed choice entry.
+  /// Reaches the model as an extra hard constraint after the regular prompt.
+  static const String choiceCountCorrectiveNote = '''
+RETRY — PRIOR RESPONSE FAILED VALIDATION.
+Your previous reply did NOT satisfy the next_choices constraint. The response
+schema requires "next_choices" to be an array with BETWEEN 3 AND 5 entries,
+each a unique strategic archetype. Returning 1, 2, or 6+ choices, or a
+malformed choice object, is REJECTED by the runtime.
+
+STRICT RULES FOR THIS RETRY:
+- Output EXACTLY 3, 4, or 5 entries in next_choices. Never fewer than 3.
+- Every choice MUST be an object with non-empty "text", a valid "archetype"
+  from the catalog, and a valid "danger_level".
+- Each archetype must be UNIQUE across choices in this turn.
+- Still return raw JSON only — no markdown, no commentary.
+''';
+
   static String _buildArchetypeBulletList() {
     final maxLen = ChoiceArchetype.values
         .map((a) => a.name.length)

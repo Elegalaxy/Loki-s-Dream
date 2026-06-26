@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../models/game_options.dart';
 import '../models/session.dart';
 import '../providers/session_provider.dart';
+import '../services/json_repair.dart';
 import '../widgets/game_over_overlay.dart';
 import '../widgets/interaction_zone.dart';
+import '../widgets/model_indicator.dart';
 import '../widgets/rewind_overlay.dart';
 import '../widgets/scene_view.dart';
 import 'settings_screen.dart';
@@ -104,6 +106,7 @@ class _GameScreenState extends State<GameScreen> {
             : null,
         title: const Text("Loki's Dream"),
         actions: [
+          const Center(child: ModelIndicator()),
           IconButton(
             icon: const Icon(Icons.tune),
             tooltip: 'Run options',
@@ -145,15 +148,7 @@ class _GameScreenState extends State<GameScreen> {
             children: [
               Expanded(child: SceneView(session: session)),
               if (provider.lastError != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(8),
-                  color: Colors.red.withValues(alpha: 0.1),
-                  child: Text(
-                    'Error: ${provider.lastError}',
-                    style: const TextStyle(color: Colors.redAccent),
-                  ),
-                ),
+                _ErrorBanner(message: provider.lastError!),
               InteractionZone(session: session),
             ],
           );
@@ -339,3 +334,34 @@ class _RunLockedRow extends StatelessWidget {
 
 String _capitalize(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+/// Banner shown above [InteractionZone] when `SessionProvider.lastError`
+/// is set. When the error message is prefixed with
+/// [kLlmMalformedJsonSentinel] (raised by [StoryEngineParse] when an LLM
+/// response fails JSON decoding even after a repair pass), we strip the
+/// sentinel, show the message in an amber "soft warning" style, and drop
+/// the noisy `Error:` prefix. Other errors keep the previous red-banner
+/// look so unexpected failures still stand out.
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final isMalformedJson = message.startsWith(kLlmMalformedJsonSentinel);
+    final text = isMalformedJson
+        ? message.substring(kLlmMalformedJsonSentinel.length)
+        : 'Error: $message';
+    final bg = isMalformedJson
+        ? Colors.amber.withValues(alpha: 0.12)
+        : Colors.red.withValues(alpha: 0.1);
+    final fg = isMalformedJson ? Colors.amberAccent : Colors.redAccent;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      color: bg,
+      child: Text(text, style: TextStyle(color: fg)),
+    );
+  }
+}

@@ -79,14 +79,16 @@ class OllamaService {
       systemPrompt: Prompts.storySystemPrompt,
       userPrompt: userPrompt,
     );
-    final raw = await _chatJson(
+    return _chatAndParseWithRetry<StoryTurnResult>(
       baseUrl: baseUrl,
       model: model,
       systemPrompt: Prompts.storySystemPrompt,
       userPrompt: userPrompt,
+      responseSchema: Prompts.storyResponseSchema,
+      logLabel: 'story',
+      parse: (raw) =>
+          StoryEngineParse.storyTurnFromRaw(raw, providerLabel: 'Ollama'),
     );
-    debugPrint('[OllamaService] <<< story raw len=${raw.length}');
-    return StoryEngineParse.storyTurnFromRaw(raw);
   }
 
   Future<ResurrectionResult> generateResurrection({
@@ -102,33 +104,109 @@ class OllamaService {
     // debugPrint(
     //   '[OllamaService] >>> chat model=$model resurrection prompt:\n$userPrompt',
     // );
-    final raw = await _chatJson(
+    return _chatAndParseWithRetry<ResurrectionResult>(
       baseUrl: baseUrl,
       model: model,
       systemPrompt: Prompts.resurrectionSystemPrompt,
       userPrompt: userPrompt,
+      responseSchema: Prompts.resurrectionResponseSchema,
+      logLabel: 'resurrection',
+      parse: (raw) =>
+          StoryEngineParse.resurrectionFromRaw(raw, providerLabel: 'Ollama'),
     );
-    // debugPrint('[OllamaService] <<< Raw resurrection response:\n$raw');
-    return StoryEngineParse.resurrectionFromRaw(raw);
   }
 
+  /// Calls [_chatJson] then [parse]. On a [FormatException] whose message
+  /// indicates a `next_choices` count / shape problem, retries ONCE with
+  /// [Prompts.choiceCountCorrectiveNote] appended. Mirrors the Gemini retry.
+  Future<T> _chatAndParseWithRetry<T>({
+    required String baseUrl,
+    required String model,
+    required String systemPrompt,
+    required String userPrompt,
+    required Map<String, dynamic> responseSchema,
+    required T Function(String raw) parse,
+    required String logLabel,
+  }) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final promptForAttempt = attempt == 0
+          ? userPrompt
+          : '$userPrompt\n\n${Prompts.choiceCountCorrectiveNote}';
+      if (attempt == 1) {
+        debugPrint(
+          '[OllamaService] retry attempt=$attempt label=$logLabel — '
+          'appending choice-count corrective note to user prompt',
+        );
+      }
+      final raw = await _chatJson(
+        baseUrl: baseUrl,
+        model: model,
+        systemPrompt: systemPrompt,
+        userPrompt: promptForAttempt,
+        responseSchema: responseSchema,
+      );
+      debugPrint(
+        '[OllamaService] <<< $logLabel raw len=${raw.length} attempt=$attempt',
+      );
+      try {
+        return parse(raw);
+      } on FormatException catch (e) {
+        final msg = e.message.toLowerCase();
+        final isChoiceCountIssue =
+            msg.contains('choices') || msg.contains('archetype');
+        if (attempt == 0 && isChoiceCountIssue) {
+          debugPrint(
+            '[OllamaService] $logLabel parse failed on attempt=$attempt: '
+            '${e.message} — retrying once with corrective note',
+          );
+          continue;
+        }
+        rethrow;
+      }
+    }
+    throw StateError('unreachable: retry loop completed without return/throw');
+  }
+
+  /// POST `/api/chat`. When [responseSchema] is provided, it is passed as
+  /// the `format` field (Ollama ≥ 0.5 accepts a JSON-schema object there and
+  /// will constrain generation, including `minItems` / `maxItems`). Without
+  /// a schema we fall back to the loose `format: "json"` mode.
   Future<String> _chatJson({
     required String baseUrl,
     required String model,
     required String systemPrompt,
     required String userPrompt,
+    Map<String, dynamic>? responseSchema,
   }) async {
     final uri = _joinApiPath(baseUrl, '/api/chat');
+    debugPrint(
+      '[OllamaService] _chatJson model=$model '
+      'format=${responseSchema != null ? 'schema-object' : 'json-string'} '
+      'think=false num_ctx=$_numCtx num_predict=$_numPredict',
+    );
     final body = json.encode({
       'model': model,
       'stream': false,
-      'format': 'json',
+      'format': responseSchema ?? 'json',
+      // Disable the reasoning channel. Thinking models (e.g. gemma3) otherwise
+      // burn the entire output budget on a `thinking` field and return an
+      // EMPTY `content`, which then fails parsing as "Empty response".
+      'think': false,
+      'options': <String, dynamic>{
+        // Context window (prompt + output). Ollama defaults this to 4096, but
+        // our story prompt alone is ~3.7k tokens, leaving almost no room for
+        // the answer -> truncated JSON (done_reason="length"). Raise it so the
+        // full prompt AND the structured response comfortably fit.
+        'num_ctx': _numCtx,
+        // Hard cap on output tokens so a full story-turn JSON can complete.
+        'num_predict': _numPredict,
+      },
       'messages': [
         {'role': 'system', 'content': systemPrompt},
         {'role': 'user', 'content': userPrompt},
       ],
     });
-    // debugPrint('[OllamaService] POST $uri');
+    debugPrint('[OllamaService] POST $uri (body bytes=${body.length})');
     final res = await http
         .post(
           uri,
@@ -137,7 +215,7 @@ class OllamaService {
         )
         .timeout(const Duration(minutes: 5));
 
-    // debugPrint('[OllamaService] chat status=${res.statusCode}');
+    debugPrint('[OllamaService] chat status=${res.statusCode}');
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw FormatException(
         'Ollama chat failed: ${res.statusCode} ${res.body}',
@@ -152,8 +230,54 @@ class OllamaService {
     if (message is! Map || message['content'] is! String) {
       throw const FormatException('Ollama chat response missing message.content.');
     }
-    return message['content'] as String;
+    final content = message['content'] as String;
+    final doneReason = decoded['done_reason']?.toString() ?? 'unknown';
+    final thinking = message['thinking'];
+    final thinkingLen = thinking is String ? thinking.length : 0;
+    final promptTokens = decoded['prompt_eval_count'];
+    final outputTokens = decoded['eval_count'];
+    debugPrint(
+      '[OllamaService] chat done_reason=$doneReason content_len=${content.length} '
+      'thinking_len=$thinkingLen prompt_tokens=$promptTokens '
+      'output_tokens=$outputTokens (num_ctx=$_numCtx num_predict=$_numPredict)',
+    );
+
+    // Truncation guard: the model stopped because it ran out of room
+    // (done_reason="length"). This means either the context window (num_ctx)
+    // or the output cap (num_predict) was too small for prompt + answer. Warn
+    // loudly so a half-finished JSON doesn't silently fail later as "malformed".
+    if (doneReason == 'length') {
+      debugPrint(
+        '[OllamaService] WARNING done_reason=length — response was TRUNCATED. '
+        'prompt_tokens=$promptTokens output_tokens=$outputTokens. '
+        'Raise _numCtx (currently $_numCtx) and/or _numPredict ($_numPredict).',
+      );
+      if (content.trim().isEmpty) {
+        throw FormatException(
+          'Ollama model "$model" hit its token limit before answering '
+          '(done_reason=length, empty content). Increase the context window '
+          '(num_ctx) or use a smaller prompt / non-reasoning model.',
+        );
+      }
+    }
+    if (content.trim().isEmpty) {
+      debugPrint(
+        '[OllamaService] EMPTY content done_reason=$doneReason '
+        'thinking_len=$thinkingLen',
+      );
+    }
+    return content;
   }
+
+  /// Context window (prompt + generated tokens). Ollama defaults to 4096, which
+  /// our ~3.7k-token story prompt nearly fills on its own — leaving no room for
+  /// the answer and causing truncated JSON. Sized to fit prompt + full response.
+  static const int _numCtx = 8192;
+
+  /// Upper bound on tokens the model may generate per call. Sized generously so
+  /// a full structured story-turn JSON fits without being cut off
+  /// (done_reason="length"). Tune up if large turns still truncate.
+  static const int _numPredict = 4096;
 
   static Uri _joinApiPath(String baseUrl, String path) {
     final t = baseUrl.trim();
