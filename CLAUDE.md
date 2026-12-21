@@ -4,15 +4,6 @@
 
 Guidance for Claude Code in this repository. Machine-wide rules (agent routing, the UI/UX guide, worktrees) live in `~/.claude/CLAUDE.md` and are not repeated here.
 
-<!--
-TEMPLATE: copy this file to a new game's root as CLAUDE.md.
-1. Replace every <placeholder>.
-2. Delete sections that don't apply yet (for example Commands before the scaffold exists).
-3. Keep it short: rules and pointers only. Milestone notes, module walkthroughs and tuning numbers go in doc/ARCHITECTURE.md or doc/GAME_DESIGN.md.
-4. Delete this comment.
-Also create HANDOFF.md (can be empty) so the @HANDOFF.md import resolves.
--->
-
 ## Workflow
 
 - **Worktrees:** follow the machine-wide worktree rule. Never edit the shared main checkout for implementation work.
@@ -24,9 +15,11 @@ Also create HANDOFF.md (can be empty) so the @HANDOFF.md import resolves.
 - `doc/GAME_DESIGN.md`: rules and numbers. Rules carry `[CONFIRMED]` / `[PROVISIONAL]` / `[LATER]` / `[OPEN]` tags. Don't change a `[CONFIRMED]` rule without a user decision. If evidence needs different numbers, change the design doc first, then the code.
 - `doc/plans/YYYY-MM-DD-<topic>.md`: step-by-step plans. Each step has a Status (`todo`, `done`, `verified`, `failed`, `blocked`). When finishing a step, set its Status and add a dated Progress line.
 - `doc/ARCHITECTURE.md` (optional): module walkthroughs and milestone notes that are too long for this file.
-- Portfolio brief: `../docs/ideas/<idea>.md`. Keep it and `../docs/ideas/README.md` aligned when the concept, scope or status changes.
+- Portfolio brief: `../docs/ideas/lokis-dream.md`. Keep it and `../docs/ideas/README.md` aligned when the concept, scope or status changes.
 
 ## Commands
+
+Filled in after the scaffold exists (plan step 1). Expected set, same as the sibling games:
 
 ```bash
 npm run dev                 # Vite dev server
@@ -41,15 +34,16 @@ npm run sim -- <args>       # headless harness CLI (tsx src/harness/cli.ts)
 
 ## Architecture
 
-<One or two sentences: what the game is and the stack (for example TypeScript + React + Vite, no backend).>
+A text RPG in preset worlds, built with TypeScript + React + Vite, no backend. The deterministic engine (`src/sim`) owns all state and rules; the LLM only maps free text to engine actions (understand) and turns engine results into prose (narrate).
 
 Layers under `src/`, with import rules **enforced by `tests/architecture.test.ts`**:
 
 - `src/sim`: pure, deterministic game rules. May import only `src/sim` (tests may also import `vitest`). Banned outside tests: `Math.random`, `Date`, `performance.now`, `console`, browser storage, `process`, DOM globals and `fetch`, React, `node:*`. All randomness goes through the seeded named streams in `rng.ts`.
-- `src/content`: data definitions. May import sim types. No UI, persist, harness or I/O.
-- `src/harness`: Node CLI and batch runner for balance testing. Must not import `ui` or `persist`.
-- `src/persist`: versioned save (key `<game>.save.v1`). May import only sim types.
-- `src/ui`: React components and the store. Must not import `harness`.
+- `src/content`: data definitions (worlds, arcs, items, NPCs). May import sim types. No UI, persist, harness, llm or I/O.
+- `src/llm`: prompt builders, the `LlmClient` interface, the provider adapter (the only place that calls `fetch` for a model), JSON parsing and repair, and the narration check. May import sim and content types. No React, persist, harness or storage. It receives the API key as an argument and never reads or stores it.
+- `src/harness`: Node CLI and batch runner for balance testing. Must not import `ui` or `persist`. May use `src/llm` only through the `LlmClient` interface with a scripted fake, never the real network adapter.
+- `src/persist`: versioned save (key `lokis-dream.save.v1`) and the local API-key storage. May import only sim types.
+- `src/ui`: React components and the store. Must not import `harness`. The only layer that wires `llm`, `sim` and `persist` together.
 - `src/main.tsx` is the entry point, not a layer. Nothing may import from sibling game projects.
 
 ## Conventions
@@ -61,4 +55,9 @@ Layers under `src/`, with import rules **enforced by `tests/architecture.test.ts
 
 ## Project-specific rules
 
-<Rules only this game needs, for example a player-facing CHANGELOG.md, bit-exact math, or a Web Worker. Delete this section if there are none.>
+- **Never commit an API key or `.env`.** The first version leaked a Gemini key this way. `.env` and `.env.*` are gitignored (only `.env.example` is allowed); check `git status` before every commit. No key in source, tests, fixtures, logs or debug output.
+- **Bring your own key.** The player enters their key in settings. It is stored only in the browser (local storage) and sent only to the model provider. It is never part of the save file, never logged, and never sent anywhere else.
+- **Narration never changes state.** Only `src/sim` mutates state. LLM output is text (and a parsed action choice); the engine validates every action the LLM proposes against the current scene. Narration that states an item, death, location or fact the engine did not produce is rejected and regenerated, then falls back to a plain template line.
+- **Tests never call a real model.** Unit tests and the harness use a scripted fake `LlmClient`.
+- **Original worlds only.** No existing work's world, characters or names.
+- The archived Flutter version lives on branch `archive/flutter-v1` and tag `flutter-v1-final`. Read it with `git show flutter-v1-final:<path>`; never check it out in this folder.
