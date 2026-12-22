@@ -16,7 +16,7 @@ The first playable is built (plan Steps 1 to 17). What is left needs the user: a
 
 - Provider: Claude, bring your own key. Haiku 5.5 understands and extracts facts, Sonnet 5.6 narrates (a setting).
 - Tests never call a real model; SDK only in `src/llm/anthropic.ts`. Never commit `.env` or any key.
-- Worktree `../Loki-s-Dream-worktrees/first-playable` is still there; work is pushed to `origin/main`.
+- The first-playable worktree is removed; new work starts in a fresh worktree from `origin/main`.
 
 ## Not verified
 
