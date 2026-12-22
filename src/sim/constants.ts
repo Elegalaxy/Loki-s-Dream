@@ -1,8 +1,77 @@
 // Rule numbers (design sections 5, 9 and 10; plan section 2.5). All provisional.
 
+import type { ActionKind, Approach, Difficulty, Stat } from './types.ts'
+
 // Design section 5: stats and HP.
 export const STAT_BASE = 1
 export const STAT_START_POINTS = 4
 export const STAT_START_MAX = 3
 export const HP_START = 100
 export const HP_MAX = 100
+
+// Design section 9: the check. Chance = base + per stat point + bonuses + difficulty, clamped.
+export const CHANCE_BASE = 50
+export const CHANCE_PER_STAT = 8
+export const CHANCE_SKILL_BONUS = 10
+export const CHANCE_ITEM_BONUS = 10
+export const CHANCE_MIN = 5
+export const CHANCE_MAX = 95
+
+/** Easiest to hardest, so moving one step harder is moving one place along. */
+export const DIFFICULTY_STEPS: readonly Difficulty[] = ['easy', 'normal', 'hard', 'extreme', 'beyond']
+export const DIFFICULTY_MODIFIERS: Record<Difficulty, number> = {
+  easy: 15,
+  normal: 0,
+  hard: -15,
+  extreme: -30,
+  beyond: -45,
+}
+
+/** A roll up to this far above the chance is a partial success. */
+export const PARTIAL_BAND = 15
+/** The critical success band is the chance divided by this. */
+export const CRIT_SUCCESS_DIVISOR = 10
+/** The critical failure band is the miss chance divided by this, and at least the minimum. */
+export const CRIT_FAILURE_DIVISOR = 10
+export const CRIT_FAILURE_MIN = 2
+
+/** Design section 8: the stat and base difficulty of each action. Improvise takes its stat from the approach. */
+export const ACTION_CHECKS: Record<ActionKind, { stat: Stat; difficulty: Difficulty }> = {
+  attack: { stat: 'might', difficulty: 'normal' },
+  defend: { stat: 'agility', difficulty: 'normal' },
+  flee: { stat: 'agility', difficulty: 'normal' },
+  sneak: { stat: 'agility', difficulty: 'normal' },
+  talk: { stat: 'presence', difficulty: 'normal' },
+  investigate: { stat: 'wits', difficulty: 'normal' },
+  use_item: { stat: 'wits', difficulty: 'easy' },
+  take: { stat: 'agility', difficulty: 'easy' },
+  go: { stat: 'agility', difficulty: 'easy' },
+  rest: { stat: 'wits', difficulty: 'easy' },
+  improvise: { stat: 'wits', difficulty: 'normal' },
+}
+
+/** Design section 7: the stat an improvised action uses. */
+export const APPROACH_STAT: Record<Approach, Stat> = {
+  force: 'might',
+  finesse: 'agility',
+  cunning: 'wits',
+  social: 'presence',
+}
+
+/** Design sections 7 and 10: what a status adds to every check. */
+export const STATUS_CHECK_MODIFIERS: Record<string, number> = {
+  scarred: -10,
+  braced: 10,
+}
+
+// Design section 6: enemy damage and danger tiers.
+export const ENEMY_DAMAGE_MIN_PER_THREAT = 4
+export const ENEMY_DAMAGE_MAX_PER_THREAT = 8
+/** Percent of the rolled damage taken at each outcome. */
+export const ENEMY_DAMAGE_PERCENT = { partial: 50, failure: 100, critFailure: 150 } as const
+
+/** Chance of dying this turn at or above which a choice is lethal, and catastrophic. */
+export const LETHAL_DEATH_CHANCE = 0.05
+export const CATASTROPHIC_DEATH_CHANCE = 0.4
+/** Worst-case damage that makes a choice risky. */
+export const RISKY_DAMAGE = 25

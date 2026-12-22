@@ -215,7 +215,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 3: Checks, outcome tiers and danger
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: chanceFor, tierFor, rollCheck, deathChance and dangerFor. Tier counts checked for chances 5, 66 and 95; the enumerated death chance matches 20,000 seeded rolls within 1 point; dangerFor draws nothing.
 - Depends on: 2
 - Files: `src/sim/{checks,danger}.ts` and tests
 - What changes: `chanceFor(state, world, intent)`, `tierFor(roll, chance)`, `rollCheck`. `deathChance` enumerates every roll and damage value; `dangerFor` maps it to a tier.
