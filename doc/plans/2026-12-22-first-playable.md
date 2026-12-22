@@ -206,7 +206,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 2: Sim core: RNG, state, test world
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: seeded streams, hash, types, createGame and the test world. Same seed gives the same hash, illegal stat spends are rejected, and streams are independent (game.test.ts).
 - Depends on: 1
 - Files: `src/sim/{rng,hash,types,constants,game,fixtures}.ts`, `src/sim/game.test.ts`
 - What changes: copy `rng.ts` and `hash.ts` with the streams `check`, `damage`, `loot` and `scene`. Add the section 4 types plus the world definition types. `createGame(world, seed, stats)` validates the stat spend. `fixtures.ts` holds a tiny test world (3 locations, 2 NPCs, 2 enemies, 4 items, 2 beats), because sim tests cannot import content.
