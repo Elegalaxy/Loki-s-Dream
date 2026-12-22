@@ -1,7 +1,7 @@
 # Loki's Dream: First Playable Implementation Plan
 
 Date: 2026-12-22
-Status: approved by the user on 2026-12-22, including defaults D1 to D6. Implementation has not started.
+Status: approved by the user on 2026-12-22, including defaults D1 to D6. Implementation is under way; each step carries its own status.
 Design source of truth: [../GAME_DESIGN.md](../GAME_DESIGN.md).
 
 How to use this plan: the implementer does one step at a time, in order. After each step, set its Status to `done` and add a dated Progress line. After an independent check, set `verified` or `failed`. Allowed values: `todo`, `done`, `verified`, `failed`, `blocked`.
@@ -193,7 +193,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 1: Scaffold and architecture test
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: scaffold, architecture test and noSecrets test in place. Install, typecheck, test, lint and build pass; probe files breaking the sim, SDK and harness rules and a tracked fake key each failed, then were removed.
 - Depends on: nothing (plan approved 2026-12-22)
 - Files: `package.json`, `package-lock.json`, `index.html`, `vite.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `.gitignore`, `.gitattributes`, `src/main.tsx`, `src/ui/{App.tsx,debug.ts,styles.css}`, `src/harness/cli.ts`, `tests/architecture.test.ts`, `tests/noSecrets.test.ts`, `CLAUDE.md`
 - What changes:

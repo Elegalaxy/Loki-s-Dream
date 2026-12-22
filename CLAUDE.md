@@ -19,7 +19,7 @@ Guidance for Claude Code in this repository. Machine-wide rules (agent routing, 
 
 ## Commands
 
-Filled in after the scaffold exists (plan step 1). Expected set, same as the sibling games:
+The same set as the sibling games. Run `npm ci` once in a fresh checkout or worktree.
 
 ```bash
 npm run dev                 # Vite dev server
