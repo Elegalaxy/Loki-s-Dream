@@ -3,13 +3,15 @@
 // nothing is drawn. A good one is applied to a single clone of the state.
 
 import { assess } from './assess.ts'
+import { advanceBeat } from './beats.ts'
 import { rollCheck } from './checks.ts'
-import { SCRAPE_DAMAGE_MAX, SCRAPE_DAMAGE_MIN } from './constants.ts'
+import { NO_CHANCE_ACTIONS, SCRAPE_DAMAGE_MAX, SCRAPE_DAMAGE_MIN } from './constants.ts'
 import { hazardStrike } from './combat.ts'
 import { die, surviveReward } from './death.ts'
-import { harm, tickStatus, type ActionRule } from './effects.ts'
+import { harm, succeeded, tickStatus, type ActionRule } from './effects.ts'
 import { complicate } from './improvise.ts'
 import { planAction } from './plan.ts'
+import { awardXp, checkXp, learnSkillProblem, spendPointProblem } from './progress.ts'
 import { buildScene, optionId } from './scene.ts'
 import { alarmFlag, rewardedFlag } from './place.ts'
 import { nextInt } from './rng.ts'
@@ -24,6 +26,7 @@ import {
   type Fact,
   type GameState,
   type Intent,
+  type Stat,
   type Tier,
   type TurnResult,
   type WorldDef,
@@ -64,6 +67,40 @@ function readIntent(raw: unknown): Intent | null {
   return intent
 }
 
+/** A written choice's decision and ending, when it comes off. */
+function tellStory(draft: GameState, authored: AuthoredOption, tier: Tier): Fact[] {
+  if (!succeeded(tier) && !NO_CHANCE_ACTIONS.includes(authored.intent.action)) return []
+  const facts: Fact[] = []
+  if (authored.setsFlag !== null) {
+    draft.flags[authored.setsFlag] = 1
+    facts.push({ kind: 'decided', flag: authored.setsFlag })
+  }
+  if (authored.ending !== null) {
+    draft.ending = authored.ending
+    draft.phase = 'ended'
+    facts.push({ kind: 'ending', id: authored.ending })
+  }
+  return facts
+}
+
+/** Taking a stat point or a skill. */
+function levelChoice(state: GameState, world: WorldDef, command: Record<string, unknown>): Applied {
+  const stat = command.type === 'spendPoint'
+  const problem = stat ? spendPointProblem(state, command.stat) : learnSkillProblem(state, world, command.skill)
+  if (problem !== null) return { state, result: { ok: false, reason: problem } }
+  const draft = structuredClone(state)
+  if (stat) {
+    draft.player.stats[command.stat as Stat] += 1
+    draft.player.points -= 1
+  } else {
+    draft.player.skills.push(command.skill as string)
+    draft.player.skillPicks -= 1
+  }
+  // The odds changed, so the choices are built again.
+  buildScene(draft, world, draft.scene.locationId)
+  return { state: draft, result: { ok: true, turn: null } }
+}
+
 /** The action's effects, then the tide, then death, or else the scrape and any complication. */
 function playOut(
   draft: GameState,
@@ -98,6 +135,7 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
 
   if (state.phase !== 'play') return refuse('the story has ended')
   if (!isObject(command)) return refuse('not a command')
+  if (command.type === 'spendPoint' || command.type === 'learnSkill') return levelChoice(state, world, command)
 
   let raw: unknown
   let authored: AuthoredOption | null = null
@@ -109,7 +147,7 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
   } else if (command.type === 'intent') {
     raw = command.intent
   } else {
-    return refuse('that command is not available yet')
+    return refuse('that is not a command')
   }
 
   const intent = readIntent(raw)
@@ -138,7 +176,12 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
 
   const { facts, died } = playOut(draft, world, intent, as, rule, tier, authored)
   if (draft.scene.locationId !== here) delete draft.flags[rewardedFlag(here)]
-  if (!died) facts.push(...surviveReward(draft, world, danger))
+  if (!died) {
+    facts.push(...surviveReward(draft, world, danger))
+    if (authored) facts.push(...tellStory(draft, authored, tier))
+    facts.push(...awardXp(draft, checkXp(as?.action ?? null, tier, danger)))
+  }
+  if (draft.phase === 'play') facts.push(...advanceBeat(draft, world))
   draft.turn += 1
   const turn: TurnResult = { turn: draft.turn, intent, tier, roll, chance, danger: label, facts }
   draft.log.push(turn)

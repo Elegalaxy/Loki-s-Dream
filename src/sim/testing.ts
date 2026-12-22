@@ -47,6 +47,7 @@ export function act(
   const applied = applyCommand(state, world, { type: 'intent', intent: action, confirmed: true })
   if (!applied.result.ok) throw new Error(applied.result.reason)
   const { turn } = applied.result
+  if (turn === null) throw new Error('no turn passed')
   if (turn.tier !== tier) throw new Error(`expected ${tier}, got ${turn.tier}`)
   return { state: applied.state, turn, facts: turn.facts }
 }

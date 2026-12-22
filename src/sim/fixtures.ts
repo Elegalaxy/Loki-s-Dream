@@ -1,6 +1,6 @@
 // A tiny world for sim tests, which cannot import content.
 
-import type { LocationDef, Stat, WorldDef } from './types.ts'
+import type { Archetype, AuthoredOption, Intent, LocationDef, Stat, WorldDef } from './types.ts'
 
 export const TEST_STATS: Record<Stat, number> = { might: 2, agility: 2, wits: 3, presence: 1 }
 
@@ -19,6 +19,16 @@ function location(id: string, patch: Partial<LocationDef>): LocationDef {
     clues: [],
     ...patch,
   }
+}
+
+function finale(
+  id: string,
+  archetype: Archetype,
+  intent: Omit<Intent, 'item'>,
+  label: string,
+  ending: string,
+): AuthoredOption[] {
+  return [{ id, locationId: 'quay', beat: 'theDoor', archetype, intent: { item: null, ...intent }, label, damage: null, setsFlag: null, ending }]
 }
 
 export const TEST_WORLD: WorldDef = {
@@ -85,9 +95,20 @@ export const TEST_WORLD: WorldDef = {
     lowDoor: { id: 'lowDoor', name: 'the Low Door', aliases: [], tide: 16 },
   },
   beats: [
-    { id: 'crewLost', name: 'The crew is lost' },
-    { id: 'theDebt', name: 'The debt' },
+    { id: 'crewLost', name: 'The crew is lost', trigger: { locationId: 'cave', flag: null }, sets: ['crew:lost'], closesDoor: null },
+    { id: 'theDebt', name: 'The debt', trigger: { locationId: 'quay', flag: 'crew:lost' }, sets: [], closesDoor: null },
+    { id: 'theDoor', name: 'The door', trigger: { locationId: 'quay', flag: 'debt:paid' }, sets: [], closesDoor: 'lowDoor' },
   ],
+  ranks: [
+    { name: 'Unlit', fromLevel: 1 },
+    { name: 'Tallow', fromLevel: 3 },
+    { name: 'Brass', fromLevel: 5 },
+  ],
+  endings: {
+    closed: { id: 'closed', name: 'Closed from inside' },
+    open: { id: 'open', name: 'Left open' },
+    claimed: { id: 'claimed', name: 'Claimed' },
+  },
   options: [
     {
       id: 'leapWraith',
@@ -97,6 +118,8 @@ export const TEST_WORLD: WorldDef = {
       intent: { action: 'attack', target: 'wraith', item: null },
       label: 'Leap onto the bell wraith',
       damage: { min: 60, max: 90 },
+      setsFlag: null,
+      ending: null,
     },
     {
       id: 'tellKeeper',
@@ -106,7 +129,12 @@ export const TEST_WORLD: WorldDef = {
       intent: { action: 'talk', target: 'keeper', item: null, manner: 'persuade' },
       label: 'Tell the Keeper everything',
       damage: null,
+      setsFlag: 'debt:paid',
+      ending: null,
     },
+    ...finale('closeDoor', 'cautious', { action: 'rest', target: null }, 'Wait for the door to shut', 'closed'),
+    ...finale('openDoor', 'aggressive', { action: 'go', target: 'shed' }, 'Walk away and leave it open', 'open'),
+    ...finale('claimDoor', 'diplomatic', { action: 'talk', target: 'keeper', manner: 'persuade' }, 'Claim the door', 'claimed'),
   ],
   labels: {
     attack: ['Attack the {target}', 'Force the {target} back'],

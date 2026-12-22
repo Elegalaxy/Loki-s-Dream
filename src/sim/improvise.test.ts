@@ -55,7 +55,7 @@ describe.each(GOAL_CASES)('improvising to %s', (goal, allowed, denied, effect) =
     const state = denied()
     const hash = stateHash(state)
     const { state: after, result } = send(state, improvise(goal, patch))
-    if (!result.ok) throw new Error(result.reason)
+    if (!result.ok || !result.turn) throw new Error('refused')
     expect(factKinds(result.turn.facts)).toEqual(['impossible'])
     expect(result.turn).toMatchObject({ turn: 0, tier: null, roll: null, chance: null })
     expect(after).toBe(state)
@@ -71,7 +71,7 @@ describe('impossible actions', () => {
     ['a plain action needing a lacked ability', weak('quay'), intent('go', { target: 'shed', needs: ['flight'] })],
   ])('covers %s', (_name, state, action) => {
     const { state: after, result } = send(state, action)
-    if (!result.ok) throw new Error(result.reason)
+    if (!result.ok || !result.turn) throw new Error('refused')
     expect(factKinds(result.turn.facts)).toEqual(['impossible'])
     expect(after).toBe(state)
   })
@@ -176,7 +176,7 @@ describe('random improvising', () => {
       }
       const present = itemsAt(state, TEST_WORLD, state.scene.locationId)
       const { state: after, result } = send(state, action)
-      if (result.ok && action.action === 'improvise') {
+      if (result.ok && result.turn && action.action === 'improvise') {
         const reward = result.turn.facts.flatMap((f) => (f.kind === 'cheatedDeath' && f.reward ? [f.reward] : []))
         for (const item of reward) expect(rewards).toContain(item)
         for (const fact of result.turn.facts) {

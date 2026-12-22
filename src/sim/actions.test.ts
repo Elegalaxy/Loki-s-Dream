@@ -19,6 +19,8 @@ const intent = (action: Intent['action'], patch: Partial<Intent> = {}): Intent =
 function game(at = 'quay', patch: (state: GameState) => void = () => {}): GameState {
   const made = createGame(TEST_WORLD, 'actions', TEST_STATS)
   if (!made.ok) throw new Error(made.reason)
+  // The story is played out here; beats are tested in beats.test.ts.
+  made.state.beat.index = TEST_WORLD.beats.length
   patch(made.state)
   buildScene(made.state, TEST_WORLD, at)
   return made.state
@@ -53,7 +55,7 @@ function run(state: GameState, action: Intent, tier: Tier): { before: GameState;
     intent: action,
     confirmed: false,
   })
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok || !result.turn) throw new Error('the action was refused')
   expect(result.turn.tier).toBe(tier)
   return { before, after, turn: result.turn }
 }
@@ -69,6 +71,10 @@ function expectFactsToExplain(before: GameState, after: GameState, facts: Fact[]
   let location = before.scene.locationId
   for (const fact of facts) {
     if (fact.kind === 'status') throw new Error('no status changes outside combat')
+    if (fact.kind === 'xp') {
+      expected.player.xp += fact.amount
+      continue
+    }
     if (fact.kind === 'damage') expected.player.hp -= fact.amount
     else if (fact.kind === 'heal') expected.player.hp += fact.amount
     else if (fact.kind === 'itemGained') expected.player.items.push(fact.item)
@@ -87,10 +93,10 @@ function expectFactsToExplain(before: GameState, after: GameState, facts: Fact[]
   }
 
   expect(after.scene.locationId).toBe(location)
-  const { turn, rng, log, scene } = after
+  const { turn, rng, log, scene, beat } = after
   // Arriving at a door starts its dive and leaving ends it; both follow from the move.
   const dive = location === 'cave' ? (expected.dive ?? after.dive) : null
-  expect(after).toEqual({ ...expected, dive, turn, rng, log, scene })
+  expect(after).toEqual({ ...expected, dive, turn, rng, log, scene, beat })
 }
 
 /** Every stat at 1 keeps the chance low enough for all five tiers to be rollable. */
@@ -138,8 +144,9 @@ describe.each(CASES)('$name', ({ action, setup }) => {
   })
 })
 
+/** Experience is tested in progress.test.ts. */
 const kinds = (facts: Fact[]): string[] =>
-  facts.map((fact) => (fact.kind === 'complication' ? fact.what : fact.kind))
+  facts.filter((fact) => fact.kind !== 'xp').map((fact) => (fact.kind === 'complication' ? fact.what : fact.kind))
 
 describe('effects by tier, from critical success to critical failure', () => {
   const table: [string, Case['action'], Case['setup'], string[][]][] = [

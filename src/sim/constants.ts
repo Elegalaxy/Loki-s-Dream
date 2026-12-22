@@ -1,6 +1,6 @@
 // Rule numbers (design sections 5, 9 and 10; plan section 2.5). All provisional.
 
-import type { ActionKind, Approach, Difficulty, Goal, Stat } from './types.ts'
+import type { ActionKind, Approach, Danger, Difficulty, Goal, Stat } from './types.ts'
 
 // Design section 5: stats and HP.
 export const STAT_BASE = 1
@@ -127,3 +127,15 @@ export const CHOICES_MAX_QUIET = 5
 export const CHOICES_MAX_TENSE = 4
 /** These always succeed; the roll only decides what else happens, so no chance is shown. */
 export const NO_CHANCE_ACTIONS: readonly ActionKind[] = ['go', 'rest']
+
+// Design section 5: experience and levels.
+export const XP_BEAT = 60
+export const XP_CHECK: Record<Danger, number> = { normal: 5, risky: 12, lethal: 30, catastrophic: 30 }
+export const XP_PER_LEVEL = 100
+export const LEVEL_CAP = 10
+export const STAT_POINT_LEVELS: readonly number[] = [2, 4, 6, 8, 10]
+export const SKILL_PICK_LEVELS: readonly number[] = [3, 5, 7, 9]
+export const STAT_MAX = 5
+
+// Design section 11: after this many turns in the city, the next beat comes to you.
+export const BEAT_FALLBACK_TURNS = 10

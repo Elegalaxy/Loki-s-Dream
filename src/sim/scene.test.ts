@@ -44,7 +44,7 @@ describe('the scene builder', () => {
         if (at === 'cave' && !maybe()) s.dive = { doorId: 'lowDoor', tide: roll(4), overdue: roll(5) }
         if (maybe()) s.dropped = [{ locationId: at, items: ['pearl'] }]
         if (maybe()) s.player.status = [{ id: 'scarred', turns: 2 }]
-        s.beat.index = roll(3)
+        s.beat.index = roll(4)
         s.rng.scene.a = i
       })
       check(state)
@@ -62,6 +62,7 @@ describe('the scene builder', () => {
     const rng = createRng('walk').scene
     let state = gameAt('quay')
     for (let i = 0; i < 300; i += 1) {
+      if (state.phase === 'ended') state = gameAt('quay')
       check(state)
       const { options } = state.scene
       const choice = options[nextInt(rng, 0, options.length - 1)]
@@ -108,7 +109,7 @@ describe('an authored gambit', () => {
       const start = structuredClone(state)
       start.rng.check.a = salt
       const { result } = applyCommand(start, TEST_WORLD, { type: 'choose', optionId: 'a:leapWraith' })
-      if (!result.ok) throw new Error(result.reason)
+      if (!result.ok || !result.turn) throw new Error('refused')
       worst = Math.max(worst, result.turn.facts.reduce((sum, f) => sum + (f.kind === 'damage' ? f.amount : 0), 0))
     }
     expect(worst).toBe(60)

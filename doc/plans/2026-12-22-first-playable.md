@@ -87,6 +87,9 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Improvise details (added in Step 6) | No goal: a check with nothing to gain (the keyword matcher may give none). A missing target takes the first thing present. `pass` uses sneak, `evade` uses flee, `protect` uses defend. "One step harder" counts from the matched action's difficulty. Abilities in `needs` are met by a skill or a held item with that id |
 | Confirmation (added in Step 6) | Any typed or mapped intent whose shown label is lethal or worse asks first, not only improvise. Offered choices never ask |
 | Choices (added in Step 7) | At most 5 when quiet, 4 when active or forced. Go and rest cannot fail, so they show no chance, only the danger label. A world's anchor swap (horror) is not built; The Ebb Doors does not need it. Quiet-scene anchors: aggressive is pushing on or intimidating, cautious is resting |
+| Beat firing (added in Step 8) | A beat fires when the player is at its trigger place with its flag set, or after 10 city turns since the last beat. At most one a turn. Firing sets flags and may close a door; it never moves the player, so the fallback brings the lead, not the place |
+| Decisions and endings (added in Step 8) | Only authored choices set decision flags or end the story, never free text. They take effect on partial or better; go and rest choices always. A taken decision is no longer offered |
+| Experience (added in Step 8) | Partial counts as success. None for go, rest or a goalless improvise. Levels use the computed danger, not the raised improvise label. No experience on a turn you die |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
 | Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
@@ -270,7 +273,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 8: Beats, experience, ranks, endings
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: beats with the city-turn fallback, experience, levels, ranks, spendPoint and learnSkill, decisions and endings. A rest-only player reaches every beat at turns 10, 20 and 30 of a three-beat test world. Choices made are in section 2.5.
 - Depends on: 7
 - Files: `src/sim/{beats,progress}.ts` and tests
 - What changes: beat triggers with the free-turn fallback, forced beat scenes, flags. Experience, levels, stat points, skill picks and ranks. An ending sets `phase: 'ended'`.

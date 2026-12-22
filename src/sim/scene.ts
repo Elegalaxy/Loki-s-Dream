@@ -109,7 +109,10 @@ export function buildScene(state: GameState, world: WorldDef, locationId: string
 
   const beat = currentBeat(state, world)
   const here = world.options.filter(
-    (option) => option.locationId === locationId && (option.beat === null || option.beat === beat),
+    (option) =>
+      option.locationId === locationId &&
+      (option.beat === null || option.beat === beat) &&
+      (option.setsFlag === null || !state.flags[option.setsFlag]),
   )
   const authored = (option: AuthoredOption): Candidate =>
     ({ id: optionId(option), archetype: option.archetype, intent: option.intent, authored: option, key: null })

@@ -126,7 +126,27 @@ export interface DoorDef {
   tide: number
 }
 
+/**
+ * A step of the story, fired in order. It fires when the player is where its
+ * trigger says with the flag set (a null part is ignored), or by itself after
+ * enough turns in the city.
+ */
 export interface BeatDef {
+  id: string
+  name: string
+  trigger: { locationId: string | null; flag: string | null }
+  /** Flags set when it fires. */
+  sets: string[]
+  /** A door that is closed for good when it fires. */
+  closesDoor: string | null
+}
+
+export interface RankDef {
+  name: string
+  fromLevel: number
+}
+
+export interface EndingDef {
   id: string
   name: string
 }
@@ -149,6 +169,10 @@ export interface AuthoredOption {
   label: string
   /** Its own damage on a poor roll, scaled by tier like an enemy's. */
   damage: { min: number; max: number } | null
+  /** A decision recorded when the choice succeeds. The choice is then no longer offered. */
+  setsFlag: string | null
+  /** The ending reached when the choice succeeds. */
+  ending: string | null
 }
 
 export interface WorldDef {
@@ -165,6 +189,9 @@ export interface WorldDef {
   clues: Record<string, ClueDef>
   doors: Record<string, DoorDef>
   beats: BeatDef[]
+  /** Lowest level first. */
+  ranks: RankDef[]
+  endings: Record<string, EndingDef>
   options: AuthoredOption[]
   /** Choice templates with {target} and {item} slots. */
   labels: Record<LabelKey, string[]>
@@ -237,6 +264,8 @@ export type Fact =
   | { kind: 'tide'; amount: number }
   | { kind: 'complication'; what: 'tide' | 'alarm' | 'attitude' }
   | { kind: 'beat'; beat: string }
+  | { kind: 'decided'; flag: string }
+  | { kind: 'xp'; amount: number }
   | { kind: 'levelUp'; level: number }
   | { kind: 'died' }
   | { kind: 'returned'; at: string }
@@ -247,6 +276,8 @@ export type Fact =
 /** A refused command leaves the state unchanged. */
 export type CommandResult =
   | { ok: true; turn: TurnResult }
+  /** A stat point or skill was taken: no turn passes. */
+  | { ok: true; turn: null }
   /** `needsConfirm` carries the label to show; send the intent again as confirmed. */
   | { ok: false; reason: string; needsConfirm?: { chance: number; danger: Danger } }
 
