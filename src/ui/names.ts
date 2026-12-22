@@ -1,5 +1,6 @@
 // Display words the screens share.
 
+import type { LlmError } from '../llm/client.ts'
 import { nameOf } from '../sim/labels.ts'
 import type { Intent, Stat, Tier, TurnResult, WorldDef } from '../sim/types.ts'
 import { NO_CHANCE_ACTIONS } from '../sim/constants.ts'
@@ -28,4 +29,16 @@ export function outcomeOf(turn: TurnResult, intent: Intent = turn.intent): { ico
   return turn.tier === 'critFailure'
     ? { icon: '✗', text: 'Done, but hurt', tone: 'bad' }
     : { icon: '◐', text: 'Done, but noticed', tone: 'warn' }
+}
+
+/** What went wrong with a model call, for the player. */
+export const LLM_PROBLEMS: Record<LlmError, string> = {
+  auth: 'The key was refused. It may be wrong or expired, or your organization may block calls from a browser.',
+  credit: 'The account has no credit left, or a spend limit was reached.',
+  rateLimit: 'Claude is busy or the rate limit was reached.',
+  network: 'Claude could not be reached.',
+  timeout: 'Claude took too long to answer.',
+  refusal: 'Claude declined to answer.',
+  truncated: 'The answer was cut off.',
+  badOutput: 'The answer could not be used.',
 }

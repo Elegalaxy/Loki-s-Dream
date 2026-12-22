@@ -351,7 +351,7 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 15: Claude adapter, key and settings
 
-- Status: `todo`
+- Status: `done`
 - Depends on: 14
 - Files: `package.json` (`@anthropic-ai/sdk`), `src/llm/anthropic.ts` and test, `src/persist/apiKey.ts` and test, `src/ui/screens/Settings.tsx`
 - What changes:
@@ -360,6 +360,7 @@ The prose transcript is stored beside the state in the save, not inside it.
   - Settings: masked key field with save, test and remove; narrator model with prices; tokens and estimated cost; short advice to use a key limited to one workspace with a spend limit.
   - The key has its own storage entry (`lokis-dream.apiKey.v1`).
 - Acceptance: with a stub `fetch`, the request bodies match snapshots and every error maps to its type. The key appears in no save, log, error message or rendered text (tested with a marker key). Removing it clears storage. A real call is made only if the user has entered a key in the running app; otherwise report it as not verified.
+- Progress 2026-12-22: adapter, key storage and Settings screen written against the current docs and SDK 1.24.0; stub-fetch tests pass. No real call has been made. From the docs: thinking cannot be turned off on Sonnet 5.6 or Opus 5.6, so only effort is set; Haiku 5.5 can return a listed word in other capitals, so `understand` ignores case; `schema_enforcement_failed` comes only from models later than 5.5 and is handled anyway; the fallback (`server-side-fallback-2026-07-01`, `fallbacks: "default"`) is sent for a Sonnet or Opus narrator and not for Haiku 5.5, which has none; SDK 1.x sends the key as a bearer token; some organizations refuse browser calls. The SDK log level is set to `warn`, its default. System prompts under 512 tokens are not cached. Turn costs are priced at the requested model, also when a fallback answered. The token count is kept in `lokis-dream.usage.v1`; `src/ui/modelService.ts` holds the client and the key status.
 
 ### Step 16: Wire the LLM into the game
 

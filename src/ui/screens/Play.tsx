@@ -19,9 +19,10 @@ interface Props {
   store: Store
   session: Session
   snapshot: Snapshot
+  onSettings: () => void
 }
 
-export function Play({ content, store, session, snapshot }: Props) {
+export function Play({ content, store, session, snapshot, onSettings }: Props) {
   const { world } = content
   const { state, transcript } = session
   const { options } = state.scene
@@ -46,6 +47,7 @@ export function Play({ content, store, session, snapshot }: Props) {
       <header>
         <h1>{called(world, state.scene.locationId)}</h1>
         <span className="muted">Turn {state.turn}</span>
+        <button type="button" onClick={onSettings}>Settings</button>
         <button type="button" onClick={store.toStart}>Menu</button>
       </header>
       <p className="save-problem" role="alert">

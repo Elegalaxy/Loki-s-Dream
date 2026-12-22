@@ -22,9 +22,10 @@ interface Props {
   notice: string | null
   onContinue: () => void
   onNew: (stats: Record<Stat, number>, replace: boolean) => void
+  onSettings: () => void
 }
 
-export function Start({ content, saved, notice, onContinue, onNew }: Props) {
+export function Start({ content, saved, notice, onContinue, onNew, onSettings }: Props) {
   const [stats, setStats] = useState<Record<Stat, number>>({ might: STAT_BASE, agility: STAT_BASE, wits: STAT_BASE, presence: STAT_BASE })
   const [asking, setAsking] = useState(false)
   const left = STAT_START_POINTS - STATS.reduce((sum, stat) => sum + stats[stat] - STAT_BASE, 0)
@@ -104,6 +105,8 @@ export function Start({ content, saved, notice, onContinue, onNew }: Props) {
         <p className="hint">{left > 0 ? `Spend all ${STAT_START_POINTS} points to start.` : 'Ready.'}</p>
         {notice !== null && <p className="notice" role="alert">⚠ {notice}</p>}
       </section>
+
+      <button type="button" onClick={onSettings}>Settings</button>
 
       {asking && (
         <Dialog title="Replace the saved game?" onClose={() => setAsking(false)}>

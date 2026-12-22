@@ -168,7 +168,14 @@ export function parseIntent(text: string, state: GameState, world: WorldDef): Pa
   const raw = parseObject(text)
   if (raw === null) return { ok: false, reason: 'the answer was not a JSON object' }
   const bad = (reason: string): Parsed => ({ ok: false, reason })
-  const { action, target = null, item = null, manner = null, approach = null, goal = null, needs = [], absent = null, confidence } = raw
+  const { target = null, item = null, absent = null, confidence } = raw
+  // The API does not promise the capitals of a listed word (Haiku 5.5).
+  const word = (value: unknown): unknown => (typeof value === 'string' ? value.toLowerCase() : value)
+  const action = word(raw.action)
+  const manner = word(raw.manner ?? null)
+  const approach = word(raw.approach ?? null)
+  const goal = word(raw.goal ?? null)
+  const needs = Array.isArray(raw.needs) ? raw.needs.map(word) : (raw.needs ?? [])
 
   if (!isOneOf(ACTION_KINDS, action)) return bad('action is not one of the listed actions')
   if (manner !== null && !isOneOf(MANNERS, manner)) return bad('manner is not one of the listed manners')

@@ -87,6 +87,14 @@ describe('a reading the engine can use', () => {
   })
 })
 
+describe('a listed word in other capitals', () => {
+  it('is read as the word', async () => {
+    const reply = answer({ action: 'Talk', target: 'hask', manner: 'Persuade', needs: ['Flight'] })
+    const result = await run('talk him round', [reply])
+    expect(result.intent).toEqual({ ...plain('talk', 'hask'), manner: 'persuade', needs: ['flight'] })
+  })
+})
+
 describe('a reading that is refused', () => {
   it.each<[string, string]>([
     ['unknown target', answer({ action: 'attack', target: 'kraken' })],

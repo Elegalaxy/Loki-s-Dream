@@ -13,6 +13,7 @@
     "sim": "tsx src/harness/cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
