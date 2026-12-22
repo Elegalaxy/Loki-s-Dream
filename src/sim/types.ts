@@ -221,7 +221,10 @@ export type Fact =
   | { kind: 'ending'; id: string }
 
 /** A refused command leaves the state unchanged. */
-export type CommandResult = { ok: true; turn: TurnResult } | { ok: false; reason: string }
+export type CommandResult =
+  | { ok: true; turn: TurnResult }
+  /** `needsConfirm` carries the label to show; send the intent again as confirmed. */
+  | { ok: false; reason: string; needsConfirm?: { chance: number; danger: Danger } }
 
 export interface TurnResult {
   turn: number

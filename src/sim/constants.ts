@@ -1,6 +1,6 @@
 // Rule numbers (design sections 5, 9 and 10; plan section 2.5). All provisional.
 
-import type { ActionKind, Approach, Difficulty, Stat } from './types.ts'
+import type { ActionKind, Approach, Difficulty, Goal, Stat } from './types.ts'
 
 // Design section 5: stats and HP.
 export const STAT_BASE = 1
@@ -110,3 +110,14 @@ export const SCARRED_TURNS = 5
 
 // Design section 6: surviving a lethal action pays this percent of the time.
 export const LETHAL_REWARD_PERCENT = 50
+
+// Design section 7: the normal action whose effects each improvised goal uses.
+export const GOAL_ACTION: Record<Goal, ActionKind> = {
+  harm: 'attack',
+  evade: 'flee',
+  pass: 'sneak',
+  learn: 'investigate',
+  sway: 'talk',
+  obtain: 'take',
+  protect: 'defend',
+}

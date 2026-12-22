@@ -7,6 +7,7 @@ import { damagePercent } from './combat.ts'
 import { ENEMY_DAMAGE_MAX_PER_THREAT, ENEMY_DAMAGE_MIN_PER_THREAT, HP_MAX } from './constants.ts'
 import { dangerFor, type DamageRange, type Hazard } from './danger.ts'
 import type { ActionRule } from './effects.ts'
+import { raiseDanger } from './improvise.ts'
 import { tideDamage } from './tide.ts'
 import { TIERS, type Danger, type GameState, type Intent, type Tier, type WorldDef } from './types.ts'
 
@@ -14,11 +15,14 @@ export interface Assessment {
   chance: number
   /** From the computed odds. Rewards and experience follow this. */
   danger: Danger
+  /** What the player is shown: one tier higher for an improvised action. */
+  label: Danger
 }
 
-export function assess(state: GameState, world: WorldDef, intent: Intent, rule: ActionRule): Assessment {
+/** `as` and `rule` carry the effects; `intent` is what was asked and sets the chance. */
+export function assess(state: GameState, world: WorldDef, intent: Intent, rule: ActionRule, as: Intent = intent): Assessment {
   const chance = chanceFor(state, world, intent)
-  const struck = rule.strike?.(state, world, intent) ?? null
+  const struck = rule.strike?.(state, world, as) ?? null
   const hazard: Hazard = {}
   const heals: Partial<Record<Tier, number>> = {}
   for (const tier of TIERS) {
@@ -28,12 +32,13 @@ export function assess(state: GameState, world: WorldDef, intent: Intent, rule: 
       const { threat } = world.enemies[struck.enemy]
       sources.push({ min: ENEMY_DAMAGE_MIN_PER_THREAT * threat, max: ENEMY_DAMAGE_MAX_PER_THREAT * threat, percent })
     }
-    const gains = rule.gains?.(state, world, intent, tier) ?? { heal: 0, tide: 0 }
-    const destination = rule.moves?.(tier) ? intent.target! : state.scene.locationId
-    const tide = tideDamage(state, world, intent.action, destination, gains.tide)
+    const gains = rule.gains?.(state, world, as, tier) ?? { heal: 0, tide: 0 }
+    const destination = rule.moves?.(tier) ? as.target! : state.scene.locationId
+    const tide = tideDamage(state, world, as.action, destination, gains.tide)
     if (tide > 0) sources.push({ min: tide, max: tide, percent: 100 })
     hazard[tier] = sources
     heals[tier] = Math.min(gains.heal, HP_MAX - state.player.hp)
   }
-  return { chance, danger: dangerFor(state.player.hp, chance, hazard, heals) }
+  const danger = dangerFor(state.player.hp, chance, hazard, heals)
+  return { chance, danger, label: intent.action === 'improvise' ? raiseDanger(danger) : danger }
 }

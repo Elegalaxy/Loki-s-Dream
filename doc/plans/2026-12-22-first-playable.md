@@ -84,6 +84,8 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Place difficulty (added in Step 5) | A location may shift every check there, e.g. `hard` is one step harder than the action's base |
 | Cold Lungs (added in Step 5) | +10 to flee, and to any check while the dive has no tide left |
 | Survival stay (added in Step 5) | "Once per scene" means once per stay at a location. A lethal miss does not use it up. The reward is an item from the world's table, new ones first |
+| Improvise details (added in Step 6) | No goal: a check with nothing to gain (the keyword matcher may give none). A missing target takes the first thing present. `pass` uses sneak, `evade` uses flee, `protect` uses defend. "One step harder" counts from the matched action's difficulty. Abilities in `needs` are met by a skill or a held item with that id |
+| Confirmation (added in Step 6) | Any typed or mapped intent whose shown label is lethal or worse asks first, not only improvise. Offered choices never ask |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
 | Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
@@ -249,7 +251,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 6: Improvise and impossible actions
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: improvise resolves all seven goals through the normal actions, impossible actions cost no turn, lethal free text asks first. The 2,000-intent property test passes; survival rewards are the one way an improvised turn can gain an item from outside the scene. Choices made are in section 2.5.
 - Depends on: 5
 - Files: `src/sim/improvise.ts` and tests
 - What changes: approach to stat, one difficulty step harder, label one tier higher. A goal resolves through the same effects as the matching normal action. Failure adds a complication. Impossible intents return a fact with a reason and cost no turn. A lethal unconfirmed intent returns `needsConfirm` without rolling.

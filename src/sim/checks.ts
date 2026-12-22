@@ -18,6 +18,7 @@ import {
   CRIT_SUCCESS_DIVISOR,
   DIFFICULTY_MODIFIERS,
   DIFFICULTY_STEPS,
+  GOAL_ACTION,
   PARTIAL_BAND,
   STATUS_CHECK_MODIFIERS,
 } from './constants.ts'
@@ -37,7 +38,9 @@ export function chanceFor(state: GameState, world: WorldDef, intent: Intent): nu
   const alarmed = (state.flags[alarmFlag(state.scene.locationId)] ?? 0) > 0
   const place = world.locations[state.scene.locationId].difficulty
   const shift = place === null ? 0 : DIFFICULTY_STEPS.indexOf(place) - DIFFICULTY_STEPS.indexOf('normal')
-  const difficulty = harder(check.difficulty, shift + (improvised ? 1 : 0) + (alarmed ? 1 : 0))
+  // An improvised action is one step harder than the normal action it stands in for.
+  const base = improvised && intent.goal !== undefined ? ACTION_CHECKS[GOAL_ACTION[intent.goal]].difficulty : check.difficulty
+  const difficulty = harder(base, shift + (improvised ? 1 : 0) + (alarmed ? 1 : 0))
 
   const outOfTide = state.dive !== null && state.dive.tide === 0
   const skilled = state.player.skills.some((id) => {

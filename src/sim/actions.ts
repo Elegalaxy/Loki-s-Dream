@@ -191,6 +191,7 @@ const rest: ActionRule = {
   },
 }
 
+/** Every action but improvise, which borrows one of these. */
 export const ACTION_RULES: Partial<Record<Intent['action'], ActionRule>> = {
   attack,
   defend,
