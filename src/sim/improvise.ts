@@ -6,7 +6,7 @@
 import { ATTITUDE_MIN, GOAL_ACTION } from './constants.ts'
 import { ACTION_RULES } from './actions.ts'
 import { alarm, type ActionRule } from './effects.ts'
-import { alarmFlag, enemiesAt, itemsAt, openExits } from './place.ts'
+import { alarmFlag, enemiesAt, itemsAt, npcsAt, openExits } from './place.ts'
 import { nextInt } from './rng.ts'
 import type { Danger, Fact, GameState, Goal, Intent, WorldDef } from './types.ts'
 
@@ -25,7 +25,7 @@ function firstTarget(state: GameState, world: WorldDef, goal: Goal): string | nu
   const here = state.scene.locationId
   if (goal === 'harm') return enemiesAt(state, world, here)[0]?.id ?? null
   if (goal === 'evade' || goal === 'pass') return openExits(state, world, here)[0] ?? null
-  if (goal === 'sway') return world.locations[here].npcs[0] ?? null
+  if (goal === 'sway') return npcsAt(state, world, here)[0] ?? null
   if (goal === 'obtain') return itemsAt(state, world, here)[0] ?? null
   return null
 }
@@ -52,7 +52,7 @@ export function planImprovise(state: GameState, world: WorldDef, intent: Intent)
 /** One seeded pick among the complications that can apply now. */
 export function complicate(draft: GameState, world: WorldDef, intent: Intent): Fact[] {
   const here = draft.scene.locationId
-  const npcs = world.locations[here].npcs.filter((npc) => (draft.attitudes[npc] ?? 0) > ATTITUDE_MIN)
+  const npcs = npcsAt(draft, world, here).filter((npc) => (draft.attitudes[npc] ?? 0) > ATTITUDE_MIN)
   const options: (() => Fact[])[] = []
   if (draft.dive && draft.dive.tide > 0) {
     options.push(() => {

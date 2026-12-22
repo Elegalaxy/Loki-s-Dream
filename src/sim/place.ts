@@ -25,6 +25,16 @@ export function itemsAt(state: GameState, world: WorldDef, locationId: string): 
   return [...authored, ...dropped]
 }
 
+/** Who is at a location now. */
+export function npcsAt(state: GameState, world: WorldDef, locationId: string): string[] {
+  const { npcs, npcWhen } = world.locations[locationId]
+  const set = (flag: string): boolean => (state.flags[flag] ?? 0) > 0
+  return npcs.filter((id) => {
+    const when = npcWhen?.[id]
+    return !when || ((when.requires === null || set(when.requires)) && !when.unless.some(set))
+  })
+}
+
 export function enemiesAt(state: GameState, world: WorldDef, locationId: string): EnemyState[] {
   return world.locations[locationId].enemies
     .filter((id) => !state.flags[downFlag(locationId, id)])

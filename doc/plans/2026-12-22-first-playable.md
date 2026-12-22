@@ -90,6 +90,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Beat firing (added in Step 8) | A beat fires when the player is at its trigger place with its flag set, or after 10 city turns since the last beat. At most one a turn. Firing sets flags and may close a door; it never moves the player, so the fallback brings the lead, not the place |
 | Decisions and endings (added in Step 8) | Only authored choices set decision flags or end the story, never free text. They take effect on partial or better; go and rest choices always. A taken decision is no longer offered |
 | Open decisions (changed in Step 9) | A decision choice stays on offer from its beat onward, wherever it was written, until it or an alternative (`excludes`) is taken, so the beat fallback cannot skip it. Story choices are offered first: endings, then decisions, then the current beat's own. Other beat choices still last only while their beat is current |
+| Passing NPCs (added in Step 9) | A location may show an NPC only while a flag is set or clear (`npcWhen`), so beat 4 and 5 decisions can change who appears |
 | Experience (added in Step 8) | Partial counts as success. None for go, rest or a goalless improvise. Levels use the computed danger, not the raised improvise label. No experience on a turn you die |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |

@@ -23,7 +23,7 @@ import {
 } from './constants.ts'
 import { attack, defend, exitProblem, flee } from './combat.ts'
 import { alarm, costly, heal, learn, move, succeeded, type ActionRule, type Gains } from './effects.ts'
-import { clueFlag, enemiesAt, itemsAt, takenFlag } from './place.ts'
+import { clueFlag, enemiesAt, itemsAt, npcsAt, takenFlag } from './place.ts'
 import type { Fact, GameState, Intent, WorldDef } from './types.ts'
 
 function unlearnedClues(state: GameState, world: WorldDef, locationId: string): string[] {
@@ -138,7 +138,7 @@ const investigate: ActionRule = {
     if (intent.target !== null) {
       const present = [
         here,
-        ...world.locations[here].npcs,
+        ...npcsAt(state, world, here),
         ...enemiesAt(state, world, here).map((enemy) => enemy.id),
         ...itemsAt(state, world, here),
       ]
@@ -158,7 +158,7 @@ const investigate: ActionRule = {
 
 const talk: ActionRule = {
   problem(state, world, intent) {
-    const present = world.locations[state.scene.locationId].npcs
+    const present = npcsAt(state, world, state.scene.locationId)
     return intent.target !== null && present.includes(intent.target) ? null : 'they are not here'
   },
   apply(draft, world, intent, tier) {

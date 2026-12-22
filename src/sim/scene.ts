@@ -7,7 +7,7 @@
 import { assess } from './assess.ts'
 import { CHOICES_MAX_QUIET, CHOICES_MAX_TENSE, NO_CHANCE_ACTIONS } from './constants.ts'
 import { nameOf, pickLabel } from './labels.ts'
-import { enemiesAt, itemsAt, openExits } from './place.ts'
+import { enemiesAt, itemsAt, npcsAt, openExits } from './place.ts'
 import { planAction } from './plan.ts'
 import { nextInt } from './rng.ts'
 import type { Archetype, AuthoredOption, GameState, Intent, LabelKey, Option, Scene, WorldDef } from './types.ts'
@@ -119,7 +119,7 @@ export function buildScene(state: GameState, world: WorldDef, locationId: string
   const scene: Scene = {
     locationId,
     mood: enemies.length > 0 ? 'active' : 'quiet',
-    npcs: [...world.locations[locationId].npcs],
+    npcs: npcsAt(state, world, locationId),
     enemies,
     items: itemsAt(state, world, locationId),
     exits: openExits(state, world, locationId),

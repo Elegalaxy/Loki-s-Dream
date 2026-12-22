@@ -71,6 +71,8 @@ export interface LocationDef {
   difficulty: Difficulty | null
   exits: ExitDef[]
   npcs: string[]
+  /** NPCs listed above who are only here some of the time. */
+  npcWhen?: Record<string, { requires: string | null; unless: string[] }>
   enemies: string[]
   items: string[]
   /** Clue ids that investigating here can reveal, in order. */

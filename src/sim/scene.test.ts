@@ -6,7 +6,7 @@ import { fillLabel, pickLabel } from './labels.ts'
 import { createRng, nextInt } from './rng.ts'
 import { buildScene } from './scene.ts'
 import { gameAt } from './testing.ts'
-import type { GameState, Option } from './types.ts'
+import type { GameState, Option, WorldDef } from './types.ts'
 
 const archetypes = (options: Option[]): string[] => options.map((option) => option.archetype)
 
@@ -87,6 +87,25 @@ describe('the scene builder', () => {
       for (const option of state.scene.options) {
         expect(option.chance === null).toBe(option.intent.action === 'go' || option.intent.action === 'rest')
       }
+    }
+  })
+})
+
+describe('an NPC who is only sometimes there', () => {
+  const world: WorldDef = {
+    ...TEST_WORLD,
+    locations: {
+      ...TEST_WORLD.locations,
+      quay: { ...TEST_WORLD.locations.quay, npcWhen: { keeper: { requires: 'keeper:back', unless: ['keeper:gone'] } } },
+    },
+  }
+
+  it('can be seen and talked to only while the flags allow it', () => {
+    for (const [flags, here] of [[[], false], [['keeper:back'], true], [['keeper:back', 'keeper:gone'], false]] as const) {
+      const state = gameAt('quay', (s) => { for (const flag of flags) s.flags[flag] = 1 }, world)
+      expect(state.scene.npcs).toEqual(here ? ['keeper'] : [])
+      const talk = { action: 'talk', target: 'keeper', item: null, manner: 'ask' }
+      expect(applyCommand(state, world, { type: 'intent', intent: talk, confirmed: true }).result.ok).toBe(here)
     }
   })
 })
