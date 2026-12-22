@@ -66,6 +66,7 @@ function expectFactsToExplain(before: GameState, after: GameState, facts: Fact[]
   delete expected.flags[alarmFlag(before.scene.locationId)]
   let location = before.scene.locationId
   for (const fact of facts) {
+    if (fact.kind === 'status') throw new Error('no status changes outside combat')
     if (fact.kind === 'damage') expected.player.hp -= fact.amount
     else if (fact.kind === 'heal') expected.player.hp += fact.amount
     else if (fact.kind === 'itemGained') expected.player.items.push(fact.item)
@@ -85,7 +86,9 @@ function expectFactsToExplain(before: GameState, after: GameState, facts: Fact[]
 
   expect(after.scene.locationId).toBe(location)
   const { turn, rng, log, scene } = after
-  expect(after).toEqual({ ...expected, turn, rng, log, scene })
+  // Arriving at a door starts its dive and leaving ends it; both follow from the move.
+  const dive = location === 'cave' ? (expected.dive ?? after.dive) : null
+  expect(after).toEqual({ ...expected, dive, turn, rng, log, scene })
 }
 
 /** Every stat at 1 keeps the chance low enough for all five tiers to be rollable. */
@@ -142,7 +145,7 @@ describe('effects by tier, from critical success to critical failure', () => {
     ['sneak', CASES[1].action, CASES[1].setup, [['moved'], ['moved'], ['moved', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['take', CASES[2].action, CASES[2].setup, [['itemGained'], ['itemGained'], ['itemGained', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['salve', CASES[3].action, CASES[3].setup, [['itemUsed', 'heal'], ['itemUsed', 'heal', 'itemLost'], ['itemUsed', 'heal', 'itemLost', 'alarm'], ['alarm'], ['itemLost', 'alarm']]],
-    ['tide glass', CASES[4].action, CASES[4].setup, [['itemUsed', 'tide'], ['itemUsed', 'tide', 'itemLost'], ['itemUsed', 'tide', 'itemLost', 'alarm'], ['alarm'], ['itemLost', 'alarm']]],
+    ['tide glass', CASES[4].action, CASES[4].setup, [['itemUsed', 'tide', 'tide'], ['itemUsed', 'tide', 'itemLost', 'tide'], ['itemUsed', 'tide', 'itemLost', 'alarm', 'tide'], ['alarm', 'tide'], ['itemLost', 'alarm', 'tide']]],
     ['investigate', CASES[5].action, CASES[5].setup, [['learned', 'learned'], ['learned'], ['learned', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['talk', CASES[6].action, CASES[6].setup, [['attitude', 'learned'], ['attitude', 'learned'], ['learned', 'alarm'], ['attitude'], ['attitude']]],
     ['rest', CASES[7].action, CASES[7].setup, [['heal'], ['heal'], ['heal', 'alarm'], ['heal', 'alarm'], ['heal', 'alarm']]],
@@ -159,7 +162,8 @@ describe('effects by tier, from critical success to critical failure', () => {
       facts.flatMap((fact) => (fact.kind === kind ? [fact.amount] : []))
     expect(amount(run(weak('quay', hurt), CASES[3].action, 'success').turn.facts, 'heal')).toEqual([30])
     expect(amount(run(weak('quay', hurt), CASES[3].action, 'partial').turn.facts, 'heal')).toEqual([15])
-    expect(amount(run(weak('cave', diving), CASES[4].action, 'success').turn.facts, 'tide')).toEqual([2])
+    // The glass adds two, then the action spends one.
+    expect(amount(run(weak('cave', diving), CASES[4].action, 'success').turn.facts, 'tide')).toEqual([2, -1])
     expect(amount(run(weak('quay', hurt), intent('rest'), 'success').turn.facts, 'heal')).toEqual([25])
     const empty = (state: GameState): void => {
       hurt(state)

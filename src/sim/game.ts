@@ -13,6 +13,11 @@ export const takenFlag = (locationId: string, itemId: string): string => `taken:
 export const downFlag = (locationId: string, enemyId: string): string => `down:${locationId}:${enemyId}`
 export const alarmFlag = (locationId: string): string => `alarm:${locationId}`
 export const clueFlag = (clueId: string): string => `clue:${clueId}`
+/** Hits an enemy still standing has already taken. */
+export const hurtFlag = (locationId: string, enemyId: string): string => `hurt:${locationId}:${enemyId}`
+export const closedFlag = (doorId: string): string => `closed:${doorId}`
+/** A survival reward was paid during this stay at the location. */
+export const rewardedFlag = (locationId: string): string => `rewarded:${locationId}`
 
 /** The stat spend is untrusted: every stat in range and all starting points used. */
 function statSpendProblem(stats: unknown): string | null {
@@ -47,12 +52,19 @@ export function itemsAt(state: GameState, world: WorldDef, locationId: string): 
 export function enemiesAt(state: GameState, world: WorldDef, locationId: string): EnemyState[] {
   return world.locations[locationId].enemies
     .filter((id) => !state.flags[downFlag(locationId, id)])
-    .map((id) => ({ id, hits: world.enemies[id].toughness }))
+    .map((id) => ({ id, hits: world.enemies[id].toughness - (state.flags[hurtFlag(locationId, id)] ?? 0) }))
 }
 
 export function openExits(state: GameState, world: WorldDef, locationId: string): string[] {
+  const inside = world.locations[locationId].doorId
+  // A closed door cannot be entered, but whoever is inside can still move and leave.
+  const shut = (to: string): boolean => {
+    const door = world.locations[to].doorId
+    return door !== null && door !== inside && (state.flags[closedFlag(door)] ?? 0) > 0
+  }
   return world.locations[locationId].exits
     .filter((exit) => exit.requiresFlag === null || (state.flags[exit.requiresFlag] ?? 0) > 0)
+    .filter((exit) => !shut(exit.to))
     .map((exit) => exit.to)
 }
 

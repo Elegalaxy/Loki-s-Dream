@@ -2,6 +2,8 @@
 // what each outcome tier does. An effect mutates the draft it is given and
 // reports every change as a fact, because the narrator may claim nothing else.
 //
+// Attack, defend and flee are in combat.ts.
+//
 // go     always arrives; partial or worse alarms the destination. Enemies block it.
 // sneak  gets past enemies; failure stays put and alarms this place.
 // take   gets the item unless the roll fails.
@@ -16,67 +18,21 @@ import {
   HP_MAX,
   INVESTIGATE_CLUES,
   REST_HEAL,
-  SCRAPE_DAMAGE_MAX,
-  SCRAPE_DAMAGE_MIN,
   TALK_ATTITUDE,
   USE_ITEM_PARTIAL_PERCENT,
 } from './constants.ts'
-import { alarmFlag, clueFlag, enemiesAt, itemsAt, openExits, takenFlag } from './game.ts'
-import { nextInt } from './rng.ts'
-import type { Fact, GameState, Intent, Tier, WorldDef } from './types.ts'
-
-export interface ActionRule {
-  /** Why the action cannot be done now, or null when it can. */
-  problem(state: GameState, world: WorldDef, intent: Intent): string | null
-  apply(draft: GameState, world: WorldDef, intent: Intent, tier: Tier): Fact[]
-}
-
-const costly = (tier: Tier): boolean => tier === 'partial' || tier === 'failure' || tier === 'critFailure'
-const succeeded = (tier: Tier): boolean => tier === 'critSuccess' || tier === 'success' || tier === 'partial'
-
-function alarm(draft: GameState, locationId: string): Fact[] {
-  const flag = alarmFlag(locationId)
-  if (draft.flags[flag]) return []
-  draft.flags[flag] = 1
-  return [{ kind: 'complication', what: 'alarm' }]
-}
-
-function scrape(draft: GameState): Fact[] {
-  const rolled = nextInt(draft.rng.damage, SCRAPE_DAMAGE_MIN, SCRAPE_DAMAGE_MAX)
-  const amount = Math.min(rolled, draft.player.hp - 1)
-  if (amount <= 0) return []
-  draft.player.hp -= amount
-  return [{ kind: 'damage', who: 'player', amount }]
-}
-
-function heal(draft: GameState, wanted: number): Fact[] {
-  const amount = Math.min(wanted, HP_MAX - draft.player.hp)
-  if (amount <= 0) return []
-  draft.player.hp += amount
-  return [{ kind: 'heal', amount }]
-}
-
-function move(draft: GameState, to: string): Fact[] {
-  draft.scene.locationId = to
-  return [{ kind: 'moved', to }]
-}
+import { attack, defend, exitProblem, flee } from './combat.ts'
+import { alarm, costly, heal, learn, move, succeeded, type ActionRule, type Gains } from './effects.ts'
+import { clueFlag, enemiesAt, itemsAt, takenFlag } from './game.ts'
+import type { Fact, GameState, Intent, WorldDef } from './types.ts'
 
 function unlearnedClues(state: GameState, world: WorldDef, locationId: string): string[] {
   return world.locations[locationId].clues.filter((clue) => !state.flags[clueFlag(clue)])
 }
 
-function learn(draft: GameState, clue: string): Fact[] {
-  if (draft.flags[clueFlag(clue)]) return []
-  draft.flags[clueFlag(clue)] = 1
-  return [{ kind: 'learned', clue }]
-}
-
-function exitProblem(state: GameState, world: WorldDef, intent: Intent): string | null {
-  const exits = openExits(state, world, state.scene.locationId)
-  return intent.target !== null && exits.includes(intent.target) ? null : 'there is no open way there'
-}
-
 const go: ActionRule = {
+  moves: () => true,
+  scrapes: true,
   problem(state, world, intent) {
     if (enemiesAt(state, world, state.scene.locationId).length > 0) return 'enemies are in the way'
     return exitProblem(state, world, intent)
@@ -85,12 +41,13 @@ const go: ActionRule = {
     const to = intent.target!
     const facts = move(draft, to)
     if (costly(tier)) facts.push(...alarm(draft, to))
-    if (tier === 'critFailure') facts.push(...scrape(draft))
     return facts
   },
 }
 
 const sneak: ActionRule = {
+  moves: succeeded,
+  scrapes: true,
   problem: exitProblem,
   apply(draft, _world, intent, tier) {
     if (succeeded(tier)) {
@@ -98,13 +55,12 @@ const sneak: ActionRule = {
       if (tier === 'partial') facts.push(...alarm(draft, intent.target!))
       return facts
     }
-    const facts = alarm(draft, draft.scene.locationId)
-    if (tier === 'critFailure') facts.push(...scrape(draft))
-    return facts
+    return alarm(draft, draft.scene.locationId)
   },
 }
 
 const take: ActionRule = {
+  scrapes: true,
   problem(state, world, intent) {
     const here = itemsAt(state, world, state.scene.locationId)
     return intent.target !== null && here.includes(intent.target) ? null : 'that is not here to take'
@@ -127,12 +83,23 @@ const take: ActionRule = {
       facts.push({ kind: 'itemGained', item })
     }
     if (costly(tier)) facts.push(...alarm(draft, here))
-    if (tier === 'critFailure') facts.push(...scrape(draft))
     return facts
   },
 }
 
+/** What using the held item gives at this tier. */
+function itemGains(state: GameState, world: WorldDef, intent: Intent, tier: Parameters<ActionRule['apply']>[3]): Gains {
+  const use = world.items[intent.item!].use!
+  if (!succeeded(tier)) return { heal: 0, tide: 0 }
+  const percent = tier === 'partial' ? USE_ITEM_PARTIAL_PERCENT : 100
+  return {
+    heal: Math.floor((use.heal * percent) / 100),
+    tide: state.dive ? Math.floor((use.tide * percent) / 100) : 0,
+  }
+}
+
 const useItem: ActionRule = {
+  gains: itemGains,
   problem(state, world, intent) {
     if (intent.item === null || !state.player.items.includes(intent.item)) return 'you are not carrying that'
     const use = world.items[intent.item]?.use
@@ -144,13 +111,11 @@ const useItem: ActionRule = {
   },
   apply(draft, world, intent, tier) {
     const item = intent.item!
-    const use = world.items[item].use!
     const facts: Fact[] = []
     if (succeeded(tier)) {
-      const percent = tier === 'partial' ? USE_ITEM_PARTIAL_PERCENT : 100
+      const { heal: healed, tide } = itemGains(draft, world, intent, tier)
       facts.push({ kind: 'itemUsed', item })
-      facts.push(...heal(draft, Math.floor((use.heal * percent) / 100)))
-      const tide = Math.floor((use.tide * percent) / 100)
+      facts.push(...heal(draft, healed))
       if (draft.dive && tide > 0) {
         draft.dive.tide += tide
         facts.push({ kind: 'tide', amount: tide })
@@ -167,6 +132,7 @@ const useItem: ActionRule = {
 }
 
 const investigate: ActionRule = {
+  scrapes: true,
   problem(state, world, intent) {
     const here = state.scene.locationId
     if (intent.target !== null) {
@@ -186,7 +152,6 @@ const investigate: ActionRule = {
       .slice(0, INVESTIGATE_CLUES[tier])
       .flatMap((clue) => learn(draft, clue))
     if (costly(tier)) facts.push(...alarm(draft, here))
-    if (tier === 'critFailure') facts.push(...scrape(draft))
     return facts
   },
 }
@@ -213,6 +178,7 @@ const talk: ActionRule = {
 }
 
 const rest: ActionRule = {
+  gains: (state, world) => ({ heal: REST_HEAL[world.locations[state.scene.locationId].zone], tide: 0 }),
   problem(state, world, intent) {
     if (intent.target !== null) return 'rest is not aimed at anything'
     return enemiesAt(state, world, state.scene.locationId).length > 0 ? 'you cannot rest with enemies here' : null
@@ -226,6 +192,9 @@ const rest: ActionRule = {
 }
 
 export const ACTION_RULES: Partial<Record<Intent['action'], ActionRule>> = {
+  attack,
+  defend,
+  flee,
   go,
   sneak,
   take,

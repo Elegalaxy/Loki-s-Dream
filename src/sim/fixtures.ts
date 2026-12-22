@@ -11,6 +11,7 @@ function location(id: string, patch: Partial<LocationDef>): LocationDef {
     aliases: [],
     zone: 'city',
     doorId: null,
+    difficulty: null,
     exits: [],
     npcs: [],
     enemies: [],
@@ -66,11 +67,14 @@ export const TEST_WORLD: WorldDef = {
     prybar: { id: 'prybar', name: 'pry bar', aliases: [], story: false, bonus: ['attack', 'take'], use: null },
     salve: { id: 'salve', name: 'salve', aliases: [], story: false, bonus: [], use: { heal: 30, tide: 0 } },
     tideGlass: { id: 'tideGlass', name: 'tide glass', aliases: [], story: false, bonus: [], use: { heal: 0, tide: 2 } },
+    pearl: { id: 'pearl', name: 'grey pearl', aliases: [], story: false, bonus: [], use: null },
+    stormGlass: { id: 'stormGlass', name: 'storm glass', aliases: [], story: false, bonus: [], use: null },
     harbourKey: { id: 'harbourKey', name: 'harbour key', aliases: [], story: true, bonus: [], use: null },
   },
   skills: {
     keenEye: { id: 'keenEye', name: 'Keen Eye', actions: ['investigate'] },
     softStep: { id: 'softStep', name: 'Soft Step', actions: ['sneak'] },
+    coldLungs: { id: 'coldLungs', name: 'Cold Lungs', actions: ['flee'], duringTide: true },
   },
   clues: {
     chalkMarks: { id: 'chalkMarks', text: 'Chalk marks count the tides.' },
@@ -84,4 +88,5 @@ export const TEST_WORLD: WorldDef = {
     { id: 'crewLost', name: 'The crew is lost' },
     { id: 'theDebt', name: 'The debt' },
   ],
+  survivalRewards: { modest: ['pearl'], mythic: ['stormGlass'] },
 }

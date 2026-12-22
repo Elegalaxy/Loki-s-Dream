@@ -67,6 +67,8 @@ export interface LocationDef {
   aliases: string[]
   zone: 'city' | 'dive'
   doorId: string | null
+  /** Shifts every check here away from normal, e.g. 'hard' is one step harder. Null changes nothing. */
+  difficulty: Difficulty | null
   exits: ExitDef[]
   npcs: string[]
   enemies: string[]
@@ -108,6 +110,8 @@ export interface SkillDef {
   id: string
   name: string
   actions: ActionKind[]
+  /** Also applies to every check made while a dive has no tide left. */
+  duringTide?: boolean
 }
 
 export interface ClueDef {
@@ -141,6 +145,8 @@ export interface WorldDef {
   clues: Record<string, ClueDef>
   doors: Record<string, DoorDef>
   beats: BeatDef[]
+  /** Item ids paid for surviving a lethal (modest) or catastrophic (mythic) action. */
+  survivalRewards: { modest: string[]; mythic: string[] }
 }
 
 // --- Play -------------------------------------------------------------------
@@ -199,7 +205,10 @@ export type Fact =
   | { kind: 'itemGained' | 'itemLost' | 'itemUsed'; item: string }
   | { kind: 'moved'; to: string }
   | { kind: 'attitude'; npc: string; delta: number }
+  | { kind: 'enemyHit'; enemy: string; hits: number }
   | { kind: 'enemyDown' | 'enemyFled'; enemy: string }
+  /** A status gained, or worn off when `turns` is zero. */
+  | { kind: 'status'; id: string; turns: number }
   | { kind: 'learned'; clue: string }
   | { kind: 'tide'; amount: number }
   | { kind: 'complication'; what: 'tide' | 'alarm' | 'attitude' }

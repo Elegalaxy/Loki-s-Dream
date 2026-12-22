@@ -79,6 +79,11 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Rest | City +25 HP. Dive +15 HP |
 | Base difficulty | Easy: go, take, use item, rest. Normal: the others |
 | Non-combat costs (added in Step 4) | Enemies block `go`; `sneak` gets past them. A partial or worse rest, go or take, a partial sneak, and any failed sneak or investigate raise the alarm. A critical failure in go, sneak, take or investigate also deals 3–8 damage, never the last HP. Use item: critical success keeps the item, partial gets 50%, failure does nothing, critical failure loses it. Investigate: 2 clues on a critical success, 1 on success or partial. Rest heals the full amount at every tier |
+| Who strikes (added in Step 5) | One enemy per turn: the target of an attack, else the highest threat present. Defend braces at every tier. A flee that is struck down falls in the room it was leaving. Talk, investigate, take and use item draw no strike |
+| Tide details (added in Step 5) | Arriving at a door is free. Damage starts on the first action that costs more than is left. Closing a door bars entry from outside and loses what was dropped inside |
+| Place difficulty (added in Step 5) | A location may shift every check there, e.g. `hard` is one step harder than the action's base |
+| Cold Lungs (added in Step 5) | +10 to flee, and to any check while the dive has no tide left |
+| Survival stay (added in Step 5) | "Once per scene" means once per stay at a location. A lethal miss does not use it up. The reward is an item from the world's table, new ones first |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
 | Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
@@ -235,7 +240,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 5: Combat, tide, death and resurrection
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: attack, defend, flee, carried-over enemy hits, status countdown, the tide, death, survival rewards and door closing. Also added place difficulty and Cold Lungs' tide checks. Death odds now count the tide and any healing in the same turn. Choices made are in section 2.5.
 - Depends on: 4
 - Files: `src/sim/{combat,tide,death}.ts` and tests
 - What changes: `attack`, `defend`, `flee`, enemy damage, toughness and status effects. The tide budget and rising damage. Death applies the penalty, records the dropped items at the place of death and wakes the player at the respawn point. Survival rewards come from the world's table.

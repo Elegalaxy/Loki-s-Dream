@@ -64,12 +64,15 @@ function tierCounts(chance: number): Map<Tier, number> {
   return counts
 }
 
+/** HP gained at each tier before the damage lands. */
+export type Heals = Partial<Record<Tier, number>>
+
 /** Probability from 0 to 1 that this check takes all the remaining HP. */
-export function deathChance(hp: number, chance: number, hazard: Hazard): number {
+export function deathChance(hp: number, chance: number, hazard: Hazard, heals: Heals = {}): number {
   let rolls = 0
   for (const [tier, count] of tierCounts(chance)) {
     for (const [damage, probability] of damageSpread(hazard[tier] ?? [])) {
-      if (damage >= hp) rolls += count * probability
+      if (damage > 0 && damage >= hp + (heals[tier] ?? 0)) rolls += count * probability
     }
   }
   return rolls / 100
@@ -85,8 +88,8 @@ export function worstDamage(chance: number, hazard: Hazard): number {
   return worst
 }
 
-export function dangerFor(hp: number, chance: number, hazard: Hazard): Danger {
-  const dying = deathChance(hp, chance, hazard)
+export function dangerFor(hp: number, chance: number, hazard: Hazard, heals: Heals = {}): Danger {
+  const dying = deathChance(hp, chance, hazard, heals)
   // The allowance covers floating-point error at an exact threshold.
   if (dying >= CATASTROPHIC_DEATH_CHANCE - 1e-9) return 'catastrophic'
   if (dying >= LETHAL_DEATH_CHANCE - 1e-9) return 'lethal'

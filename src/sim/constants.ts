@@ -88,3 +88,25 @@ export const ATTITUDE_MAX = 3
 export const INVESTIGATE_CLUES = { critSuccess: 2, success: 1, partial: 1, failure: 0, critFailure: 0 } as const
 /** Percent of an item's effect that a partial success gets. */
 export const USE_ITEM_PARTIAL_PERCENT = 50
+
+// Design section 8: combat.
+/** Hits an attack deals at each outcome. */
+export const ATTACK_HITS = { critSuccess: 2, success: 1, partial: 1, failure: 0, critFailure: 0 } as const
+/** Percent of the usual enemy damage taken while defending. */
+export const DEFEND_DAMAGE_PERCENT = 50
+export const BRACED_TURNS = 1
+
+// Design section 12: the tide clock.
+export const TIDE_COST = 1
+export const TIDE_REST_COST = 2
+/** Damage on the first action out of time; each later one deals this much more. */
+export const TIDE_DAMAGE_STEP = 10
+
+// Design section 10: death and resurrection.
+export const RESURRECT_HP = 50
+/** One in this many ordinary items is dropped, rounded down. */
+export const DROP_DIVISOR = 2
+export const SCARRED_TURNS = 5
+
+// Design section 6: surviving a lethal action pays this percent of the time.
+export const LETHAL_REWARD_PERCENT = 50

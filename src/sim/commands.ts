@@ -3,17 +3,24 @@
 // nothing is drawn. A good one is applied to a single clone of the state.
 
 import { ACTION_RULES } from './actions.ts'
-import { chanceFor, rollCheck } from './checks.ts'
-import { dangerFor, NO_HAZARD } from './danger.ts'
-import { alarmFlag, buildScene } from './game.ts'
+import { assess } from './assess.ts'
+import { rollCheck } from './checks.ts'
+import { SCRAPE_DAMAGE_MAX, SCRAPE_DAMAGE_MIN } from './constants.ts'
+import { die, surviveReward } from './death.ts'
+import { harm, tickStatus, type ActionRule } from './effects.ts'
+import { alarmFlag, buildScene, rewardedFlag } from './game.ts'
+import { nextInt } from './rng.ts'
+import { spendTide } from './tide.ts'
 import {
   ACTION_KINDS,
   APPROACHES,
   GOALS,
   MANNERS,
   type CommandResult,
+  type Fact,
   type GameState,
   type Intent,
+  type Tier,
   type TurnResult,
   type WorldDef,
 } from './types.ts'
@@ -53,6 +60,23 @@ function readIntent(raw: unknown): Intent | null {
   return intent
 }
 
+/** The action's effects, then the tide, then either death or what living through it brings. */
+function playOut(draft: GameState, world: WorldDef, intent: Intent, rule: ActionRule, tier: Tier): { facts: Fact[]; died: boolean } {
+  const facts = tickStatus(draft)
+  facts.push(...rule.apply(draft, world, intent, tier))
+  if (draft.player.hp > 0) facts.push(...spendTide(draft, world, intent.action))
+  if (draft.player.hp <= 0) {
+    facts.push(...die(draft, world))
+    return { facts, died: true }
+  }
+  if (rule.scrapes && tier === 'critFailure') {
+    // A scrape comes after the tide and never takes the last HP, so it cannot change the death odds.
+    const rolled = nextInt(draft.rng.damage, SCRAPE_DAMAGE_MIN, SCRAPE_DAMAGE_MAX)
+    facts.push(...harm(draft, Math.min(rolled, draft.player.hp - 1)))
+  }
+  return { facts, died: false }
+}
+
 export function applyCommand(state: GameState, world: WorldDef, command: unknown): Applied {
   const refuse = (reason: string): Applied => ({ state, result: { ok: false, reason } })
 
@@ -76,15 +100,16 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
   const problem = rule.problem(state, world, intent)
   if (problem !== null) return refuse(problem)
 
+  const { chance, danger } = assess(state, world, intent, rule)
   const draft = structuredClone(state)
   const here = draft.scene.locationId
-  const chance = chanceFor(draft, world, intent)
-  const danger = dangerFor(draft.player.hp, chance, NO_HAZARD)
   const { roll, tier } = rollCheck(draft.rng.check, chance)
   // An alarm is spent by the check it made harder.
   delete draft.flags[alarmFlag(here)]
 
-  const facts = rule.apply(draft, world, intent, tier)
+  const { facts, died } = playOut(draft, world, intent, rule, tier)
+  if (draft.scene.locationId !== here) delete draft.flags[rewardedFlag(here)]
+  if (!died) facts.push(...surviveReward(draft, world, danger))
   draft.turn += 1
   const turn: TurnResult = { turn: draft.turn, intent, tier, roll, chance, danger, facts }
   draft.log.push(turn)

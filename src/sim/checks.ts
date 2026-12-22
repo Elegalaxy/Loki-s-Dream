@@ -35,9 +35,15 @@ export function chanceFor(state: GameState, world: WorldDef, intent: Intent): nu
   const improvised = intent.action === 'improvise'
   const stat = improvised ? APPROACH_STAT[intent.approach ?? 'cunning'] : check.stat
   const alarmed = (state.flags[alarmFlag(state.scene.locationId)] ?? 0) > 0
-  const difficulty = harder(check.difficulty, (improvised ? 1 : 0) + (alarmed ? 1 : 0))
+  const place = world.locations[state.scene.locationId].difficulty
+  const shift = place === null ? 0 : DIFFICULTY_STEPS.indexOf(place) - DIFFICULTY_STEPS.indexOf('normal')
+  const difficulty = harder(check.difficulty, shift + (improvised ? 1 : 0) + (alarmed ? 1 : 0))
 
-  const skilled = state.player.skills.some((id) => world.skills[id]?.actions.includes(intent.action))
+  const outOfTide = state.dive !== null && state.dive.tide === 0
+  const skilled = state.player.skills.some((id) => {
+    const skill = world.skills[id]
+    return skill !== undefined && (skill.actions.includes(intent.action) || (outOfTide && skill.duringTide === true))
+  })
   const equipped = state.player.items.some((id) => world.items[id]?.bonus.includes(intent.action))
   const status = state.player.status.reduce((sum, entry) => sum + (STATUS_CHECK_MODIFIERS[entry.id] ?? 0), 0)
 
