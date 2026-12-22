@@ -25,9 +25,19 @@ export const MAX_SAVE_LENGTH = 2_000_000
 
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+/**
+ * Why a turn shows the plain account when model prose was wanted. `waiting` is
+ * prose that had not arrived when the save was written.
+ */
+export const PLAIN_REASONS = [
+  'waiting', 'rejected', 'auth', 'credit', 'rateLimit', 'network', 'timeout', 'refusal', 'truncated', 'badOutput',
+] as const
+export type PlainReason = (typeof PLAIN_REASONS)[number]
+
 export interface ProseEntry {
   turn: number
   text: string
+  plain?: PlainReason
 }
 
 export type SaveProblem = 'tooLarge' | 'corrupt' | 'oldVersion' | 'newVersion' | 'unreadable'
@@ -227,11 +237,13 @@ export function parseSave(raw: string, world: WorldDef): LoadResult {
     }
     if (save.version !== SAVE_VERSION) return fail('oldVersion', 'The save is from an old version that can no longer be read.')
     checkState(save.state, world)
-    const transcript = list(save.transcript, 'story text').map((value) => {
+    const transcript = list(save.transcript, 'story text').map((value): ProseEntry => {
       const entry = obj(value, 'story text')
       whole(entry.turn, 'story text')
       text(entry.text, 'story text')
-      return { turn: entry.turn as number, text: entry.text as string }
+      const plain = PLAIN_REASONS.find((reason) => reason === entry.plain)
+      need(entry.plain === undefined || plain !== undefined, 'story text')
+      return { turn: entry.turn as number, text: entry.text as string, ...(plain && { plain }) }
     })
     return { ok: true, state: save.state as GameState, transcript }
   } catch (error) {

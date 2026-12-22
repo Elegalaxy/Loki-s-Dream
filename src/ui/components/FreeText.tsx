@@ -1,23 +1,23 @@
-// Saying what you do in your own words, the reason the last action did nothing,
-// and the question asked before words that could kill. Enter sends.
+// Saying what you do in your own words, and the reason the last action did
+// nothing. Enter sends. While the words are being read they stay in the box and
+// the button stops the wait.
 
 import { useState, type FormEvent } from 'react'
-import { TEXT_LIMIT, type Snapshot } from '../store.ts'
-import { DangerBadge, Dialog } from './shared.tsx'
+import { TEXT_LIMIT } from '../store.ts'
 
 interface Props {
   notice: string | null
-  pending: Snapshot['pending']
+  /** The words being read, or null. */
+  reading: string | null
   onSend: (text: string) => void
-  onConfirm: () => void
-  onCancel: () => void
+  onStop: () => void
 }
 
-export function FreeText({ notice, pending, onSend, onConfirm, onCancel }: Props) {
+export function FreeText({ notice, reading, onSend, onStop }: Props) {
   const [text, setText] = useState('')
   const submit = (event: FormEvent): void => {
     event.preventDefault()
-    if (text.trim() === '') return
+    if (reading !== null || text.trim() === '') return
     onSend(text)
     setText('')
   }
@@ -27,34 +27,37 @@ export function FreeText({ notice, pending, onSend, onConfirm, onCancel }: Props
       <div className="free-row">
         <input
           id="free-text"
-          value={text}
+          value={reading ?? text}
+          readOnly={reading !== null}
           maxLength={TEXT_LIMIT}
           autoComplete="off"
           enterKeyHint="send"
           placeholder="attack the crab, go to the hall"
           onChange={(event) => setText(event.target.value)}
         />
-        <button type="submit" disabled={text.trim() === ''}>Send</button>
+        {reading === null ? (
+          <button key="send" type="submit" disabled={text.trim() === ''}>Send</button>
+        ) : (
+          <button
+            key="stop"
+            type="button"
+            onClick={() => {
+              setText(reading)
+              onStop()
+            }}
+          >
+            Cancel
+          </button>
+        )}
       </div>
-      <p className="notice" role="status">
-        {notice !== null && (
+      <p className={reading === null ? 'notice' : 'notice reading'} role="status">
+        {reading !== null && '… Reading what you wrote. Choices wait until it is read.'}
+        {reading === null && notice !== null && (
           <>
             <span aria-hidden="true">⚠</span> Nothing happened: {notice}. No turn passed.
           </>
         )}
       </p>
-      {pending && (
-        <Dialog title="This could kill you" onClose={onCancel}>
-          <dl className="rows">
-            <div><dt>Danger</dt><dd><DangerBadge danger={pending.danger} /></dd></div>
-            <div><dt>Chance</dt><dd>{pending.chance}%</dd></div>
-          </dl>
-          <div className="actions">
-            <button type="button" autoFocus onClick={onCancel}>Step back</button>
-            <button type="button" className="destructive" onClick={onConfirm}>Do it anyway</button>
-          </div>
-        </Dialog>
-      )}
     </form>
   )
 }

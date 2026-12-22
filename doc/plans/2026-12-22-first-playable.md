@@ -364,11 +364,12 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 16: Wire the LLM into the game
 
-- Status: `todo`
+- Status: `done`
 - Depends on: 15
 - Files: `src/ui/{store,turnRunner}.ts(x)`, `src/ui/components/{StoryLog,FreeText,LlmStatus,ConfirmLethal}.tsx` and tests
 - What changes: the flow in 2.4. A waiting state for understand and for prose. A confirm box for lethal free text. A small badge when a turn used template text, with the reason. Bad key, no credit and rate limit show one clear message and drop to template mode; the game never blocks.
 - Acceptance: with the fake client, tests cover acting before prose arrives, prose arriving late, two quick turns, reload while waiting, new game while waiting (old prose is discarded) and every error type. Turns are never double-applied. Checked in the browser with the fake client in a dev-only mode.
+- Progress 2026-12-22: wired as in section 2.4; store tests with a held client cover each case in the acceptance list. Checked in the browser at desktop width and 375 px with the development-only scripted model (`?fake`, `?fake=auth`; also `slow`, `credit`, `rateLimit`, `refusal`, not browser-checked) and with no key: no console errors, no requests beyond the dev server, and the build does not carry the scripted model. No real call has been made, so prose quality, how often the check rejects real prose, latency and cost are not verified. Choices made: a saved turn records why it shows plain text (`plain` on the story entry); a refused key or no credit stops all calls until the key is changed or passes a test; rate limit, network and timeout show a message until a call works; leaving for the menu drops prose still coming, and that turn reads as interrupted; no badge when there is no key.
 
 ### Step 17: Polish, second balance pass, docs
 

@@ -56,6 +56,9 @@ const request = (patch: Partial<LlmRequest> = {}): LlmRequest => ({
 
 const schema = { type: 'object', properties: {}, required: [], additionalProperties: false }
 
+// The first call loads the SDK, which can be slow when every test file runs.
+vi.setConfig({ testTimeout: 30_000 })
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('the request', () => {

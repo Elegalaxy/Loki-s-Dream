@@ -11,9 +11,11 @@ interface Props {
   world: WorldDef
   state: GameState
   onTake: (command: Command) => void
+  /** While typed words are being read. */
+  busy?: boolean
 }
 
-export function LevelUp({ world, state, onTake }: Props) {
+export function LevelUp({ world, state, onTake, busy = false }: Props) {
   const [open, setOpen] = useState(false)
   const { points, skillPicks, stats, skills } = state.player
   const waiting = points + skillPicks
@@ -33,7 +35,7 @@ export function LevelUp({ world, state, onTake }: Props) {
                 <button
                   type="button"
                   aria-label={`Raise ${STAT_NAMES[stat]}`}
-                  disabled={points === 0 || stats[stat] >= STAT_MAX}
+                  disabled={busy || points === 0 || stats[stat] >= STAT_MAX}
                   onClick={() => onTake({ type: 'spendPoint', stat })}
                 >
                   +1
@@ -58,7 +60,7 @@ export function LevelUp({ world, state, onTake }: Props) {
                   <button
                     type="button"
                     aria-label={`Learn ${skill.name}`}
-                    disabled={known || skillPicks === 0}
+                    disabled={busy || known || skillPicks === 0}
                     onClick={() => onTake({ type: 'learnSkill', skill: skill.id })}
                   >
                     {known ? '✓ Known' : 'Learn'}

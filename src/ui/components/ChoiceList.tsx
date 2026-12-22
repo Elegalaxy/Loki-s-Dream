@@ -22,9 +22,10 @@ const ICONS: Record<Archetype, string> = {
 interface Props {
   options: Option[]
   onChoose: (optionId: string) => void
+  disabled?: boolean
 }
 
-export function ChoiceList({ options, onChoose }: Props) {
+export function ChoiceList({ options, onChoose, disabled = false }: Props) {
   return (
     <ol className="choices" aria-label="Choices">
       {Array.from({ length: CHOICES_MAX_QUIET }, (_, index) => {
@@ -35,6 +36,7 @@ export function ChoiceList({ options, onChoose }: Props) {
               <button
                 type="button"
                 className="choice"
+                disabled={disabled}
                 // The second click of a double click must not take the next turn's choice.
                 onClick={(event) => event.detail < 2 && onChoose(option.id)}
               >
@@ -63,9 +65,10 @@ interface TravelProps {
   world: WorldDef
   scene: Scene
   onGo: (locationId: string) => void
+  disabled?: boolean
 }
 
-export function TravelList({ world, scene, onGo }: TravelProps) {
+export function TravelList({ world, scene, onGo, disabled = false }: TravelProps) {
   const blocked = scene.enemies.length > 0
   return (
     <section className="travel" aria-labelledby="travel-title">
@@ -75,7 +78,7 @@ export function TravelList({ world, scene, onGo }: TravelProps) {
       <ul>
         {scene.exits.map((exit) => (
           <li key={exit}>
-            <button type="button" disabled={blocked} onClick={(event) => event.detail < 2 && onGo(exit)}>
+            <button type="button" disabled={blocked || disabled} onClick={(event) => event.detail < 2 && onGo(exit)}>
               <span aria-hidden="true">→</span> {called(world, exit)}
             </button>
           </li>

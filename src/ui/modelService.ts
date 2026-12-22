@@ -9,6 +9,7 @@ import { loadApiKey, removeApiKey, saveApiKey } from '../persist/apiKey.ts'
 import type { KeyValue } from '../persist/save.ts'
 import { addUsage, loadSettings, loadUsage, saveSettings, type NarratorModel, type UsageTotals } from '../persist/settings.ts'
 import { debugLog } from './debug.ts'
+import type { ModelLink } from './store.ts'
 
 export interface ModelSnapshot {
   hasKey: boolean
@@ -16,6 +17,10 @@ export interface ModelSnapshot {
   usage: UsageTotals
   /** The last thing done with the key, and how it went. */
   keyStatus: { kind: 'saved' | 'removed' | 'testing' | 'works' } | { kind: 'refused'; reason: string } | { kind: 'failed'; error: LlmError } | null
+  /** What last went wrong with a call, until one works. */
+  problem: LlmError | null
+  /** A refused key or no credit: no more calls until the key is changed or passes a test. */
+  off: boolean
 }
 
 export interface ModelService {
@@ -27,10 +32,14 @@ export interface ModelService {
   /** One very small call, to see that the key works. */
   test(): Promise<void>
   setNarrator(model: NarratorModel): void
-  /** Null when there is no key, so the game uses its own text. */
-  client(): LlmClient | null
-  record(calls: CallUsage[]): void
+  current: ModelLink['current']
+  record: ModelLink['record']
+  report: ModelLink['report']
 }
+
+const STOPS: readonly LlmError[] = ['auth', 'credit']
+/** A reply that came out wrong is told on its turn, not as a standing problem. */
+const PASSING: readonly LlmError[] = ['rateLimit', 'network', 'timeout']
 
 export function createModelService(
   storage: KeyValue,
@@ -46,6 +55,8 @@ export function createModelService(
     narrator: loadSettings(storage).narrator,
     usage: loadUsage(storage),
     keyStatus: null,
+    problem: null,
+    off: false,
   }
 
   const set = (patch: Partial<ModelSnapshot>): void => {
@@ -60,6 +71,14 @@ export function createModelService(
   }
 
   const client = (): LlmClient | null => (key === null ? null : (built ??= makeClient(key)))
+
+  const report = (error: LlmError | null): void => {
+    if (error !== null && STOPS.includes(error)) return set({ problem: error, off: true })
+    if (snapshot.off) return
+    if (error === null) {
+      if (snapshot.problem !== null) set({ problem: null })
+    } else if (PASSING.includes(error)) set({ problem: error })
+  }
 
   const record = (calls: CallUsage[]): void => {
     for (const { role, model, usage } of calls) debugLog('[llm]', role, model, usage)
@@ -79,13 +98,13 @@ export function createModelService(
         return false
       }
       changeKey(loadApiKey(storage))
-      set({ hasKey: key !== null, keyStatus: { kind: 'saved' } })
+      set({ hasKey: key !== null, keyStatus: { kind: 'saved' }, problem: null, off: false })
       return true
     },
     removeKey() {
       if (!removeApiKey(storage)) return set({ keyStatus: { kind: 'refused', reason: 'The browser would not remove the key.' } })
       changeKey(null)
-      set({ hasKey: false, keyStatus: { kind: 'removed' } })
+      set({ hasKey: false, keyStatus: { kind: 'removed' }, problem: null, off: false })
     },
     async test() {
       const model = client()
@@ -99,13 +118,20 @@ export function createModelService(
       debugLog('[llm]', 'test', reply.ok ? 'ok' : reply.error, `${Math.round(performance.now() - started)} ms`)
       if (asked !== version) return
       // An answer cut short still shows the key was accepted.
-      set({ keyStatus: reply.ok || reply.error === 'truncated' ? { kind: 'works' } : { kind: 'failed', error: reply.error } })
+      if (reply.ok || reply.error === 'truncated') return set({ keyStatus: { kind: 'works' }, problem: null, off: false })
+      report(reply.error)
+      set({ keyStatus: { kind: 'failed', error: reply.error } })
     },
     setNarrator(narrator) {
       saveSettings(storage, { narrator })
       set({ narrator })
     },
-    client,
+    current: () => ({
+      client: snapshot.off ? null : client(),
+      off: snapshot.off ? snapshot.problem : null,
+      narrator: snapshot.narrator,
+    }),
     record,
+    report,
   }
 }

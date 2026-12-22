@@ -1,15 +1,19 @@
 // The turn screen. Every region has a fixed size, so nothing moves from one turn
-// to the next. Keys 1 to 5 take a choice.
+// to the next. Keys 1 to 5 take a choice. Nothing is taken while typed words are
+// being read.
 
 import { useEffect } from 'react'
 import type { WorldContent } from '../../content/index.ts'
 import { ChoiceList, TravelList } from '../components/ChoiceList.tsx'
+import { ConfirmLethal } from '../components/ConfirmLethal.tsx'
 import { FreeText } from '../components/FreeText.tsx'
 import { Inventory } from '../components/Inventory.tsx'
 import { LevelUp } from '../components/LevelUp.tsx'
+import { LlmStatus } from '../components/LlmStatus.tsx'
 import { ResultCard } from '../components/ResultCard.tsx'
 import { StatusPanel } from '../components/StatusPanel.tsx'
 import { StoryLog } from '../components/StoryLog.tsx'
+import type { ModelSnapshot } from '../modelService.ts'
 import { called } from '../names.ts'
 import type { Snapshot, Store } from '../store.ts'
 import type { Session } from '../turnRunner.ts'
@@ -19,13 +23,15 @@ interface Props {
   store: Store
   session: Session
   snapshot: Snapshot
+  model: Pick<ModelSnapshot, 'problem' | 'off'>
   onSettings: () => void
 }
 
-export function Play({ content, store, session, snapshot, onSettings }: Props) {
+export function Play({ content, store, session, snapshot, model, onSettings }: Props) {
   const { world } = content
   const { state, transcript } = session
   const { options } = state.scene
+  const busy = snapshot.reading !== null
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -53,26 +59,28 @@ export function Play({ content, store, session, snapshot, onSettings }: Props) {
       <p className="save-problem" role="alert">
         {snapshot.saveProblem !== null && `⚠ Not saved. ${snapshot.saveProblem}`}
       </p>
+      <LlmStatus problem={model.problem} off={model.off} />
       <aside className="side">
         <StatusPanel world={world} state={state} />
-        <LevelUp world={world} state={state} onTake={store.send} />
+        <LevelUp world={world} state={state} onTake={store.send} busy={busy} />
       </aside>
       <div className="main">
-        <StoryLog transcript={transcript} />
+        <StoryLog transcript={transcript} writing={snapshot.writing} />
         <ResultCard world={world} state={state} />
-        <ChoiceList options={options} onChoose={(optionId) => store.send({ type: 'choose', optionId })} />
+        <ChoiceList disabled={busy} options={options} onChoose={(optionId) => store.send({ type: 'choose', optionId })} />
         <TravelList
+          disabled={busy}
           world={world}
           scene={state.scene}
           onGo={(target) => store.send({ type: 'intent', intent: { action: 'go', target, item: null }, confirmed: false })}
         />
         <FreeText
           notice={snapshot.notice}
-          pending={snapshot.pending}
+          reading={snapshot.reading}
           onSend={store.sendText}
-          onConfirm={store.confirm}
-          onCancel={store.cancel}
+          onStop={store.cancelReading}
         />
+        {snapshot.pending && <ConfirmLethal pending={snapshot.pending} onConfirm={store.confirm} onCancel={store.cancel} />}
       </div>
       <Inventory world={world} items={state.player.items} />
     </main>

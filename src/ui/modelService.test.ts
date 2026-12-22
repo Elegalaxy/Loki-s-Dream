@@ -32,14 +32,31 @@ function make(script: Scripted[] = []) {
 describe('the model service', () => {
   it('has no client until a key is saved, and none after it is removed', () => {
     const { storage, service, keys } = make()
-    expect(service.client()).toBeNull()
+    expect(service.current().client).toBeNull()
     expect(service.saveKey(MARKER)).toBe(true)
-    expect(service.client()).not.toBeNull()
-    expect(service.client()).toBe(service.client())
+    expect(service.current().client).not.toBeNull()
+    expect(service.current().client).toBe(service.current().client)
     expect(keys).toEqual([MARKER])
     service.removeKey()
-    expect(service.client()).toBeNull()
+    expect(service.current().client).toBeNull()
     expect(storage.values.has(API_KEY_KEY)).toBe(false)
+  })
+
+  it('stops using a key that was refused until it is changed or passes a test', async () => {
+    const { service } = make(['ok'])
+    service.saveKey(MARKER)
+    service.report('rateLimit')
+    expect(service.current().client).not.toBeNull()
+    service.report(null)
+    expect(service.getSnapshot().problem).toBeNull()
+    service.report('auth')
+    service.report(null)
+    expect(service.current()).toMatchObject({ client: null, off: 'auth' })
+    await service.test()
+    expect(service.current().client).not.toBeNull()
+    service.report('credit')
+    service.saveKey(MARKER)
+    expect(service.getSnapshot()).toMatchObject({ off: false, problem: null })
   })
 
   it('keeps the key out of its snapshot and its logs', async () => {

@@ -6,7 +6,7 @@ import type { WorldContent } from '../content/index.ts'
 import { renderTurn } from '../llm/template.ts'
 import type { ProseEntry } from '../persist/save.ts'
 import { applyCommand } from '../sim/commands.ts'
-import type { Command, Danger, GameState, Intent } from '../sim/types.ts'
+import type { Command, Danger, GameState, Intent, TurnResult } from '../sim/types.ts'
 
 export interface Session {
   state: GameState
@@ -15,7 +15,7 @@ export interface Session {
 
 export type Outcome =
   /** A turn, stat point or skill was applied. */
-  | { kind: 'done'; session: Session }
+  | { kind: 'done'; session: Session; turn: TurnResult | null }
   | { kind: 'refused'; reason: string }
   /** Lethal free text: send it again as confirmed. */
   | { kind: 'confirm'; intent: Intent; chance: number; danger: Danger }
@@ -26,9 +26,10 @@ export function runCommand(content: WorldContent, session: Session, command: Com
     if (result.needsConfirm && command.type === 'intent') return { kind: 'confirm', intent: command.intent, ...result.needsConfirm }
     return { kind: 'refused', reason: result.reason }
   }
-  if (result.turn === null) return { kind: 'done', session: { state, transcript: session.transcript } }
+  if (result.turn === null) return { kind: 'done', session: { state, transcript: session.transcript }, turn: null }
   const impossible = result.turn.facts.find((fact) => fact.kind === 'impossible')
   if (impossible) return { kind: 'refused', reason: impossible.reason }
   const text = renderTurn({ world: content.world, story: content.story, flags: state.flags }, result.turn)
-  return { kind: 'done', session: { state, transcript: [...session.transcript, { turn: result.turn.turn, text }] } }
+  const transcript = [...session.transcript, { turn: result.turn.turn, text }]
+  return { kind: 'done', session: { state, transcript }, turn: result.turn }
 }

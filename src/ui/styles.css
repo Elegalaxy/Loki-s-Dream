@@ -186,7 +186,7 @@ dd { font-weight: 600; }
 .play {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'head' 'save' 'side' 'main' 'inventory';
+  grid-template-areas: 'head' 'save' 'llm' 'side' 'main' 'inventory';
   gap: 0.75rem;
   max-width: 62rem;
   margin: 0 auto;
@@ -195,8 +195,16 @@ dd { font-weight: 600; }
 
 .play header { grid-area: head; display: flex; align-items: center; gap: 0.75rem; height: 2.75rem; }
 .play header h1 { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A narrow header keeps room for the place's name beside the two buttons. */
+@media (max-width: 30rem) {
+  .play header { gap: 0.4rem; }
+  .play header h1 { font-size: 1.1rem; }
+  .play header button { padding: 0.4rem 0.5rem; }
+}
 .save-problem { grid-area: save; color: var(--bad); font-size: 0.85rem; }
 .save-problem:empty { margin-top: -0.75rem; }
+.llm-status { grid-area: llm; color: var(--warn); font-size: 0.85rem; }
+.llm-status:empty { margin-top: -0.75rem; }
 .side { grid-area: side; display: grid; gap: 0.5rem; align-content: start; }
 .main { grid-area: main; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); align-content: start; }
 
@@ -210,6 +218,7 @@ dd { font-weight: 600; }
 .story { height: 9rem; overflow-y: auto; }
 .entry { color: var(--muted); margin-bottom: 0.5rem; }
 .entry.latest { color: var(--text); }
+.free .notice.reading { color: var(--muted); }
 
 .result { height: 10rem; overflow-y: auto; }
 
@@ -272,8 +281,8 @@ kbd {
 @media (min-width: 48rem) {
   .play {
     grid-template-columns: minmax(0, 1fr) 19rem;
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas: 'head head' 'save save' 'main side' 'main inventory';
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: 'head head' 'save save' 'llm llm' 'main side' 'main inventory';
     column-gap: 1rem;
   }
   .inventory { align-self: start; }
