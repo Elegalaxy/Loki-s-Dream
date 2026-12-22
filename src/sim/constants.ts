@@ -141,3 +141,6 @@ export const STAT_MAX = 5
 
 // Design section 11: after this many turns in the city, the next beat comes to you.
 export const BEAT_FALLBACK_TURNS = 10
+
+// Design section 13.2: the fact summary of what has happened.
+export const SUMMARY_MAX_WORDS = 300

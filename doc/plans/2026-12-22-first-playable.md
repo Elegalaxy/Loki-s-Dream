@@ -310,7 +310,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 11: History summary and save
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: `buildSummary` and the save and settings entries. A 300-turn log stays within 300 words and names every completed beat; save and load keep the hash; corrupt, old, newer, oversized and unreadable saves give a reason and are not overwritten unless the caller asks. Loading takes the world, so unknown ids are refused.
 - Depends on: 10
 - Files: `src/sim/{facts,history}.ts`, `src/persist/{save,settings}.ts` and tests
 - What changes: `buildSummary(state, world)` ranks events (beats, deaths, items of note, attitudes) and trims to 300 words, dropping the least important first. The save (`lokis-dream.save.v1`) holds the state and transcript, with version and shape checks. Settings are a separate entry.
