@@ -25,4 +25,4 @@ Rebuild Loki's Dream as a game: a deterministic TypeScript engine owns state and
 
 ## Exact Next Step
 
-The user approves the plan, including defaults D1 to D6 in its section 3. Then implement Step 1 (scaffold and architecture test) in a fresh worktree. Do not write code before the approval.
+The user approved the plan on 2026-12-22, including defaults D1 to D6. Implement Step 1 (scaffold and architecture test) in a fresh worktree, then continue in order. The session "Loki's Dream implement" owns the implementation.

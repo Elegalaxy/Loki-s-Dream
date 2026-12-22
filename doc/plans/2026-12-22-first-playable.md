@@ -1,7 +1,7 @@
 # Loki's Dream: First Playable Implementation Plan
 
 Date: 2026-12-22
-Status: waiting for the user's approval. Do not start Step 1 before it.
+Status: approved by the user on 2026-12-22, including defaults D1 to D6. Implementation has not started.
 Design source of truth: [../GAME_DESIGN.md](../GAME_DESIGN.md).
 
 How to use this plan: the implementer does one step at a time, in order. After each step, set its Status to `done` and add a dated Progress line. After an independent check, set `verified` or `failed`. Allowed values: `todo`, `done`, `verified`, `failed`, `blocked`.
@@ -122,7 +122,7 @@ All names are original and can be changed in content without touching rules.
 
 **Confirmed by the user on 2026-12-22:** Claude with Haiku 5.5 for understand and extraction and Sonnet 5.6 for narration, The Ebb Doors, 11 actions and 9 archetypes, the improvise rules, keyword plus extraction checks, authored labels, and 3 turns of prose plus a code-built summary. Details are in the design doc.
 
-**Defaults chosen here. Approving the plan accepts them:**
+**Defaults, accepted by the user with the plan on 2026-12-22:**
 
 - **D1. No JSON repair.** The API's structured outputs replace it.
 - **D2. Player acts without waiting for prose** (2.4).
@@ -194,7 +194,7 @@ The prose transcript is stored beside the state in the save, not inside it.
 ### Step 1: Scaffold and architecture test
 
 - Status: `todo`
-- Depends on: the user's approval
+- Depends on: nothing (plan approved 2026-12-22)
 - Files: `package.json`, `package-lock.json`, `index.html`, `vite.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `.gitignore`, `.gitattributes`, `src/main.tsx`, `src/ui/{App.tsx,debug.ts,styles.css}`, `src/harness/cli.ts`, `tests/architecture.test.ts`, `tests/noSecrets.test.ts`, `CLAUDE.md`
 - What changes:
   - Copy the config from `../Kitchen-Line` as new files and rename the project to `lokis-dream`. Same versions and scripts. Keep the existing `.gitignore` rules for `.env` when merging. Do not add the Anthropic SDK yet.
