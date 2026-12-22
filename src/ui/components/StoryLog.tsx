@@ -30,14 +30,24 @@ export function EntryText({ entry, writing }: { entry: ProseEntry; writing: read
   )
 }
 
-export function StoryLog({ transcript, writing = [] }: { transcript: ProseEntry[]; writing?: readonly number[] }) {
+interface Props {
+  /** The authored passage the story starts with. */
+  opening: string
+  transcript: ProseEntry[]
+  writing?: readonly number[]
+}
+
+export function StoryLog({ opening, transcript, writing = [] }: Props) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight
+    // Before the first turn the opening is read from its start.
+    if (box.current) box.current.scrollTop = transcript.length === 0 ? 0 : box.current.scrollHeight
   }, [transcript])
   return (
     <div className="panel story" ref={box} role="log" aria-label="Story" tabIndex={0}>
-      {transcript.length === 0 && <p className="muted">Your story starts here. Choose what to do.</p>}
+      <article className={transcript.length === 0 ? 'entry latest' : 'entry'}>
+        <p>{opening}</p>
+      </article>
       {transcript.map((entry, index) => (
         <article key={entry.turn} className={index === transcript.length - 1 ? 'entry latest' : 'entry'}>
           <div className="hint">Turn {entry.turn}</div>

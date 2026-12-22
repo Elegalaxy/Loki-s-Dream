@@ -1,5 +1,5 @@
 // The turn screen. Every region has a fixed size, so nothing moves from one turn
-// to the next. Keys 1 to 5 take a choice. Nothing is taken while typed words are
+// to the next. State, choices and the text box are meant to fit the first screen. Keys 1 to 5 take a choice. Nothing is taken while typed words are
 // being read.
 
 import { useEffect } from 'react'
@@ -56,33 +56,39 @@ export function Play({ content, store, session, snapshot, model, onSettings }: P
         <button type="button" onClick={onSettings}>Settings</button>
         <button type="button" onClick={store.toStart}>Menu</button>
       </header>
-      <p className="save-problem" role="alert">
-        {snapshot.saveProblem !== null && `⚠ Not saved. ${snapshot.saveProblem}`}
-      </p>
-      <LlmStatus problem={model.problem} off={model.off} />
-      <aside className="side">
-        <StatusPanel world={world} state={state} />
-        <LevelUp world={world} state={state} onTake={store.send} busy={busy} />
-      </aside>
+      {/* Messages lie over the page, so showing one moves nothing. */}
+      <div className="alerts">
+        <p className="save-problem" role="alert">
+          {snapshot.saveProblem !== null && `⚠ Not saved. ${snapshot.saveProblem}`}
+        </p>
+        <LlmStatus problem={model.problem} off={model.off} />
+      </div>
+      {/* The story and the actions come first in focus order. On a narrow screen
+          both columns dissolve and the parts are ordered by the stylesheet. */}
       <div className="main">
-        <StoryLog transcript={transcript} writing={snapshot.writing} />
-        <ResultCard world={world} state={state} />
+        <StoryLog opening={content.story.opening} transcript={transcript} writing={snapshot.writing} />
         <ChoiceList disabled={busy} options={options} onChoose={(optionId) => store.send({ type: 'choose', optionId })} />
-        <TravelList
-          disabled={busy}
-          world={world}
-          scene={state.scene}
-          onGo={(target) => store.send({ type: 'intent', intent: { action: 'go', target, item: null }, confirmed: false })}
-        />
         <FreeText
           notice={snapshot.notice}
           reading={snapshot.reading}
           onSend={store.sendText}
           onStop={store.cancelReading}
         />
+        <TravelList
+          disabled={busy}
+          world={world}
+          scene={state.scene}
+          onGo={(target) => store.send({ type: 'intent', intent: { action: 'go', target, item: null }, confirmed: false })}
+        />
         {snapshot.pending && <ConfirmLethal pending={snapshot.pending} onConfirm={store.confirm} onCancel={store.cancel} />}
       </div>
-      <Inventory world={world} items={state.player.items} />
+      <aside className="side">
+        <StatusPanel world={world} state={state}>
+          <LevelUp world={world} state={state} onTake={store.send} busy={busy} />
+        </StatusPanel>
+        <ResultCard world={world} state={state} />
+        <Inventory world={world} items={state.player.items} />
+      </aside>
     </main>
   )
 }

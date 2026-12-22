@@ -1,16 +1,49 @@
 # Loki's Dream
 
-An LLM-narrated text RPG in preset worlds. A deterministic engine owns the state and rules (stats, items, location, NPCs, quests, danger, death); the LLM only turns free text into actions and narrates results.
+A text RPG in preset worlds. A deterministic engine owns the state and rules (stats, items, location, NPCs, quests, danger, death). Claude, if you give the game a key, only turns free text into actions and narrates the results. Without a key the game is fully playable with built-in text.
 
-This is the rebuild. The concept brief is `../docs/ideas/lokis-dream.md` in the workspace.
+The first world is The Ebb Doors: a harbour city where doors stand on the seabed at low tide, and licensed divers clear them before the water returns. Six story beats, five dives, three endings, about 60 to 150 turns.
+
+## Run it
+
+Needs Node.js.
+
+```bash
+npm ci
+npm run dev       # then open the address Vite prints
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Typecheck and build to `dist/`. Paths are relative, so it can be served from a sub-path. |
+| `npm test` | All tests. None calls a real model. |
+| `npm run typecheck` / `npm run lint` | TypeScript and oxlint. |
+| `npm run sim -- --runs 500 --bot all --seed x` | Headless balance run (about 15 minutes). |
+
+## Add your key (optional)
+
+1. Create a Claude API key in the Anthropic Console. Use one limited to a single workspace, with a spend limit and an expiry.
+2. In the game, open **Settings**, paste the key, press **Save**, then **Test** (one very small paid call).
+3. Pick a narrator model.
+
+The key is kept in your browser's local storage and sent only to Anthropic. It is not in the save file or any log. Anyone who can use that browser can read it. **Remove** erases it. Never put a key in this repository.
+
+## Cost
+
+These are estimates from list prices checked on 2026-12-22. **They are not measured: no real call has been made yet**, and the prompt-cache hit rate is not measured either. Settings shows the tokens actually used and their estimated cost.
+
+| Narrator | Per turn | 100 turns |
+| --- | ---: | ---: |
+| Haiku 5.5 | about $0.001 | about $0.10 |
+| Sonnet 5.6 (default) | about $0.012 | about $1.20 |
+| Opus 5.6 | about $0.024 | about $2.40 |
+
+## Docs
+
+- [doc/GAME_DESIGN.md](doc/GAME_DESIGN.md): rules and numbers.
+- [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md): how the code is put together.
+- [doc/plans/](doc/plans/): the build plan and its progress.
 
 ## Archived first version
 
-The Flutter + Firebase version (where the model owned the game state) is kept on:
-
-- branch `archive/flutter-v1`
-- tag `flutter-v1-final`
-
-```bash
-git checkout flutter-v1-final
-```
+The Flutter + Firebase version (where the model owned the game state) is kept on branch `archive/flutter-v1` and tag `flutter-v1-final`.

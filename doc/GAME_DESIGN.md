@@ -1,6 +1,6 @@
 # Loki's Dream: Game Design
 
-Status: decisions for the first playable settled with the user on 2026-12-22. No code yet. Build plan: [plans/2026-12-22-first-playable.md](plans/2026-12-22-first-playable.md).
+Status: decisions for the first playable settled with the user on 2026-12-22. The first playable is built (2026-12-22); no real model call has been made yet. Build plan: [plans/2026-12-22-first-playable.md](plans/2026-12-22-first-playable.md).
 
 Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, to be tuned or approved. `[LATER]` = deliberately after the first playable. `[OPEN]` = needs a user decision. Numbers are `[PROVISIONAL]` unless marked otherwise. The full number table is in the plan (section 2.5) until the code exists; after that `src/content` and `src/sim/constants.ts` hold it.
 
@@ -141,6 +141,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ### 13.2 History
 
 - `[CONFIRMED]` The narrator sees the last 3 turns of prose plus a fact summary of up to about 300 words. Code builds the summary from the engine's event log: beats, NPC attitudes and major events. No LLM summary.
+- `[PROVISIONAL]` The world opens with an authored passage (premise, who you are, the crew), shown before turn 1 and given to the narrator as the first of the history.
 - `[LATER]` "Author mode": turn a finished playthrough into novel chapters using the same world bible.
 
 ## 14. Open questions

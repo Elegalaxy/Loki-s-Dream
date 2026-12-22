@@ -39,6 +39,13 @@ function aftermath(registrar: string, smuggler: string, neither: string, rescued
 }
 
 export const story: StoryText = {
+  // Names only what a first scene may hear of, since the narrator's check lets
+  // recent history be named (design section 4.2).
+  opening:
+    'Carrow Quay lives on what divers bring up from the doors that stand on the seabed at low tide. ' +
+    'You are one of them: newly licensed, with a lantern tied to a flame that should pull you back if you die. ' +
+    'Ness Arrow and the rest of your crew have gone ahead through the Low Door. ' +
+    'You are on the Steps, a tide behind. The way down is across the Flats.',
   beats: {
     crewLost: 'your crew is lost behind a door, and only you have come back',
     theDebt: 'the Licensing Office lays the loss on you, and you will work off the debt alone',

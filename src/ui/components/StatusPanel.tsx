@@ -1,12 +1,20 @@
 // The player's state at a glance. Every row is always there, so values changing
 // never moves anything.
 
+import type { ReactNode } from 'react'
 import { HP_MAX, LEVEL_CAP, XP_PER_LEVEL } from '../../sim/constants.ts'
 import { rankFor } from '../../sim/progress.ts'
 import { STATS, type GameState, type WorldDef } from '../../sim/types.ts'
 import { capital, STAT_NAMES } from '../names.ts'
 
-export function StatusPanel({ world, state }: { world: WorldDef; state: GameState }) {
+interface Props {
+  world: WorldDef
+  state: GameState
+  /** The level-up button, kept beside HP. */
+  children?: ReactNode
+}
+
+export function StatusPanel({ world, state, children }: Props) {
   const { player, dive } = state
   const hpTone = player.hp <= 25 ? 'tone-bad' : player.hp <= 50 ? 'tone-warn' : ''
   return (
@@ -15,6 +23,7 @@ export function StatusPanel({ world, state }: { world: WorldDef; state: GameStat
         <span className="label">HP</span>
         <meter aria-label="HP" min={0} max={HP_MAX} low={26} high={51} optimum={HP_MAX} value={player.hp} />
         <strong className={hpTone}>{hpTone && <span aria-hidden="true">⚠ </span>}{player.hp}/{HP_MAX}</strong>
+        {children}
       </div>
       <dl className="grid">
         <div>

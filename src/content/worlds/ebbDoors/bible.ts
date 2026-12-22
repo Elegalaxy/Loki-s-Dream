@@ -5,7 +5,7 @@
 export const bible = `# The Ebb Doors
 
 ## Identity
-This is a story of the harbour city of Carrow Quay, told to the one person living it. The player is a licensed diver. Twice a day the sea draws back further than any sea should, and doors stand upright on the bared seabed, shut in their frames with nothing behind them that can be seen from outside. Open one and there are rooms. Divers go in, clear them, carry out what is worth carrying, and get out before the water comes back. The city lives on what they bring up. The diver at the centre of this story has just lost a crew, owes money for it, and wants to know why nobody else came home.
+This is a story of the harbour city of Carrow Quay, told to the one person living it. The player is a licensed diver. Twice a day the sea draws back further than any sea should, and doors stand upright on the bared seabed, shut in their frames with nothing behind them that can be seen from outside. Open one and there are rooms. Divers go in, clear them, carry out what is worth carrying, and get out before the water comes back. The city lives on what they bring up. The diver at the centre of this story is newly licensed and runs with a small crew. What happens to that crew, and what is owed for it, is told by the facts of each turn: do not run ahead of them.
 
 ## Setting
 Carrow Quay is stacked up a short, steep shore. Everything important is wet, has been wet, or is about to be. Houses stand on black stone footings crusted with barnacles. Washing hangs between windows and never quite dries. The harbour wall is old, patched with newer brick in places where the sea has argued with it. Gulls own the roofs. The air smells of weed, tallow, frying fish and lamp smoke.

@@ -32,7 +32,7 @@ export function FreeText({ notice, reading, onSend, onStop }: Props) {
           maxLength={TEXT_LIMIT}
           autoComplete="off"
           enterKeyHint="send"
-          placeholder="attack the crab, go to the hall"
+          placeholder="Say what you do: go to the hall"
           onChange={(event) => setText(event.target.value)}
         />
         {reading === null ? (

@@ -1,7 +1,7 @@
 # Loki's Dream: First Playable Implementation Plan
 
 Date: 2026-12-22
-Status: approved by the user on 2026-12-22, including defaults D1 to D6. Implementation is under way; each step carries its own status.
+Status: approved by the user on 2026-12-22, including defaults D1 to D6. All 17 steps are done (2026-12-22); no real model call has been made. Each step carries its own status.
 Design source of truth: [../GAME_DESIGN.md](../GAME_DESIGN.md).
 
 How to use this plan: the implementer does one step at a time, in order. After each step, set its Status to `done` and add a dated Progress line. After an independent check, set `verified` or `failed`. Allowed values: `todo`, `done`, `verified`, `failed`, `blocked`.
@@ -373,11 +373,12 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 17: Polish, second balance pass, docs
 
-- Status: `todo`
+- Status: `done`
 - Depends on: 16
 - Files: UI components, content, `src/sim/constants.ts`, `doc/ARCHITECTURE.md`, `README.md`, `HANDOFF.md`, design doc, portfolio brief
 - What changes: empty, loading, error and overflow states, contrast check, focus order, a first-turn hint, label variety. Re-run the harness and tune. Write the module walkthrough. If a key has been used, record the measured cost per turn and cache hit rate beside the estimate.
 - Acceptance: section 8 holds. Harness targets from Step 10 still pass. The production build runs from a sub-path.
+- Progress 2026-12-22: authored opening passage, also the narrator's first history; a bible line that said the crew was already lost removed; more label variants; state, choices and the text box on the first screen at 1024x768 and 375x812 (travel too at 1024); messages lie over the page; first-turn hint; theme colours pass AA by calculation. Harness, 500 runs a bot, seed x: no stuck or unfinished run; careful 97.8 turns and 0.30 deaths, talker 93.1 and 0.32, reckless 4.57 deaths, random 1.66, improviser 0.47; every ending and archetype appears; lethal deaths within 1.2 points of the computed chance. No tuning needed. The build ran from `/lokis-dream/`. No key was used, so cost per turn and cache hit rate are not measured. Section 8: all met without a key; the with-a-key line is unverified.
 
 ## 6. Testing summary
 

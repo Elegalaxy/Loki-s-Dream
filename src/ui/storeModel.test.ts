@@ -120,7 +120,7 @@ describe('playing with a model', () => {
     again.continueGame()
     expect(stateHash(session(again).state)).toBe(stateHash(session(store).state))
     expect(entry(again, 1).plain).toBe('waiting')
-    const page = renderToStaticMarkup(createElement(StoryLog, { transcript: session(again).transcript }))
+    const page = renderToStaticMarkup(createElement(StoryLog, { opening: ebbDoors.story.opening, transcript: session(again).transcript }))
     expect(page).toContain('Plain text: interrupted')
     expect(page).toContain(entry(again, 1).text)
   })

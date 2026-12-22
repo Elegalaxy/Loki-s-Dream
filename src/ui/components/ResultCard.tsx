@@ -26,7 +26,8 @@ export function ResultCard({ world, state }: { world: WorldDef; state: GameState
   if (!turn) {
     return (
       <section className="panel result empty" aria-label="Last result">
-        <p className="muted">No turn yet. The result of each action shows here.</p>
+        <p>Pick a choice (keys 1 to 5), or type what you do.</p>
+        <p className="muted">% is your chance to succeed. The badge is how deadly it is.</p>
       </section>
     )
   }

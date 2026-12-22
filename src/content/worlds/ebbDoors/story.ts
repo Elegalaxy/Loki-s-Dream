@@ -9,6 +9,8 @@ export interface EndingPart {
 }
 
 export interface StoryText {
+  /** Shown before the first turn, and given to the narrator as history. */
+  opening: string
   /** By beat id. */
   beats: Record<string, string>
   /** By decision flag. */

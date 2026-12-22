@@ -49,13 +49,17 @@ export const narrateSystem = (bible: string): string =>
 
 ${bible}`
 
+/** The last few passages, the authored opening being the first of the story. */
+const recent = ({ content, history }: NarrationInput): string[] =>
+  [content.story.opening, ...history].slice(-RECENT_PROSE_TURNS)
+
 /** The plain account of the turn, without the experience the screen shows by itself. */
 function account({ content, after, turn }: NarrationInput): string {
   const facts = turn.facts.filter((fact) => fact.kind !== 'xp' && fact.kind !== 'levelUp')
   return renderTurn({ world: content.world, story: content.story, flags: after.flags }, { ...turn, facts })
 }
 
-function userText(input: NarrationInput, summary: string, recent: readonly string[], facts: string): string {
+function userText(input: NarrationInput, summary: string, passages: readonly string[], facts: string): string {
   const { content: { world }, after } = input
   const { scene, player } = after
   const list = (ids: string[]): string => ids.map((id) => nameOf(world, id) ?? id).join(', ') || 'none'
@@ -64,7 +68,7 @@ function userText(input: NarrationInput, summary: string, recent: readonly strin
     summary || 'Nothing yet.',
     '',
     'THE LAST PASSAGES',
-    recent.join('\n\n') || 'None.',
+    passages.join('\n\n'),
     '',
     'WHERE YOU ARE NOW',
     `Place: ${list([scene.locationId])}`,
@@ -81,7 +85,7 @@ function userText(input: NarrationInput, summary: string, recent: readonly strin
 
 export function narrateRequest(input: NarrationInput, model: string, rejected: Violation[]): LlmRequest {
   const summary = buildSummary(input.after, input.content.world)
-  let user = userText(input, summary, input.history.slice(-RECENT_PROSE_TURNS), account(input))
+  let user = userText(input, summary, recent(input), account(input))
   if (rejected.length > 0) {
     user += `\n\nYour last passage was rejected: ${rejected.map((violation) => violation.detail).join('; ')}. Write it again without that.`
   }
@@ -106,7 +110,7 @@ export async function narrateTurn(
   const { model = DEFAULT_NARRATOR.id, signal } = options
   const context: CheckContext = {
     ...input,
-    told: [account(input), buildSummary(input.after, input.content.world), ...input.history.slice(-RECENT_PROSE_TURNS)],
+    told: [account(input), buildSummary(input.after, input.content.world), ...recent(input)],
   }
   let rejected: Violation[] = []
   let error: LlmError | undefined

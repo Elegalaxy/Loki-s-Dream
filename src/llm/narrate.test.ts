@@ -30,6 +30,14 @@ const run = async (script: Scripted[]) => {
   return { ...result, client, template: renderTurn({ world: ebbDoors.world, story: ebbDoors.story, flags: input.after.flags }, input.turn) }
 }
 
+describe('the authored opening', () => {
+  it('is the history of the first turn, and drops out as turns pile up', () => {
+    const first = narrateRequest({ ...played(), history: [] }, 'model', [])
+    expect(first.user).toContain(ebbDoors.story.opening)
+    expect(narrateRequest(played(), 'model', []).user).not.toContain(ebbDoors.story.opening)
+  })
+})
+
 describe('the paths to shown text', () => {
   it('passes', async () => {
     const result = await run([GOOD, LIST])

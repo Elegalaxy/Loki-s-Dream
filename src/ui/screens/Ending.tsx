@@ -32,7 +32,7 @@ export function Ending({ content, session, saveProblem, writing, onDone }: Props
       {saveProblem !== null && <p className="notice" role="alert">⚠ Not saved. {saveProblem}</p>}
       <details>
         <summary>The whole story</summary>
-        <StoryLog transcript={transcript} writing={writing} />
+        <StoryLog opening={content.story.opening} transcript={transcript} writing={writing} />
       </details>
       <button type="button" className="primary" onClick={onDone}>Back to start</button>
     </main>
