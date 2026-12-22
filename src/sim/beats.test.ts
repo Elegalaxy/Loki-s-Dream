@@ -31,6 +31,16 @@ describe('beats', () => {
     expect(state.phase).toBe('play')
   })
 
+  it('that waits is never brought by the turn budget', () => {
+    const waiting: WorldDef = {
+      ...stalled,
+      beats: stalled.beats.map((beat, i) => (i === 0 ? { ...beat, waits: true } : beat)),
+    }
+    let state = gameAt('quay', () => {}, waiting)
+    for (let turn = 0; turn < 30; turn += 1) state = rest(state, waiting)
+    expect(fired(state)).toEqual([])
+  })
+
   it('fire on progress, setting their flags, one a turn', () => {
     let state = gameAt('quay')
     state = act(state, intent('go', { target: 'cave' }), 'success').state

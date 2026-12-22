@@ -8,7 +8,7 @@ import type { BeatDef, EndingDef, RankDef } from '../../../sim/types.ts'
 import type { EndingPart, StoryText } from './story.ts'
 
 export const beats: BeatDef[] = [
-  { id: 'crewLost', name: 'The crew is lost', trigger: { locationId: 'lowWell', flag: null }, sets: ['crew:lost'], closesDoor: null },
+  { id: 'crewLost', name: 'The crew is lost', trigger: { locationId: 'lowWell', flag: null }, sets: ['crew:lost'], closesDoor: null, waits: true },
   { id: 'theDebt', name: 'The debt', trigger: { locationId: 'licensingHall', flag: 'crew:lost' }, sets: ['debt:owed'], closesDoor: 'lowDoor' },
   { id: 'cityDoor', name: 'A door opened from the city', trigger: { locationId: 'wrongHinge', flag: 'debt:owed' }, sets: ['door:forced'], closesDoor: null },
   { id: 'theSides', name: 'Choosing a side', trigger: { locationId: 'steps', flag: 'door:forced' }, sets: ['sides:open'], closesDoor: null },

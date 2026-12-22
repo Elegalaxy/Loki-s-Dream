@@ -95,7 +95,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. The order of beats is fixed in the first playable; what you do inside them is not.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exception is the first beat: it waits until you have dived the Low Door, so the teaching dive cannot be missed. The order of beats is fixed in the first playable; what you do inside them is not.
 
 ## 12. Worlds
 

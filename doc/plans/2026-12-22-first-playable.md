@@ -87,7 +87,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Improvise details (added in Step 6) | No goal: a check with nothing to gain (the keyword matcher may give none). A missing target takes the first thing present. `pass` uses sneak, `evade` uses flee, `protect` uses defend. "One step harder" counts from the matched action's difficulty. Abilities in `needs` are met by a skill or a held item with that id. A target that is not in the scene makes it impossible |
 | Confirmation (added in Step 6) | Any typed or mapped intent whose shown label is lethal or worse asks first, not only improvise. Offered choices never ask |
 | Choices (added in Step 7) | At most 5 when quiet, 4 when active or forced. Go and rest cannot fail, so they show no chance, only the danger label. A world's anchor swap (horror) is not built; The Ebb Doors does not need it. Quiet-scene anchors: aggressive is pushing on or intimidating, cautious is resting |
-| Beat firing (added in Step 8) | A beat fires when the player is at its trigger place with its flag set, or after 10 city turns since the last beat. At most one a turn. Firing sets flags and may close a door; it never moves the player, so the fallback brings the lead, not the place |
+| Beat firing (added in Step 8) | A beat fires when the player is at its trigger place with its flag set, or after 10 city turns since the last beat. At most one a turn. Firing sets flags and may close a door; it never moves the player, so the fallback brings the lead, not the place. The first beat has no fallback (user decision, 2026-12-22): it waits for the Low Door dive |
 | Decisions and endings (added in Step 8) | Only authored choices set decision flags or end the story, never free text. They take effect on partial or better; go and rest choices always. A taken decision is no longer offered |
 | Open decisions (changed in Step 9) | A decision choice stays on offer from its beat onward, wherever it was written, until it or an alternative (`excludes`) is taken, so the beat fallback cannot skip it. Story choices are offered first: endings, then decisions, then the current beat's own. Other beat choices still last only while their beat is current |
 | Passing NPCs (added in Step 9) | A location may show an NPC only while a flag is set or clear (`npcWhen`), so beat 4 and 5 decisions can change who appears |
@@ -101,7 +101,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Ranks | Unlit 1–2, Tallow 3–4, Brass 5–6, Silver 7–8, Storm 9–10 |
 | Survival reward | Lethal 50% modest. Catastrophic 100% mythic. At most one per scene |
 | Resurrection | HP 50, half of ordinary items dropped (rounded down), scarred 5 turns at −10 |
-| Beat fallback | After 10 free city turns, the next beat comes to you |
+| Beat fallback | After 10 free city turns, the next beat comes to you (not the first, which waits for its dive) |
 | Text limits | Free text 300 characters. Prose 60–130 words. Fact summary 300 words |
 | Model calls | Effort `low` for all three roles. `max_tokens`: understand and extract 1,024, narrate 2,048. Timeout 30 s, 1 SDK retry |
 | Harness bots (added in Step 10) | careful: follows the beats, does the debt job in the Toll Door, takes and searches where it passes (up to 3 tries), talks until it has the clue, rests or heals below 60 HP, avoids lethal fights. talker: careful, but talks to everyone 3 times in any manner. reckless: gambits and attacks, no healing. random: any offered choice, following the story 30% of turns. improviser: half random intents, half careful |

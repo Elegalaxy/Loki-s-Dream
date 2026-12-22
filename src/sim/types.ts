@@ -141,6 +141,8 @@ export interface BeatDef {
   sets: string[]
   /** A door that is closed for good when it fires. */
   closesDoor: string | null
+  /** Fires only on its trigger: the turn budget never brings it. */
+  waits?: boolean
 }
 
 export interface RankDef {

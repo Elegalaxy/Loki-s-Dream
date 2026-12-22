@@ -14,6 +14,7 @@ The first playable is built (plan Steps 1 to 17). What is left needs the user: a
 
 ## Active Decisions / Constraints
 
+- Beat 1 has no turn fallback (user decision 2026-12-22): it waits for the Low Door dive.
 - Provider: Claude, bring your own key. Haiku 5.5 understands and extracts facts, Sonnet 5.6 narrates (a setting).
 - Tests never call a real model; SDK only in `src/llm/anthropic.ts`. Never commit `.env` or any key.
 - The first-playable worktree is removed; new work starts in a fresh worktree from `origin/main`.
@@ -25,7 +26,6 @@ The first playable is built (plan Steps 1 to 17). What is left needs the user: a
 
 ## Open design questions (for the user)
 
-- The 10-turn fallback can fire beat 1 and close the Low Door, so the teaching dive can be missed. The opening passage points at that door.
 - The Toll Door (debt job) and the Wrongway Door can be skipped.
 - Sneaking draws no strike, so a player who always sneaks rarely dies.
 
