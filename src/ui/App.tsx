@@ -1,10 +1,42 @@
-// Placeholder shell. The playable screens arrive in plan Step 12.
+// Picks the screen from the store. The one store is made here, over the browser's
+// storage when it will give any.
+
+import { useSyncExternalStore } from 'react'
+import { ebbDoors } from '../content/index.ts'
+import type { KeyValue } from '../persist/save.ts'
+import { Ending } from './screens/Ending.tsx'
+import { Play } from './screens/Play.tsx'
+import { Start } from './screens/Start.tsx'
+import { createStore } from './store.ts'
+
+function browserStorage(): KeyValue | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+const newSeed = (): string => crypto.getRandomValues(new Uint32Array(2)).join('-')
+const store = createStore(ebbDoors, browserStorage(), newSeed)
 
 export default function App() {
-  return (
-    <main className="app">
-      <h1>Loki's Dream</h1>
-      <p>The rebuild is under way. There is nothing to play yet.</p>
-    </main>
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const { session } = snapshot
+  if (!session) {
+    return (
+      <Start
+        content={ebbDoors}
+        saved={snapshot.saved}
+        notice={snapshot.notice}
+        onContinue={store.continueGame}
+        onNew={store.newGame}
+      />
+    )
+  }
+  return session.state.phase === 'ended' ? (
+    <Ending content={ebbDoors} session={session} saveProblem={snapshot.saveProblem} onDone={store.toStart} />
+  ) : (
+    <Play content={ebbDoors} store={store} session={session} snapshot={snapshot} />
   )
 }

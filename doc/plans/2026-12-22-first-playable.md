@@ -105,6 +105,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Text limits | Free text 300 characters. Prose 60–130 words. Fact summary 300 words |
 | Model calls | Effort `low` for all three roles. `max_tokens`: understand and extract 1,024, narrate 2,048. Timeout 30 s, 1 SDK retry |
 | Harness bots (added in Step 10) | careful: follows the beats, does the debt job in the Toll Door, takes and searches where it passes (up to 3 tries), talks until it has the clue, rests or heals below 60 HP, avoids lethal fights. talker: careful, but talks to everyone 3 times in any manner. reckless: gambits and attacks, no healing. random: any offered choice, following the story 30% of turns. improviser: half random intents, half careful |
+| Travel list (added in Step 12) | The play screen lists the open exits under the choices, because a wanted exit is often not among the 3 to 5 offered (55 to 76% of turns). A button sends a normal `go` intent, so it can never set a decision or an ending; it is disabled while enemies are present |
 
 Checked with a small script on 2026-12-22: with stat 2 and normal difficulty the chance is 66%, giving 6% critical success, 60% success, 15% partial, 16% failure and 3% critical failure. With the Step 10 damage numbers, average damage per exchange runs from 2.1 HP (threat 1) to 10.5 HP (threat 5). At full HP nothing is lethal; at 25 HP a threat-5 enemy is (20%). Late characters reach 87–95% on normal and hard checks, so later doors need hard and extreme ones.
 
@@ -319,7 +320,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 12: Playable UI without a key
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: start, play and ending screens, the store and the keyword matcher. In the browser with no key, scripted runs through the UI buttons reached an ending at 1024 and 375 px with every region in one place from turn to turn, no horizontal scroll, no console errors and requests to the dev server only; reload and Continue resumed the same turn. Added a travel list, see 2.5. Only the "closed" ending was reached in the browser.
 - Depends on: 11
 - Files: `src/ui/{App,store,turnRunner}.ts(x)`, `src/ui/screens/{Start,Play,Ending}.tsx`, `src/ui/components/{StoryLog,ResultCard,ChoiceList,FreeText,StatusPanel,Inventory,LevelUp}.tsx`, `styles.css`, `src/llm/matcher.ts` and tests
 - What changes:
