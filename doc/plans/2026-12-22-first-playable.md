@@ -91,6 +91,8 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Decisions and endings (added in Step 8) | Only authored choices set decision flags or end the story, never free text. They take effect on partial or better; go and rest choices always. A taken decision is no longer offered |
 | Open decisions (changed in Step 9) | A decision choice stays on offer from its beat onward, wherever it was written, until it or an alternative (`excludes`) is taken, so the beat fallback cannot skip it. Story choices are offered first: endings, then decisions, then the current beat's own. Other beat choices still last only while their beat is current |
 | Passing NPCs (added in Step 9) | A location may show an NPC only while a flag is set or clear (`npcWhen`), so beat 4 and 5 decisions can change who appears |
+| Door opening (added in Step 9) | Beats open the way: the Toll and Wrongway doors after the debt beat, the Lantern Door after the sides beat, the Last Door after the lantern beat. Only the Low Door closes (at the debt beat), so every decision stays reachable |
+| Endings in play (added in Step 9) | At the Far Side: close is a rest, leave open is going back, claim is a goalless improvised check that can be retried. Ness is rescued by a goalless improvised check and left by walking away |
 | Experience (added in Step 8) | Partial counts as success. None for go, rest or a goalless improvise. Levels use the computed danger, not the raised improvise label. No experience on a turn you die |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
@@ -284,7 +286,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 9: The Ebb Doors content and template narration
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: The Ebb Doors in `src/content` (21 locations, six beats, three endings, bible of about 3,200 tokens by character count) and `src/llm/template.ts`. The content test proves ids, reachability, aliases, bible names and label slots, and plays the real world: 60 seeds of random choices, and each ending from 10 seeds by a scripted player. Two engine changes were needed (open decisions, passing NPCs). Choices made are in section 2.5.
 - Depends on: 8
 - Files: `src/content/worlds/ebbDoors/*.ts`, `src/content/index.ts`, `src/content/content.test.ts`, `src/llm/template.ts` and test
 - What changes: everything in 2.6, including the world bible (about 3,000 to 4,000 tokens: identity, setting, tone, themes, factions, lore, voice rules, a short entry per name), aliases for every named thing, label templates, clues and three endings. `template.ts` turns a `TurnResult` into 1 to 3 plain sentences for every fact kind and tier.

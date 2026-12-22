@@ -1,0 +1,301 @@
+// The content must hang together: every id resolves, every place and beat can be
+// reached, no two things share a name, the bible names nothing unknown, and the
+// real world plays through to each of its endings.
+
+import { describe, expect, it } from 'vitest'
+import { applyCommand } from '../sim/commands.ts'
+import { createGame } from '../sim/game.ts'
+import { createRng, nextInt } from '../sim/rng.ts'
+import { LABEL_KEYS, STATS, type GameState, type LabelKey, type WorldDef } from '../sim/types.ts'
+import { ebbDoors } from './index.ts'
+
+const { world, story, bible, factions } = ebbDoors
+const exitsOf = (w: WorldDef, id: string) => w.locations[id].exits
+
+/** Everything with a display name, and the other words the player may use for it. */
+const named = [
+  ...Object.values(world.locations),
+  ...Object.values(world.doors),
+  ...Object.values(world.npcs),
+  ...Object.values(world.enemies),
+  ...Object.values(world.items),
+]
+const bare = (name: string): string => name.toLowerCase().replace(/^the /, '')
+
+describe('the ids', () => {
+  it('match their keys', () => {
+    for (const table of [world.locations, world.npcs, world.enemies, world.items, world.skills, world.clues, world.doors, world.endings]) {
+      for (const [key, entry] of Object.entries(table)) expect(entry.id).toBe(key)
+    }
+    expect(new Set(world.options.map((option) => option.id)).size).toBe(world.options.length)
+    expect(new Set(world.beats.map((beat) => beat.id)).size).toBe(world.beats.length)
+  })
+
+  it('all resolve', () => {
+    const has = (table: object, id: string): void => expect(Object.keys(table), id).toContain(id)
+    const beatIds = world.beats.map((beat) => beat.id)
+    has(world.locations, world.startLocationId)
+    has(world.locations, world.respawnLocationId)
+    for (const item of [...world.startItems, ...world.survivalRewards.modest, ...world.survivalRewards.mythic]) has(world.items, item)
+    for (const place of Object.values(world.locations)) {
+      for (const exit of place.exits) has(world.locations, exit.to)
+      for (const id of place.npcs) has(world.npcs, id)
+      for (const id of Object.keys(place.npcWhen ?? {})) expect(place.npcs).toContain(id)
+      for (const id of place.enemies) has(world.enemies, id)
+      for (const id of place.items) has(world.items, id)
+      for (const id of place.clues) has(world.clues, id)
+      if (place.doorId !== null) has(world.doors, place.doorId)
+      expect(place.zone === 'dive').toBe(place.doorId !== null)
+    }
+    for (const npc of Object.values(world.npcs)) if (npc.clue !== null) has(world.clues, npc.clue)
+    for (const beat of world.beats) if (beat.closesDoor !== null) has(world.doors, beat.closesDoor)
+    for (const option of world.options) {
+      has(world.locations, option.locationId)
+      if (option.beat !== null) expect(beatIds).toContain(option.beat)
+      if (option.ending !== null) has(world.endings, option.ending)
+      const { action, target } = option.intent
+      if (action === 'go') expect(exitsOf(world, option.locationId).map((exit) => exit.to)).toContain(target)
+      if (action === 'talk') expect(world.locations[option.locationId].npcs).toContain(target)
+      if (action === 'attack') expect(world.locations[option.locationId].enemies).toContain(target)
+    }
+  })
+
+  it('has words for every beat, decision and ending', () => {
+    expect(Object.keys(story.beats).sort()).toEqual(world.beats.map((beat) => beat.id).sort())
+    const decisions = world.options.flatMap((option) => (option.setsFlag === null ? [] : [option.setsFlag]))
+    expect(Object.keys(story.decisions).sort()).toEqual(decisions.sort())
+    expect(Object.keys(story.endings).sort()).toEqual(Object.keys(world.endings).sort())
+    for (const ending of Object.values(story.endings)) {
+      for (const part of ending.parts) {
+        expect(part.otherwise).not.toBe('')
+        for (const { flag } of part.cases) expect(decisions).toContain(flag)
+      }
+    }
+  })
+})
+
+describe('the map', () => {
+  it('reaches every location, meeting every beat trigger in order', () => {
+    // Only the flags that earlier beats set may open the way to the next one.
+    const flags = new Set<string>()
+    const reachable = (): Set<string> => {
+      const seen = new Set([world.startLocationId])
+      for (const id of seen) {
+        for (const exit of exitsOf(world, id)) if (exit.requiresFlag === null || flags.has(exit.requiresFlag)) seen.add(exit.to)
+      }
+      return seen
+    }
+    for (const beat of world.beats) {
+      if (beat.trigger.locationId !== null) expect([...reachable()], beat.id).toContain(beat.trigger.locationId)
+      if (beat.trigger.flag !== null) expect([...flags], beat.id).toContain(beat.trigger.flag)
+      for (const flag of beat.sets) flags.add(flag)
+    }
+    expect([...reachable()].sort()).toEqual(Object.keys(world.locations).sort())
+  })
+
+  it('gives every location an exit that no flag guards', () => {
+    for (const place of Object.values(world.locations)) {
+      expect(place.exits.some((exit) => exit.requiresFlag === null), place.id).toBe(true)
+    }
+  })
+
+  it('never closes a door that a decision or an ending waits behind', () => {
+    const closed = world.beats.flatMap((beat) => (beat.closesDoor === null ? [] : [beat.closesDoor]))
+    for (const option of world.options) {
+      if (option.setsFlag === null && option.ending === null) continue
+      expect(closed).not.toContain(world.locations[option.locationId].doorId)
+    }
+  })
+
+  it('has five doors of three rooms, with hard and extreme checks further in', () => {
+    for (const door of Object.keys(world.doors)) {
+      expect(Object.values(world.locations).filter((place) => place.doorId === door)).toHaveLength(3)
+    }
+    const difficulties = new Set(Object.values(world.locations).map((place) => place.difficulty))
+    expect([...difficulties]).toEqual(expect.arrayContaining(['hard', 'extreme']))
+  })
+
+  it('offers the three endings under three archetypes', () => {
+    const endings = world.options.filter((option) => option.ending !== null)
+    expect(new Set(endings.map((option) => option.ending)).size).toBe(3)
+    expect(new Set(endings.map((option) => option.archetype)).size).toBe(3)
+  })
+})
+
+describe('the names', () => {
+  it('give no alias to two things', () => {
+    const owners = new Map<string, string>()
+    for (const thing of named) {
+      for (const word of new Set([thing.name, ...thing.aliases].map(bare))) {
+        expect(owners.get(word), `${word}: ${thing.id}`).toBeUndefined()
+        owners.set(word, thing.id)
+      }
+      expect(thing.aliases.length, thing.id).toBeGreaterThan(0)
+    }
+  })
+
+  it('all have an entry in the bible, which is about the planned size', () => {
+    const lower = bible.toLowerCase()
+    for (const thing of named) expect(lower, thing.id).toContain(bare(thing.name))
+    // About four characters to a token: 3,000 to 4,000 tokens.
+    expect(bible.length).toBeGreaterThan(12_000)
+    expect(bible.length).toBeLessThan(16_000)
+  })
+
+  it('are the only proper names in the bible', () => {
+    const known = new Set(
+      [
+        world.name,
+        ...factions,
+        ...named.flatMap((thing) => [thing.name, ...thing.aliases]),
+        ...[...Object.values(world.skills), ...world.ranks].map((entry) => entry.name),
+      ].flatMap((name) => name.split(' ')),
+    )
+    const unknown: string[] = []
+    for (const line of bible.split('\n')) {
+      if (line.startsWith('#')) continue
+      // A capital at the start of a sentence, a quote or a list entry says nothing.
+      for (const sentence of line.replace(/^- /, '').split(/[.!?:]\s+|"/)) {
+        for (const word of sentence.trim().split(/\s+/).slice(1)) {
+          const clean = word.replace(/['’]s?$/, '').replace(/[^A-Za-z'’]/g, '')
+          if (/^[A-Z]/.test(clean) && !known.has(clean)) unknown.push(clean)
+        }
+      }
+    }
+    expect(unknown).toEqual([])
+    for (const [, name] of bible.matchAll(/^- ([^:]+):/gm)) {
+      expect(named.map((thing) => bare(thing.name)), name).toContain(bare(name))
+    }
+  })
+})
+
+describe('the labels', () => {
+  it('use only the slots their choice can fill', () => {
+    const slot = (key: LabelKey): string | null => (key === 'defend' || key === 'rest' ? null : key === 'use' ? 'item' : 'target')
+    for (const key of LABEL_KEYS) {
+      expect(world.labels[key].length, key).toBeGreaterThan(0)
+      for (const template of world.labels[key]) {
+        const slots = [...template.matchAll(/\{(\w+)\}/g)].map((match) => match[1])
+        for (const used of slots) expect(used, template).toBe(slot(key))
+      }
+    }
+  })
+})
+
+// --- Playing the real world -------------------------------------------------
+
+function start(seed: string): GameState {
+  const made = createGame(world, seed, { might: 2, agility: 3, wits: 1, presence: 2 })
+  if (!made.ok) throw new Error(made.reason)
+  return made.state
+}
+
+function send(state: GameState, command: unknown): GameState {
+  const applied = applyCommand(state, world, command)
+  if (!applied.result.ok) throw new Error(`${JSON.stringify(command)}: ${applied.result.reason}`)
+  return applied.state
+}
+
+/** Spends whatever a level has earned, so later turns play like a real game. */
+function levelUp(state: GameState): GameState {
+  let next = state
+  while (next.player.points > 0) {
+    const stat = STATS.find((name) => next.player.stats[name] < 5)
+    if (!stat) break
+    next = send(next, { type: 'spendPoint', stat })
+  }
+  for (const skill of Object.keys(world.skills)) {
+    if (next.player.skillPicks > 0 && !next.player.skills.includes(skill)) next = send(next, { type: 'learnSkill', skill })
+  }
+  return next
+}
+
+function sound(state: GameState): void {
+  if (state.phase !== 'play') return
+  const { options, locationId } = state.scene
+  expect(options.length, locationId).toBeGreaterThanOrEqual(3)
+  for (const option of options) expect(option.label).not.toMatch(/[{}]|undefined/)
+}
+
+/** The first step on a shortest open way, or null when there is none. */
+function stepToward(state: GameState, goal: string): string | null {
+  const from = new Map<string, string>()
+  const queue = [state.scene.locationId]
+  for (const id of queue) {
+    for (const exit of exitsOf(world, id)) {
+      if (exit.requiresFlag !== null && !state.flags[exit.requiresFlag]) continue
+      if (exit.to === state.scene.locationId || from.has(exit.to)) continue
+      from.set(exit.to, id)
+      queue.push(exit.to)
+    }
+  }
+  if (!from.has(goal)) return null
+  let step = goal
+  while (from.get(step) !== state.scene.locationId) step = from.get(step)!
+  return step
+}
+
+/** Heads for the next beat, takes the decisions it meets, and ends the story one chosen way. */
+function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersRow'): GameState {
+  let state = start(seed)
+  const wanted = world.options.find((option) => option.ending === ending)!
+  for (let turn = 0; turn < 600 && state.phase === 'play'; turn += 1) {
+    state = levelUp(state)
+    sound(state)
+    const { options, enemies, exits } = state.scene
+    if (world.options.some((o) => o.ending !== null && options.some((x) => x.id === `a:${o.id}`))) {
+      // All three are there to pick from, every time.
+      for (const id of ['a:closeDoor', 'a:openDoor', 'a:claimDoor']) expect(options.map((o) => o.id)).toContain(id)
+      state = send(state, { type: 'choose', optionId: `a:${wanted.id}` })
+      continue
+    }
+    const decision = options.find((o) => world.options.some((w) => `a:${w.id}` === o.id && w.setsFlag !== null))
+    if (decision) {
+      state = send(state, { type: 'choose', optionId: decision.id })
+      continue
+    }
+    const next = world.beats[state.beat.index]
+    // A side is owed from beat 4 on, so go and take it before anything else.
+    const unsided = state.beat.index >= 4 && !state.flags['side:registrar'] && !state.flags['side:smuggler']
+    const goal = unsided ? side : next ? next.trigger.locationId! : wanted.locationId
+    const step = stepToward(state, goal)
+    const heal = state.player.items.find((id) => (world.items[id].use?.heal ?? 0) > 0)
+    let intent: unknown
+    if (heal && state.player.hp < 60) intent = { action: 'use_item', target: null, item: heal }
+    else if (step !== null && exits.includes(step)) {
+      intent = { action: enemies.length > 0 ? 'sneak' : 'go', target: step, item: null }
+    } else intent = { action: enemies.length > 0 ? 'defend' : 'rest', target: null, item: null }
+    state = send(state, { type: 'intent', intent, confirmed: true })
+  }
+  return state
+}
+
+describe('the real world in play', () => {
+  it('survives random choices and free actions for many seeds', () => {
+    const places = new Set<string>()
+    for (let seed = 0; seed < 60; seed += 1) {
+      const rng = createRng(`random:${seed}`).scene
+      let state = start(`seed-${seed}`)
+      for (let turn = 0; turn < 250 && state.phase === 'play'; turn += 1) {
+        state = levelUp(state)
+        sound(state)
+        places.add(state.scene.locationId)
+        const { options } = state.scene
+        state = send(state, { type: 'choose', optionId: options[nextInt(rng, 0, options.length - 1)].id })
+      }
+    }
+    // Wandering at random gets well into the doors.
+    expect(places.size).toBeGreaterThan(12)
+  }, 60_000)
+
+  it.each(['closed', 'open', 'claimed'])('can be played to the ending "%s"', (ending) => {
+    for (let seed = 0; seed < 10; seed += 1) {
+      const side = seed % 2 === 0 ? 'licensingHall' : 'snuffersRow'
+      const state = playTo(ending, `${ending}-${seed}`, side)
+      expect(state.ending, `seed ${seed}`).toBe(ending)
+      expect(state.beat.index).toBe(world.beats.length)
+      expect(state.flags[side === 'licensingHall' ? 'side:registrar' : 'side:smuggler']).toBe(1)
+      expect(state.flags['ness:rescued'] === 1 || state.flags['ness:left'] === 1).toBe(true)
+    }
+  }, 60_000)
+})
