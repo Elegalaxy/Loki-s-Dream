@@ -2,7 +2,7 @@
 // reports what changed as facts, because the narrator may claim nothing else.
 
 import { HP_MAX } from './constants.ts'
-import { alarmFlag, clueFlag } from './game.ts'
+import { alarmFlag, clueFlag } from './place.ts'
 import type { Fact, GameState, Intent, Tier, WorldDef } from './types.ts'
 
 /** What a tier gives back before any damage lands. The death odds count on both. */

@@ -2,14 +2,16 @@
 // Commands are untrusted. A bad one returns a reason and the same state, and
 // nothing is drawn. A good one is applied to a single clone of the state.
 
-import { ACTION_RULES } from './actions.ts'
 import { assess } from './assess.ts'
 import { rollCheck } from './checks.ts'
 import { SCRAPE_DAMAGE_MAX, SCRAPE_DAMAGE_MIN } from './constants.ts'
+import { hazardStrike } from './combat.ts'
 import { die, surviveReward } from './death.ts'
 import { harm, tickStatus, type ActionRule } from './effects.ts'
-import { complicate, missingNeeds, planImprovise } from './improvise.ts'
-import { alarmFlag, buildScene, rewardedFlag } from './game.ts'
+import { complicate } from './improvise.ts'
+import { planAction } from './plan.ts'
+import { buildScene, optionId } from './scene.ts'
+import { alarmFlag, rewardedFlag } from './place.ts'
 import { nextInt } from './rng.ts'
 import { spendTide } from './tide.ts'
 import {
@@ -17,6 +19,7 @@ import {
   APPROACHES,
   GOALS,
   MANNERS,
+  type AuthoredOption,
   type CommandResult,
   type Fact,
   type GameState,
@@ -69,9 +72,11 @@ function playOut(
   as: Intent | null,
   rule: ActionRule,
   tier: Tier,
+  authored: AuthoredOption | null,
 ): { facts: Fact[]; died: boolean } {
   const facts = tickStatus(draft)
   facts.push(...rule.apply(draft, world, as ?? intent, tier))
+  if (authored?.damage) facts.push(...hazardStrike(draft, authored.damage, tier))
   if (draft.player.hp > 0) facts.push(...spendTide(draft, world, as?.action ?? intent.action))
   if (draft.player.hp <= 0) {
     facts.push(...die(draft, world))
@@ -95,9 +100,12 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
   if (!isObject(command)) return refuse('not a command')
 
   let raw: unknown
+  let authored: AuthoredOption | null = null
   if (command.type === 'choose') {
-    raw = state.scene.options.find((option) => option.id === command.optionId)?.intent
-    if (raw === undefined) return refuse('that choice is not on offer')
+    const option = state.scene.options.find((offered) => offered.id === command.optionId)
+    if (!option) return refuse('that choice is not on offer')
+    raw = option.intent
+    authored = world.options.find((written) => optionId(written) === option.id) ?? null
   } else if (command.type === 'intent') {
     raw = command.intent
   } else {
@@ -111,23 +119,11 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
     const turn: TurnResult = { turn: state.turn, intent, tier: null, roll: null, chance: null, danger: 'normal', facts: [{ kind: 'impossible', reason }] }
     return { state, result: { ok: true, turn } }
   }
-  const missing = missingNeeds(state, intent)
-  if (missing.length > 0) return impossible(`you have no way to manage ${missing.join(' or ')}`)
+  const plan = planAction(state, world, intent)
+  if (!plan.ok) return plan.impossible ? impossible(plan.reason) : refuse(plan.reason)
+  const { rule, as } = plan
 
-  let rule: ActionRule
-  let as: Intent | null = null
-  if (intent.action === 'improvise') {
-    const plan = planImprovise(state, world, intent)
-    if (!plan.ok) return impossible(plan.reason)
-    ;({ rule, as } = plan)
-  } else {
-    rule = ACTION_RULES[intent.action]!
-    const problem = rule.problem(state, world, intent)
-    if (problem !== null) return refuse(problem)
-    as = intent
-  }
-
-  const { chance, danger, label } = assess(state, world, intent, rule, as ?? intent)
+  const { chance, danger, label } = assess(state, world, intent, rule, as ?? intent, authored?.damage ?? null)
   const deadly = label === 'lethal' || label === 'catastrophic'
   // The player has not seen the label of free text yet, so ask before rolling.
   if (command.type === 'intent' && command.confirmed !== true && deadly) {
@@ -140,12 +136,12 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
   // An alarm is spent by the check it made harder.
   delete draft.flags[alarmFlag(here)]
 
-  const { facts, died } = playOut(draft, world, intent, as, rule, tier)
+  const { facts, died } = playOut(draft, world, intent, as, rule, tier, authored)
   if (draft.scene.locationId !== here) delete draft.flags[rewardedFlag(here)]
   if (!died) facts.push(...surviveReward(draft, world, danger))
   draft.turn += 1
   const turn: TurnResult = { turn: draft.turn, intent, tier, roll, chance, danger: label, facts }
   draft.log.push(turn)
-  draft.scene = buildScene(draft, world, draft.scene.locationId)
+  buildScene(draft, world, draft.scene.locationId)
   return { state: draft, result: { ok: true, turn } }
 }

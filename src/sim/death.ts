@@ -4,7 +4,7 @@
 
 import { DROP_DIVISOR, LETHAL_REWARD_PERCENT, RESURRECT_HP, SCARRED_TURNS } from './constants.ts'
 import { addStatus } from './effects.ts'
-import { rewardedFlag } from './game.ts'
+import { rewardedFlag } from './place.ts'
 import { nextInt } from './rng.ts'
 import type { Danger, Fact, GameState, WorldDef } from './types.ts'
 

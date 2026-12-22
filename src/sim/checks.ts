@@ -22,7 +22,7 @@ import {
   PARTIAL_BAND,
   STATUS_CHECK_MODIFIERS,
 } from './constants.ts'
-import { alarmFlag } from './game.ts'
+import { alarmFlag } from './place.ts'
 import { nextInt } from './rng.ts'
 import type { Difficulty, GameState, Intent, RngStream, Tier, WorldDef } from './types.ts'
 

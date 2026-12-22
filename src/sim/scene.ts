@@ -1,0 +1,150 @@
+// The scene and its choices (design section 6). Every legal option is gathered
+// from general rules and from the choices written for the place and beat. Then
+// 3 to 5 with different archetypes are picked: quiet scenes keep an aggressive
+// and a cautious anchor, and a beat's own choices come first.
+
+import { assess } from './assess.ts'
+import { CHOICES_MAX_QUIET, CHOICES_MAX_TENSE, NO_CHANCE_ACTIONS } from './constants.ts'
+import { nameOf, pickLabel } from './labels.ts'
+import { enemiesAt, itemsAt, openExits } from './place.ts'
+import { planAction } from './plan.ts'
+import { nextInt } from './rng.ts'
+import type { Archetype, AuthoredOption, GameState, Intent, LabelKey, Option, Scene, WorldDef } from './types.ts'
+
+const ANCHORS: readonly Archetype[] = ['aggressive', 'cautious']
+
+export const optionId = (authored: AuthoredOption): string => `a:${authored.id}`
+
+export const currentBeat = (state: GameState, world: WorldDef): string | null =>
+  world.beats[state.beat.index - 1]?.id ?? null
+
+interface Candidate {
+  id: string
+  archetype: Archetype
+  intent: Intent
+  /** Set for an authored choice; general ones take a template. */
+  authored: AuthoredOption | null
+  key: LabelKey | null
+}
+
+function general(state: GameState, scene: Scene): Candidate[] {
+  const found: Candidate[] = []
+  const add = (key: LabelKey, archetype: Archetype, intent: Partial<Intent> & Pick<Intent, 'action'>): void => {
+    const full: Intent = { target: null, item: null, ...intent }
+    found.push({ id: `g:${key}:${full.target ?? full.item ?? ''}`, archetype, intent: full, authored: null, key })
+  }
+  const fighting = scene.enemies.length > 0
+
+  for (const { id } of scene.enemies) add('attack', 'aggressive', { action: 'attack', target: id })
+  if (fighting) add('defend', 'cautious', { action: 'defend' })
+  else add('rest', 'cautious', { action: 'rest' })
+
+  for (const exit of scene.exits) {
+    add('sneak', 'stealthy', { action: 'sneak', target: exit })
+    if (fighting) add('flee', 'cautious', { action: 'flee', target: exit })
+    else {
+      add('head', 'exploratory', { action: 'go', target: exit })
+      add('push', 'aggressive', { action: 'go', target: exit })
+    }
+  }
+
+  if (fighting) {
+    for (const { id } of scene.enemies) add('study', 'strategic', { action: 'investigate', target: id })
+  } else {
+    add('investigate', 'exploratory', { action: 'investigate', target: scene.locationId })
+  }
+
+  for (const npc of scene.npcs) {
+    add('persuade', 'diplomatic', { action: 'talk', target: npc, manner: 'persuade' })
+    add('ask', 'diplomatic', { action: 'talk', target: npc, manner: 'ask' })
+    add('intimidate', 'aggressive', { action: 'talk', target: npc, manner: 'intimidate' })
+    add('deceive', 'creative', { action: 'talk', target: npc, manner: 'deceive' })
+  }
+  for (const item of new Set(scene.items)) add('take', 'greedy', { action: 'take', target: item })
+  for (const item of new Set(state.player.items)) add('use', 'strategic', { action: 'use_item', item })
+  return found
+}
+
+/** The option as the player sees it, or null when the engine would not take it now. */
+function toOption(state: GameState, world: WorldDef, candidate: Candidate): Option | null {
+  const { intent, authored } = candidate
+  const plan = planAction(state, world, intent)
+  if (!plan.ok) return null
+  const label = authored
+    ? authored.label
+    : pickLabel(state.rng.scene, world.labels[candidate.key!], {
+        target: intent.target === null ? undefined : nameOf(world, intent.target),
+        item: intent.item === null ? undefined : nameOf(world, intent.item),
+      })
+  if (label === null) return null
+  const odds = assess(state, world, intent, plan.rule, plan.as ?? intent, authored?.damage ?? null)
+  return {
+    id: candidate.id,
+    archetype: candidate.archetype,
+    intent: { ...intent },
+    label,
+    chance: NO_CHANCE_ACTIONS.includes(intent.action) ? null : odds.chance,
+    danger: odds.label,
+  }
+}
+
+/**
+ * Builds the scene at a location and makes it the state's scene. Draws from the
+ * scene stream, so call it on a state being built, never on a finished one.
+ */
+export function buildScene(state: GameState, world: WorldDef, locationId: string): Scene {
+  const enemies = enemiesAt(state, world, locationId)
+  const scene: Scene = {
+    locationId,
+    mood: enemies.length > 0 ? 'active' : 'quiet',
+    npcs: [...world.locations[locationId].npcs],
+    enemies,
+    items: itemsAt(state, world, locationId),
+    exits: openExits(state, world, locationId),
+    options: [],
+  }
+  // The checks read the location from the state.
+  state.scene = scene
+  if (state.phase !== 'play') return scene
+
+  const beat = currentBeat(state, world)
+  const here = world.options.filter(
+    (option) => option.locationId === locationId && (option.beat === null || option.beat === beat),
+  )
+  const authored = (option: AuthoredOption): Candidate =>
+    ({ id: optionId(option), archetype: option.archetype, intent: option.intent, authored: option, key: null })
+  const legal = (candidate: Candidate): boolean => planAction(state, world, candidate.intent).ok
+  const story = here.filter((option) => option.beat !== null).map(authored).filter(legal)
+  const rest = [...here.filter((option) => option.beat === null).map(authored), ...general(state, scene)].filter(legal)
+  if (story.length > 0) scene.mood = 'forced'
+
+  const max = scene.mood === 'quiet' ? CHOICES_MAX_QUIET : CHOICES_MAX_TENSE
+  const picked = new Map<Archetype, Option>()
+  const offer = (pool: Candidate[]): void => {
+    // Try the pool in a random order until one can be labelled.
+    const left = [...pool]
+    while (left.length > 0 && picked.size < max) {
+      const [candidate] = left.splice(nextInt(state.rng.scene, 0, left.length - 1), 1)
+      if (picked.has(candidate.archetype)) continue
+      const option = toOption(state, world, candidate)
+      if (option) picked.set(option.archetype, option)
+    }
+  }
+
+  for (const candidate of story) {
+    if (picked.has(candidate.archetype) || picked.size >= max) continue
+    const option = toOption(state, world, candidate)
+    if (option) picked.set(option.archetype, option)
+  }
+  if (scene.mood === 'quiet') {
+    for (const anchor of ANCHORS) offer(rest.filter((candidate) => candidate.archetype === anchor))
+  }
+  // Archetypes first, then one choice within each, so many exits do not crowd out the rest.
+  const archetypes = [...new Set(rest.map((candidate) => candidate.archetype))]
+  while (archetypes.length > 0 && picked.size < max) {
+    const [archetype] = archetypes.splice(nextInt(state.rng.scene, 0, archetypes.length - 1), 1)
+    offer(rest.filter((candidate) => candidate.archetype === archetype))
+  }
+  scene.options = [...picked.values()]
+  return scene
+}

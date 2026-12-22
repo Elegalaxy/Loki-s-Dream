@@ -131,6 +131,26 @@ export interface BeatDef {
   name: string
 }
 
+/** The general choices the scene builder can offer, one label family each. */
+export const LABEL_KEYS = [
+  'attack', 'defend', 'flee', 'sneak', 'study', 'head', 'push', 'rest',
+  'investigate', 'persuade', 'intimidate', 'deceive', 'ask', 'take', 'use',
+] as const
+export type LabelKey = (typeof LABEL_KEYS)[number]
+
+/** A choice written for one place, and optionally one beat. */
+export interface AuthoredOption {
+  id: string
+  locationId: string
+  /** Offered only while this beat is the current one. Null is always. */
+  beat: string | null
+  archetype: Archetype
+  intent: Intent
+  label: string
+  /** Its own damage on a poor roll, scaled by tier like an enemy's. */
+  damage: { min: number; max: number } | null
+}
+
 export interface WorldDef {
   id: string
   name: string
@@ -145,6 +165,9 @@ export interface WorldDef {
   clues: Record<string, ClueDef>
   doors: Record<string, DoorDef>
   beats: BeatDef[]
+  options: AuthoredOption[]
+  /** Choice templates with {target} and {item} slots. */
+  labels: Record<LabelKey, string[]>
   /** Item ids paid for surviving a lethal (modest) or catastrophic (mythic) action. */
   survivalRewards: { modest: string[]; mythic: string[] }
 }
@@ -172,6 +195,7 @@ export interface Option {
   archetype: Archetype
   intent: Intent
   label: string
+  /** Null when the action cannot fail, only cost something. */
   chance: number | null
   danger: Danger
 }

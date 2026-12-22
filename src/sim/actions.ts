@@ -23,7 +23,7 @@ import {
 } from './constants.ts'
 import { attack, defend, exitProblem, flee } from './combat.ts'
 import { alarm, costly, heal, learn, move, succeeded, type ActionRule, type Gains } from './effects.ts'
-import { clueFlag, enemiesAt, itemsAt, takenFlag } from './game.ts'
+import { clueFlag, enemiesAt, itemsAt, takenFlag } from './place.ts'
 import type { Fact, GameState, Intent, WorldDef } from './types.ts'
 
 function unlearnedClues(state: GameState, world: WorldDef, locationId: string): string[] {

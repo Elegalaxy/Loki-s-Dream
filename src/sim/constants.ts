@@ -121,3 +121,9 @@ export const GOAL_ACTION: Record<Goal, ActionKind> = {
   obtain: 'take',
   protect: 'defend',
 }
+
+// Design section 6: how many choices a turn offers, fewer when things are tense.
+export const CHOICES_MAX_QUIET = 5
+export const CHOICES_MAX_TENSE = 4
+/** These always succeed; the roll only decides what else happens, so no chance is shown. */
+export const NO_CHANCE_ACTIONS: readonly ActionKind[] = ['go', 'rest']

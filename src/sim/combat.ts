@@ -16,7 +16,7 @@ import {
 } from './constants.ts'
 import { scaledDamage } from './danger.ts'
 import { addStatus, harm, move, succeeded, type ActionRule } from './effects.ts'
-import { downFlag, enemiesAt, hurtFlag, openExits } from './game.ts'
+import { downFlag, enemiesAt, hurtFlag, openExits } from './place.ts'
 import { nextInt } from './rng.ts'
 import type { Fact, GameState, Intent, Tier, WorldDef } from './types.ts'
 
@@ -48,6 +48,12 @@ function strike(draft: GameState, world: WorldDef, enemy: string, tier: Tier, sc
   const { threat } = world.enemies[enemy]
   const rolled = nextInt(draft.rng.damage, ENEMY_DAMAGE_MIN_PER_THREAT * threat, ENEMY_DAMAGE_MAX_PER_THREAT * threat)
   return harm(draft, scaledDamage(rolled, percent))
+}
+
+/** An authored choice's own damage, rolled and scaled by tier. */
+export function hazardStrike(draft: GameState, damage: { min: number; max: number }, tier: Tier): Fact[] {
+  const percent = damagePercent(tier)
+  return percent === 0 ? [] : harm(draft, scaledDamage(nextInt(draft.rng.damage, damage.min, damage.max), percent))
 }
 
 function hit(draft: GameState, world: WorldDef, enemy: string, hits: number): Fact[] {

@@ -86,6 +86,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Survival stay (added in Step 5) | "Once per scene" means once per stay at a location. A lethal miss does not use it up. The reward is an item from the world's table, new ones first |
 | Improvise details (added in Step 6) | No goal: a check with nothing to gain (the keyword matcher may give none). A missing target takes the first thing present. `pass` uses sneak, `evade` uses flee, `protect` uses defend. "One step harder" counts from the matched action's difficulty. Abilities in `needs` are met by a skill or a held item with that id |
 | Confirmation (added in Step 6) | Any typed or mapped intent whose shown label is lethal or worse asks first, not only improvise. Offered choices never ask |
+| Choices (added in Step 7) | At most 5 when quiet, 4 when active or forced. Go and rest cannot fail, so they show no chance, only the danger label. A world's anchor swap (horror) is not built; The Ebb Doors does not need it. Quiet-scene anchors: aggressive is pushing on or intimidating, cautious is resting |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
 | Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
@@ -260,7 +261,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 7: Scene builder, choices and labels
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: scene builder and labels. The 2,000-state test passes and every offered choice is accepted. Also added `plan.ts` (shared legality) and `place.ts` (location queries, moved out of game.ts to avoid an import cycle). Choices made are in section 2.5.
 - Depends on: 6
 - Files: `src/sim/{scene,labels}.ts` and tests
 - What changes: gather every legal option from general rules (enemies, NPCs, items, exits) and authored options for the location and beat. Pick 3 to 5 with different archetypes from the `scene` stream, with the quiet-scene anchors. Fill the label templates and compute chance and danger.

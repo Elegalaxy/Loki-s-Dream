@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { chanceFor, harder, rollCheck, tierFor } from './checks.ts'
 import { TEST_STATS, TEST_WORLD } from './fixtures.ts'
-import { alarmFlag, createGame } from './game.ts'
+import { createGame } from './game.ts'
+import { alarmFlag } from './place.ts'
 import { TIERS, type GameState, type Intent, type Tier } from './types.ts'
 
 function game(): GameState {

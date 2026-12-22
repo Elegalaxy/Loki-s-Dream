@@ -6,7 +6,7 @@
 import { ATTITUDE_MIN, GOAL_ACTION } from './constants.ts'
 import { ACTION_RULES } from './actions.ts'
 import { alarm, type ActionRule } from './effects.ts'
-import { alarmFlag, enemiesAt, itemsAt, openExits } from './game.ts'
+import { alarmFlag, enemiesAt, itemsAt, openExits } from './place.ts'
 import { nextInt } from './rng.ts'
 import type { Danger, Fact, GameState, Goal, Intent, WorldDef } from './types.ts'
 

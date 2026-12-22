@@ -4,7 +4,7 @@
 
 import { TIDE_COST, TIDE_DAMAGE_STEP, TIDE_REST_COST } from './constants.ts'
 import { harm } from './effects.ts'
-import { closedFlag } from './game.ts'
+import { closedFlag } from './place.ts'
 import type { ActionKind, Fact, GameState, WorldDef } from './types.ts'
 
 const costOf = (action: ActionKind): number => (action === 'rest' ? TIDE_REST_COST : TIDE_COST)

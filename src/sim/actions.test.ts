@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { chanceFor, tierFor } from './checks.ts'
 import { applyCommand } from './commands.ts'
 import { TEST_STATS, TEST_WORLD } from './fixtures.ts'
-import { alarmFlag, buildScene, createGame, itemsAt } from './game.ts'
+import { createGame } from './game.ts'
+import { buildScene } from './scene.ts'
+import { alarmFlag, itemsAt } from './place.ts'
 import { stateHash } from './hash.ts'
 import { createRng, nextInt } from './rng.ts'
 import { TIERS, type Fact, type GameState, type Intent, type Tier, type TurnResult } from './types.ts'
@@ -18,7 +20,7 @@ function game(at = 'quay', patch: (state: GameState) => void = () => {}): GameSt
   const made = createGame(TEST_WORLD, 'actions', TEST_STATS)
   if (!made.ok) throw new Error(made.reason)
   patch(made.state)
-  made.state.scene = buildScene(made.state, TEST_WORLD, at)
+  buildScene(made.state, TEST_WORLD, at)
   return made.state
 }
 

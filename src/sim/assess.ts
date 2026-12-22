@@ -20,7 +20,15 @@ export interface Assessment {
 }
 
 /** `as` and `rule` carry the effects; `intent` is what was asked and sets the chance. */
-export function assess(state: GameState, world: WorldDef, intent: Intent, rule: ActionRule, as: Intent = intent): Assessment {
+export function assess(
+  state: GameState,
+  world: WorldDef,
+  intent: Intent,
+  rule: ActionRule,
+  as: Intent = intent,
+  /** An authored choice's own damage, on top of any strike. */
+  extra: { min: number; max: number } | null = null,
+): Assessment {
   const chance = chanceFor(state, world, intent)
   const struck = rule.strike?.(state, world, as) ?? null
   const hazard: Hazard = {}
@@ -32,6 +40,7 @@ export function assess(state: GameState, world: WorldDef, intent: Intent, rule: 
       const { threat } = world.enemies[struck.enemy]
       sources.push({ min: ENEMY_DAMAGE_MIN_PER_THREAT * threat, max: ENEMY_DAMAGE_MAX_PER_THREAT * threat, percent })
     }
+    if (extra && damagePercent(tier) > 0) sources.push({ ...extra, percent: damagePercent(tier) })
     const gains = rule.gains?.(state, world, as, tier) ?? { heal: 0, tide: 0 }
     const destination = rule.moves?.(tier) ? as.target! : state.scene.locationId
     const tide = tideDamage(state, world, as.action, destination, gains.tide)

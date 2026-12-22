@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TEST_WORLD } from './fixtures.ts'
-import { itemsAt, openExits } from './game.ts'
+import { itemsAt, openExits } from './place.ts'
 import { act, gameAt, intent } from './testing.ts'
 import { closeDoor } from './tide.ts'
 import type { GameState } from './types.ts'

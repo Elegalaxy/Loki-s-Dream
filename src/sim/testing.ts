@@ -3,7 +3,8 @@
 import { chanceFor, tierFor } from './checks.ts'
 import { applyCommand } from './commands.ts'
 import { TEST_STATS, TEST_WORLD } from './fixtures.ts'
-import { buildScene, createGame } from './game.ts'
+import { createGame } from './game.ts'
+import { buildScene } from './scene.ts'
 import { createRng, nextInt } from './rng.ts'
 import type { Fact, GameState, Intent, Tier, TurnResult, WorldDef } from './types.ts'
 
@@ -18,7 +19,7 @@ export function gameAt(at = 'quay', patch: (state: GameState) => void = () => {}
   const made = createGame(world, 'tests', TEST_STATS)
   if (!made.ok) throw new Error(made.reason)
   patch(made.state)
-  made.state.scene = buildScene(made.state, world, at)
+  buildScene(made.state, world, at)
   return made.state
 }
 
