@@ -1,8 +1,8 @@
 # Loki's Dream: Game Design
 
-Status: first draft written from the portfolio brief (`../docs/ideas/lokis-dream.md`) on 2026-12-22. No code yet.
+Status: decisions for the first playable settled with the user on 2026-12-22. No code yet. Build plan: [plans/2026-12-22-first-playable.md](plans/2026-12-22-first-playable.md).
 
-Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, to be tuned or approved. `[LATER]` = deliberately after the first playable. `[OPEN]` = needs a user decision. No number in this doc is `[CONFIRMED]` yet.
+Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, to be tuned or approved. `[LATER]` = deliberately after the first playable. `[OPEN]` = needs a user decision. Numbers are `[PROVISIONAL]` unless marked otherwise. The full number table is in the plan (section 2.5) until the code exists; after that `src/content` and `src/sim/constants.ts` hold it.
 
 ## 1. Concept
 
@@ -26,101 +26,135 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 4. The turn loop
 
 1. `[CONFIRMED]` **Scene.** The engine knows where you are, who is there and what is possible. It offers 3 to 5 archetype choices plus a free-text box.
-2. `[CONFIRMED]` **Understand** (free text only). One LLM call maps the input to a known action with a target and an approach. A cheaper model may do this step. Preset choices skip this step: each already carries its action.
-3. `[CONFIRMED]` **Resolve.** The engine rolls against stats and the danger level and applies the result in code.
-4. `[CONFIRMED]` **Narrate.** A second LLM call turns the result into prose. It may describe the result but not add to it. Narration that mentions an item, death or fact the engine did not produce is rejected and regenerated.
-5. `[PROVISIONAL]` After narration the engine builds the next scene and its choices. Who writes the choice labels (the LLM from engine-supplied options, or authored templates) is `[OPEN]`, see section 14.
+2. `[CONFIRMED]` **Understand** (free text only). One call to a cheap model maps the input to a known action with a target and an approach. Preset choices skip this step: each already carries its action.
+3. `[CONFIRMED]` **Resolve.** The engine rolls against stats and the danger level and applies the result in code. The result shows on screen at once, before any prose.
+4. `[CONFIRMED]` **Narrate.** A second call turns the result into prose. It may describe the result but not add to it.
+5. `[CONFIRMED]` **Check.** The prose is checked against the result (section 4.2). It appears only after it passes.
+6. `[PROVISIONAL]` The engine builds the next scene and its choices as part of step 3, so the player can act without waiting for the prose.
 
 ### 4.1 Contracts between engine and LLM
 
-- `[PROVISIONAL]` Understand input: the free text, plus the current scene's legal actions, visible targets, and inventory (ids and names). Output: JSON `{ action, target?, item?, approach, confidence }`, validated by the engine against the scene. An invalid or low-confidence result falls back to "improvise" (section 7).
-- `[PROVISIONAL]` Narrate input: the engine's structured result (what was attempted, outcome tier, damage, items gained or lost, location change, NPC reactions, death), the scene facts, a short world bible (cached in the prompt), and a short history summary. Output: prose only, under a length cap.
-- `[PROVISIONAL]` Narration check: the engine lists the "facts" it produced (item names, NPC names, locations, death or survival). The checker rejects text that names a known item, NPC or location the result did not involve, or that says the player died or lived against the result. Reject, retry once with the violation named, then fall back to a plain template line. Simple keyword checks first, structured output later if they are too weak (`[OPEN]`).
-- `[PROVISIONAL]` If there is no key, the call fails, or the network is down, the game stays playable with template text for narration and authored choice labels.
+- `[PROVISIONAL]` **Understand** input: the free text, plus the scene's visible targets, exits, and inventory (ids and names). Output: JSON `{ action, target, item, approach, goal, needs, confidence }`. The engine validates every field against the scene. Invalid output is retried once; after that, or at low confidence, the text becomes `improvise`.
+- `[PROVISIONAL]` **Narrate** input: the engine's structured result, the scene facts, the world bible (cached), and the history (section 13.2). Output: prose only, under a length cap.
+- `[PROVISIONAL]` With no key, a failed call or no network, the game stays playable: template text narrates, authored labels name the choices, and free text goes through a small keyword matcher.
+
+### 4.2 Narration check
+
+- `[CONFIRMED]` Two passes. First, keyword checks in code. Then a cheap model lists the facts stated in the prose, and code compares that list with the engine's result. The model only extracts; code decides.
+- `[PROVISIONAL]` Keyword pass: rejects prose that names a known item, NPC or place that is not in the scene, the result or the recent history, or that says the player died or lived against the result.
+- `[PROVISIONAL]` Extraction pass: items gained and lost, characters who act, where the player ends up, who died. Anything the engine did not produce is a violation.
+- `[PROVISIONAL]` On a violation, regenerate once with the violation named, then fall back to template text. If the extraction call itself fails, prose that passed the keyword pass is accepted.
 
 ## 5. Stats and the light RPG layer
 
 - `[CONFIRMED]` Light RPG: level and rank, 4 stats, a few skills, inventory, danger levels on choices. Balance is testable with a headless harness.
-- `[PROVISIONAL]` Four stats (names and effects `[OPEN]`; working set): Might (force, damage), Agility (dodge, stealth, speed), Wits (investigation, planning, improvise), Presence (talk, intimidate, charm). Health is a separate value from the stats.
-- `[PROVISIONAL]` Skills: a short list that adds a flat bonus to one kind of check, gained by use or by story beats. List and numbers in the plan.
-- `[PROVISIONAL]` Level and rank: experience from beats and risky successes raises level; rank is a named tier tied to level bands (names fit the world). Numbers `[OPEN]` until the harness exists.
-- `[OPEN]` Starting and maximum HP. The only HP number from the user is HP 50 after resurrection (section 10).
+- `[PROVISIONAL]` Four stats, 1 to 5: Might (force, damage), Agility (dodge, stealth, speed), Wits (investigation, planning), Presence (talk, intimidate, charm). A new character has 1 in each and 4 points to spend, at most 3 in one stat. HP is separate: 100 to start, 100 maximum.
+- `[PROVISIONAL]` Skills: six, each +10 to one kind of check. You choose one at levels 3, 5, 7 and 9. You gain a stat point at levels 2, 4, 6, 8 and 10.
+- `[PROVISIONAL]` Experience comes from beats and successful checks, more for riskier ones. 100 per level, level cap 10. Rank is a named tier tied to level bands; the names belong to the world.
 
 ## 6. Choices, archetypes and danger
 
-- `[CONFIRMED]` Each turn offers choices that differ in approach. Eight archetypes carried over from the first version: aggressive, cautious, strategic, creative, greedy, gambit, stealthy, diplomatic. (The first version's code also had a ninth, exploratory: investigate, search, examine. Whether to keep it is `[OPEN]`.)
-  - aggressive: direct force, combat, confrontation. cautious: defend, retreat, observe, minimize risk. strategic: plan, prepare, gather information first. creative: unconventional, lateral, surprising solution. greedy: loot, exploit, self-interest. gambit: high-risk high-reward bold move. stealthy: sneak, bypass, deceive, ambush. diplomatic: talk, negotiate, persuade.
-- `[CONFIRMED]` Aggressive and cautious anchor every turn in the first version. `[PROVISIONAL]` Keep that for quiet scenes; in active or forced scenes, anchors are optional and the engine picks the archetypes that fit. A world's tone may swap an anchor (horror prefers stealthy to aggressive).
-- `[CONFIRMED]` Danger levels on choices. `[PROVISIONAL]` The three tiers from the first version: normal, risky, lethal, with a catastrophic sub-tier of lethal. The engine computes the tier from the real odds, so the label is honest and the same every time. The player sees the tier on the choice (a setting may hide it, `[LATER]`).
-- `[CONFIRMED]` "Catastrophic survival" reward, carried over. `[PROVISIONAL]` In code: surviving a lethal action pays a modest reward (an item, a small heal, a minor buff, or nothing); surviving a catastrophic one pays a mythic reward (rare item, major boon, story-changing reveal). The engine rolls the reward from a content table; the narrator only describes it and must say the player should have died. Frequencies `[OPEN]`.
+- `[CONFIRMED]` Each turn offers choices that differ in approach. Nine archetypes: aggressive, cautious, strategic, creative, greedy, gambit, stealthy, diplomatic, exploratory.
+  - aggressive: direct force, combat, confrontation. cautious: defend, retreat, observe, minimize risk. strategic: plan, prepare, gather information first. creative: unconventional, lateral, surprising solution. greedy: loot, exploit, self-interest. gambit: high-risk high-reward bold move. stealthy: sneak, bypass, deceive, ambush. diplomatic: talk, negotiate, persuade. exploratory: investigate, search, examine.
+- `[CONFIRMED]` **Choice labels** are authored templates that the engine fills in (for example "Force the {door}"). `[LATER]` Labels polished by the LLM, if the templates feel repetitive.
+- `[PROVISIONAL]` Aggressive and cautious anchor quiet scenes. In active or forced scenes anchors are optional and the engine picks the archetypes that fit. A world's tone may swap an anchor (horror prefers stealthy to aggressive).
+- `[CONFIRMED]` Danger levels on choices. `[PROVISIONAL]` Three tiers: normal, risky, lethal, with a catastrophic sub-tier of lethal. The engine computes the tier from the real chance of dying, so the label is honest. The player sees it on the choice (a setting may hide it, `[LATER]`).
+- `[CONFIRMED]` "Catastrophic survival" reward, carried over. `[PROVISIONAL]` Surviving a lethal action pays a modest reward half the time. Surviving a catastrophic one always pays a mythic reward. At most one survival reward per scene. Rewards follow the computed odds, never the raised improvise label (section 7). The engine rolls the reward from a content table; the narrator only describes it and must say the player should have died.
 - `[PROVISIONAL]` Choice count: 3 to 5, never padded. Fewer in tense scenes.
 
 ## 7. Free text and the "improvise" check
 
-- `[CONFIRMED]` Free text that does not map to a known action becomes an "improvise" check: harder and riskier than a normal action. No LLM judge.
+- `[CONFIRMED]` Free text that does not map to a known action becomes an "improvise" check. No LLM judge.
+- `[CONFIRMED]` **Scoring.** Code picks the stat from the approach. The check is one difficulty step harder, and its danger label is one tier higher.
+- `[CONFIRMED]` **Success** can reach any result the scene allows, even by a route no choice offered. It cannot create items or facts.
+- `[CONFIRMED]` **Failure** has the normal cost plus a complication, such as lost time or raised alarm.
 - `[CONFIRMED]` If the action is impossible in the world, code decides that, and the narrator explains why.
-- `[PROVISIONAL]` The engine, not the model, decides impossibility: the action needs a target, item or ability that does not exist in the scene or in the player's state, or it breaks a world rule flag (for example "no flight"). The understand step only proposes which action and target; the engine validates.
-- `[OPEN]` How "improvise" is scored: which stat it uses (Wits, or the stat closest to the proposed approach), the difficulty penalty, how failure differs from normal failure, and whether it can succeed at things no preset choice allows.
-- `[OPEN]` The action list (a first proposal is in section 8). A list that is too small makes free text feel restrictive, so improvise has to carry the rest.
+- `[PROVISIONAL]` Approach to stat: force = Might, finesse = Agility, cunning = Wits, social = Presence.
+- `[PROVISIONAL]` "Any result the scene allows" is a closed list of goals: harm, evade, pass, learn, sway, obtain, protect. The engine checks that the scene has a target for that goal.
+- `[PROVISIONAL]` Impossible means the target or item is not in the scene, or the action needs an ability the player lacks (for example flight). An impossible action costs no turn.
+- `[PROVISIONAL]` Free text that turns out lethal or worse asks for confirmation before the roll, because the player has not seen its danger label yet.
 
-## 8. Action list (first proposal)
+## 8. Action list
 
-- `[PROVISIONAL]` Core actions for the first playable: `attack`, `defend`, `flee`, `sneak`, `talk` (with an approach: persuade, intimidate, deceive, ask), `investigate`, `use_item`, `take`, `go` (move to a connected location), `rest`, `improvise`. Each action maps to a stat, a base difficulty and the effects it can have. The final list, and which are in the first playable, is `[OPEN]`.
+- `[CONFIRMED]` Eleven actions: `attack`, `defend`, `flee`, `sneak`, `talk`, `investigate`, `use_item`, `take`, `go`, `rest`, `improvise`.
+- `[PROVISIONAL]` `talk` has a manner: persuade, intimidate, deceive or ask. Each action maps to a stat, a base difficulty and an effect per outcome tier.
 
 ## 9. Resolution
 
 - `[CONFIRMED]` The engine rolls against stats and the danger level and applies the result in code, using the seeded named RNG streams.
+- `[PROVISIONAL]` Roll 1 to 100 against a chance: 50 + 8 per stat point + 10 for a fitting skill + 10 for a fitting item, plus or minus difficulty, clamped to 5–95.
 - `[PROVISIONAL]` Outcome tiers: critical success, success, partial (success with a cost), failure, critical failure. Each tier has an authored effect set per action, so the narrator is told exactly what happened.
-- `[OPEN]` The roll formula and the numbers (dice, thresholds, damage, healing). To be tuned with the harness.
 
 ## 10. Death and resurrection
 
 - `[CONFIRMED]` The resurrection penalty from the first version, applied by code: HP set to 50, some items dropped, and a "scarred" status for a few turns.
-- `[PROVISIONAL]` The engine picks which items drop (a fixed rule or seeded roll), where you wake (a world-defined respawn point), and how many turns the scar lasts. The LLM only narrates it.
-- `[OPEN]` The number of items dropped, the scar's duration and effect, and whether dropped items can be recovered.
+- `[PROVISIONAL]` Half of your ordinary items drop (rounded down, seeded pick; story items never drop). They stay where you died and can be recovered until that door closes. Scarred lasts 5 turns and gives −10 to every check. You wake at the world's respawn point.
 - `[LATER]` Hardcore mode (permadeath).
 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger (location, flag, level, turn count), the scene it sets up, and the flags it sets. The engine decides when the next beat fires, so the story keeps moving even if the player wanders. Between beats the engine offers free exploration, side encounters and NPC interaction.
-- `[OPEN]` How the arc is paced (beats triggered by progress, by turn budget, or both), and how much choice the player has about the order of beats.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. The order of beats is fixed in the first playable; what you do inside them is not.
 
 ## 12. Worlds
 
 - `[CONFIRMED]` One preset world in the first playable. More presets later. A world builder only after that (`[LATER]`).
-- `[CONFIRMED]` Worlds are original, in genres the user likes (for example a "gate-hunter" world with ranks, dungeons and a lone hunter who levels up). Not the world, characters or names of an existing work.
-- `[OPEN]` Which world is first, its arc and its key beats.
-- `[CONFIRMED]` World schema carried over from the first version: identity, setting, tone, themes, factions, lore. `[PROVISIONAL]` The rebuild adds engine data: locations and their connections, NPCs with attitudes, items, encounters, beats, and the world's rank ladder. Prose fields feed the cached world bible; engine fields are typed data in `src/content`.
-- Carry-over candidates from tag `flutter-v1-final` (`lib/data/preset_worlds.dart`, original worlds by the user): The Embered Spire (grim fantasy, a vertical city on a volcano-god), Threadcaller Station (philosophical sci-fi, a derelict relay post), The Hush at Wellpoint, The Sunday Market, Saltbones Reach. The power-system templates (`lib/data/power_system_templates.dart`: classical magic, wild magic, divine, cultivation, system, psionic, alchemy, magitech, eldritch, mutation, cybernetic, none and others) are a source for a world's power rules. Some template taglines name existing works; use only the generic mechanics, never those names. Whether the first world is a new gate-hunter world or one of these is `[OPEN]`.
+- `[CONFIRMED]` Worlds are original, in genres the user likes. Not the world, characters or names of an existing work.
+- `[CONFIRMED]` World schema carried over from the first version: identity, setting, tone, themes, factions, lore. `[PROVISIONAL]` The rebuild adds engine data: locations and connections, NPCs with attitudes, items, enemies, beats, and the rank ladder. Prose fields feed the cached world bible; engine fields are typed data in `src/content`.
+- `[LATER]` The five first-version worlds on tag `flutter-v1-final` (`lib/data/preset_worlds.dart`) are candidates for more presets, The Embered Spire first. The power-system templates there are a source for power rules; some taglines name existing works, so use only the generic mechanics.
+
+### 12.1 First world: The Ebb Doors
+
+- `[CONFIRMED]` **Premise.** In a harbour city, doors stand open on the seabed at low tide. Licensed divers clear them before the water returns.
+- `[CONFIRMED]` **Ranks** are lanterns: Unlit, Tallow, Brass, Silver, Storm.
+- `[CONFIRMED]` **Key beats:**
+  1. Your crew is lost behind a door, and only you come back.
+  2. The licensing office blames you, and you work off the debt alone.
+  3. You find a door that was opened from the city side.
+  4. You side with the office's registrar or with a smuggler.
+  5. A lost crewmate's lantern is still burning below: rescue them or leave them.
+  6. At the deepest door, you close it from inside, leave it open, or claim it. Each choice is an ending.
+- `[PROVISIONAL]` **The tide clock.** Every dive has a tide budget. Each action spends one, resting spends two. At zero the water returns and hurts more every turn.
+- `[PROVISIONAL]` **Why you come back from death.** A diver's lantern is tied to a flame kept in the city's Flame House. When a diver dies, the flame pulls them back and keeps something in return. Your crew did not come back because someone put out their flames. This ties the resurrection rule to the mystery in beats 3 to 5.
+- `[PROVISIONAL]` **Tone:** tense and melancholy, with dry humour. **Themes:** debt, who gets left behind, what a city will pay to stay rich.
+- `[PROVISIONAL]` City, character and item names are in the plan (section 2.6).
 
 ## 13. LLM use
 
 - `[CONFIRMED]` Cost control: short narration, the world bible cached in the prompt, a cheaper model for the understand step.
-- `[OPEN]` Which models and provider for understand and narrate, and the cost per turn. Needs a user decision (and a rough budget).
-- `[PROVISIONAL]` The provider sits behind an `LlmClient` interface so the model can change and tests use a fake. Structured JSON output for understand; plain text for narrate.
-- `[PROVISIONAL]` JSON repair for malformed understand output (carried over), then a retry, then the improvise fallback.
-- `[OPEN]` How much history the narrator sees and how earlier events are summarized. `[PROVISIONAL]` The engine keeps an event log of facts (not prose); the narrator gets the last few turns of narration plus a rolling summary built from that log.
+
+### 13.1 Models and cost
+
+- `[CONFIRMED]` Provider: Claude, one key. Understand and fact extraction: Haiku 5.5 (`claude-haiku-5-5`). Narrate: Sonnet 5.6 (`claude-sonnet-5-6`) by default, and the narrator model is a setting (Haiku 5.5, Sonnet 5.6 or Opus 5.6).
+- Estimated cost, from prices looked up on 2026-12-22. Assumes a 4,000-token cached bible, 2,000 fresh tokens, about 600 output tokens including thinking, and 10% retries and cache misses. Not measured yet.
+
+| Narrator | $ per 1M in / cached / out | Per turn | 100 turns |
+| --- | --- | ---: | ---: |
+| Haiku 5.5 | 0.10 / 0.01 / 0.50 | about $0.001 | about $0.10 |
+| Sonnet 5.6 (default) | 2 / 0.10 / 10 | about $0.012 | about $1.20 |
+| Opus 5.6 | 4 / 0.20 / 20 | about $0.024 | about $2.40 |
+
+- `[PROVISIONAL]` The provider sits behind an `LlmClient` interface so the model can change and tests use a fake. Understand and extraction use the API's structured outputs, so the first version's JSON repair is not carried over.
+- `[PROVISIONAL]` The settings screen shows the tokens used and the estimated cost.
+
+### 13.2 History
+
+- `[CONFIRMED]` The narrator sees the last 3 turns of prose plus a fact summary of up to about 300 words. Code builds the summary from the engine's event log: beats, NPC attitudes and major events. No LLM summary.
 - `[LATER]` "Author mode": turn a finished playthrough into novel chapters using the same world bible.
 
-## 14. Open questions that need the user's decision
+## 14. Open questions
 
-Before the first-playable plan:
+None block the first playable. All `[PROVISIONAL]` numbers are tuned with the harness. To revisit after playing it:
 
-1. Which provider and models for the understand and narrate steps, and a rough cost-per-turn budget.
-2. The first preset world: new gate-hunter world, or one of the five from the first version. Its arc and key beats.
-3. The action list for the first playable (section 8) and whether to keep the ninth archetype, exploratory.
-4. How improvise is scored (section 7).
-5. How narration is checked against the engine's result: keyword checks, or structured output with fact lists (section 4.1).
-6. Who writes the choice labels each turn: the LLM from engine-supplied options, or authored text per scene.
-7. How much history the narrator sees and how it is summarized.
-
-Can wait for the plan or the harness: stat names and numbers, starting HP, roll formula, level and rank curve, resurrection details (items dropped, scar duration), arc pacing, reward frequencies.
+1. Is Sonnet's prose good enough, or is another narrator worth its price?
+2. Do the authored choice labels feel repetitive?
+3. Does free text feel restrictive, and does the improvise check feel fair?
+4. Is the 5-minute prompt cache long enough for a player's reading pace?
 
 ## 15. Risks
 
 - Prose quality and cost per turn are outside the engine's control; the harness tests rules, not prose.
 - Mapping free text to actions can feel restrictive if the action list is too small.
-- A long story needs history summaries that stay consistent.
-- Keyword-based narration checks can miss paraphrases or reject valid text.
+- The narration check can miss a paraphrase or reject valid text. Checked prose cannot stream, so each turn has a wait; the instant result card covers it.
+- A key in the browser can be read by anyone with access to that browser, and Anthropic advises against browser calls for shared apps. This is acceptable only while each player uses their own key. Settings should recommend a key limited to one workspace with a spend limit.
 - A leaked key: keys are never in the repo, the save or the logs (see `CLAUDE.md`).

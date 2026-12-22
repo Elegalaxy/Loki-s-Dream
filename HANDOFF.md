@@ -1,26 +1,28 @@
 # HANDOFF
 
-Last Updated By: Claude (docs setup session), 2026-12-22
+Last Updated By: Claude (planning session), 2026-12-22
 
 ## Current Goal
 
-Rebuild Loki's Dream as a game: a deterministic TypeScript engine owns state and rules; a hosted LLM only maps free text to actions and narrates results. Docs are set up; no code yet.
+Rebuild Loki's Dream as a game: a deterministic TypeScript engine owns state and rules; Claude only maps free text to actions and narrates results. Design decisions are settled and the first-playable plan is written. No code yet.
 
 ## Recent Changes (files touched)
 
-- `main` cleared on 2026-12-22 (`c5445b9`); Flutter version archived on branch `archive/flutter-v1` and tag `flutter-v1-final`.
-- `CLAUDE.md`: placeholders filled (architecture with an `src/llm` layer, project rules).
-- `doc/GAME_DESIGN.md`: first design doc from the brief; user decisions `[CONFIRMED]`, brief open questions `[OPEN]`.
-- Portfolio: `../docs/ideas/lokis-dream.md` set to `active`; `../docs/ideas/README.md` row and changelog updated.
+- `doc/GAME_DESIGN.md`: the seven open decisions are now `[CONFIRMED]`; the remaining rules and all numbers are `[PROVISIONAL]`.
+- `doc/plans/2026-12-22-first-playable.md`: new, 17 steps, all `todo`.
+- `CLAUDE.md`: `src/llm` and harness rules clarified (SDK only in `src/llm/anthropic.ts`, template narration, no JSON repair).
+- Portfolio (outside this repo): `../docs/ideas/lokis-dream.md` and `../docs/ideas/README.md`.
 
 ## Active Decisions / Constraints
 
-- Decided by the user: hybrid story arc, unmappable free text becomes an "improvise" check (no LLM judge), light RPG layer, one preset world first, resurrection penalty applied by code, bring-your-own key, local saves, no Firebase/auth.
-- Never commit `.env` or any API key (the first version leaked one; the user has revoked it).
-- Numbers are not set; anything proposed is `[PROVISIONAL]`.
-- Preset worlds must be original (no existing work's world, characters or names).
-- Same repo as v1; read carry-over code with `git show flutter-v1-final:<path>`, never check out the tag here.
+- Provider: Claude, bring your own key. Haiku 5.5 understands and extracts facts, Sonnet 5.6 narrates (a setting). Estimated 1.2 cents a turn, not measured.
+- First world: The Ebb Doors (original). Six beats, three endings, a tide clock on every dive.
+- 11 actions, 9 archetypes, authored choice labels. Improvise is one difficulty step harder, with a complication on failure.
+- Narration check: keywords, then a cheap model lists facts and code compares. One retry, then template text.
+- The game must be fully playable without a key (Step 12) before any model call is written.
+- Never commit `.env` or any API key. Tests never call a real model.
+- Read v1 code with `git show flutter-v1-final:<path>`; never check out the tag here.
 
 ## Exact Next Step
 
-User decides the open questions in `doc/GAME_DESIGN.md` section 14 (models for understand/narrate, first world and its key beats, action list, improvise scoring, narration check). Then the planner (Opus) writes `doc/plans/<date>-first-playable.md` for approval. Do not write code before the plan is approved.
+The user approves the plan, including defaults D1 to D6 in its section 3. Then implement Step 1 (scaffold and architecture test) in a fresh worktree. Do not write code before the approval.
