@@ -71,6 +71,47 @@ describe('beats', () => {
   })
 })
 
+describe('an open decision', () => {
+  const ids = (state: GameState, world: WorldDef = TEST_WORLD): string[] => {
+    buildScene(state, world, state.scene.locationId)
+    return state.scene.options.map((option) => option.id)
+  }
+
+  it('stays on offer after later beats, and after leaving and coming back', () => {
+    // No endings here: one with the same archetype would rightly take its place.
+    const world: WorldDef = { ...TEST_WORLD, options: TEST_WORLD.options.filter((option) => option.ending === null) }
+    const state = gameAt('quay', (s) => { s.beat.index = 3 }, world)
+    for (let i = 0; i < 40; i += 1) expect(ids(state, world)).toContain('a:tellKeeper')
+    buildScene(state, world, 'shed')
+    buildScene(state, world, 'quay')
+    expect(state.scene.options.map((option) => option.id)).toContain('a:tellKeeper')
+  })
+
+  it('is not offered before its beat', () => {
+    expect(ids(gameAt('quay', (s) => { s.beat.index = 1 }))).not.toContain('a:tellKeeper')
+  })
+
+  it('goes once an alternative to it is taken', () => {
+    const world: WorldDef = {
+      ...TEST_WORLD,
+      options: TEST_WORLD.options.map((option) =>
+        option.id === 'tellKeeper' ? { ...option, excludes: ['debt:fled'] } : option),
+    }
+    const state = gameAt('quay', (s) => { s.beat.index = 2 }, world)
+    expect(ids(state, world)).toContain('a:tellKeeper')
+    state.flags['debt:fled'] = 1
+    expect(ids(state, world)).not.toContain('a:tellKeeper')
+  })
+
+  it('never crowds out an ending', () => {
+    // The open decision shares an archetype with one of the three endings.
+    const state = gameAt('quay', (s) => { s.beat.index = 3 })
+    for (let i = 0; i < 100; i += 1) {
+      expect(ids(state)).toEqual(expect.arrayContaining(['a:closeDoor', 'a:openDoor', 'a:claimDoor']))
+    }
+  })
+})
+
 describe('decisions and endings', () => {
   const choose = (state: GameState, id: string): GameState => {
     for (let i = 0; i < 100 && !state.scene.options.some((option) => option.id === id); i += 1) {

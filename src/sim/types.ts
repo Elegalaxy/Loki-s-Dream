@@ -169,8 +169,13 @@ export interface AuthoredOption {
   label: string
   /** Its own damage on a poor roll, scaled by tier like an enemy's. */
   damage: { min: number; max: number } | null
-  /** A decision recorded when the choice succeeds. The choice is then no longer offered. */
+  /**
+   * A decision recorded when the choice succeeds. The choice is then no longer
+   * offered. Until then it stays on offer from its beat onward.
+   */
   setsFlag: string | null
+  /** Not offered once any of these flags is set, e.g. the other side of a decision. */
+  excludes?: string[]
   /** The ending reached when the choice succeeds. */
   ending: string | null
 }

@@ -1,7 +1,8 @@
 // The scene and its choices (design section 6). Every legal option is gathered
 // from general rules and from the choices written for the place and beat. Then
 // 3 to 5 with different archetypes are picked: quiet scenes keep an aggressive
-// and a cautious anchor, and a beat's own choices come first.
+// and a cautious anchor, and story choices come first: endings, then open
+// decisions, then the current beat's own.
 
 import { assess } from './assess.ts'
 import { CHOICES_MAX_QUIET, CHOICES_MAX_TENSE, NO_CHANCE_ACTIONS } from './constants.ts'
@@ -17,6 +18,27 @@ export const optionId = (authored: AuthoredOption): string => `a:${authored.id}`
 
 export const currentBeat = (state: GameState, world: WorldDef): string | null =>
   world.beats[state.beat.index - 1]?.id ?? null
+
+/**
+ * Whether a written choice is open now. A decision stays open from its beat
+ * onward until it, or an alternative to it, is taken: the story must not move
+ * past it unasked. Any other choice tied to a beat lasts only while that beat
+ * is the current one.
+ */
+function inPlay(state: GameState, world: WorldDef, option: AuthoredOption): boolean {
+  const decided = [option.setsFlag, ...(option.excludes ?? [])]
+  if (decided.some((flag) => flag !== null && state.flags[flag])) return false
+  if (option.beat === null) return true
+  if (option.setsFlag === null || option.ending !== null) return option.beat === currentBeat(state, world)
+  const from = world.beats.findIndex((beat) => beat.id === option.beat)
+  return from >= 0 && from < state.beat.index
+}
+
+const isStory = (option: AuthoredOption): boolean =>
+  option.beat !== null || option.setsFlag !== null || option.ending !== null
+
+/** Endings, then open decisions, then the rest of the beat's choices. */
+const storyRank = (option: AuthoredOption): number => (option.ending !== null ? 0 : option.setsFlag !== null ? 1 : 2)
 
 interface Candidate {
   id: string
@@ -107,18 +129,13 @@ export function buildScene(state: GameState, world: WorldDef, locationId: string
   state.scene = scene
   if (state.phase !== 'play') return scene
 
-  const beat = currentBeat(state, world)
-  const here = world.options.filter(
-    (option) =>
-      option.locationId === locationId &&
-      (option.beat === null || option.beat === beat) &&
-      (option.setsFlag === null || !state.flags[option.setsFlag]),
-  )
+  const here = world.options.filter((option) => option.locationId === locationId && inPlay(state, world, option))
   const authored = (option: AuthoredOption): Candidate =>
     ({ id: optionId(option), archetype: option.archetype, intent: option.intent, authored: option, key: null })
   const legal = (candidate: Candidate): boolean => planAction(state, world, candidate.intent).ok
-  const story = here.filter((option) => option.beat !== null).map(authored).filter(legal)
-  const rest = [...here.filter((option) => option.beat === null).map(authored), ...general(state, scene)].filter(legal)
+  // Story choices are offered first and in this order, so none is left to chance.
+  const story = here.filter(isStory).sort((a, b) => storyRank(a) - storyRank(b)).map(authored).filter(legal)
+  const rest = [...here.filter((option) => !isStory(option)).map(authored), ...general(state, scene)].filter(legal)
   if (story.length > 0) scene.mood = 'forced'
 
   const max = scene.mood === 'quiet' ? CHOICES_MAX_QUIET : CHOICES_MAX_TENSE
