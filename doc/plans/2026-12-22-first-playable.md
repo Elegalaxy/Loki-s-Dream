@@ -342,7 +342,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 14: Narration and the two-pass check
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: `narrate`, `extract` and `check`. 38 labelled passages (17 good, 21 bad) behave as labelled with a hand-written extraction list, every path ends in shown text, and the state hash never changes. How often a real model is rejected, and how well it extracts, are not verified. The keyword pass matches names, people's first or last names and creature aliases only; place and item aliases are ordinary words and are left to extraction. Content now says who may be remembered and what the city is called.
 - Depends on: 13
 - Files: `src/llm/{narrate,check,extract}.ts` and tests
 - What changes: the narrate prompt has the bible and voice rules as stable system text; the user text has the summary, the last 3 prose turns, the scene and the facts. `checkKeywords` and `compareFacts` return named violations. `narrateTurn` runs the retry and fallback flow from 2.4 and reports which path it took.

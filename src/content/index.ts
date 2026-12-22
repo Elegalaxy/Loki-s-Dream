@@ -18,6 +18,10 @@ export interface WorldContent {
   bible: string
   /** Named in the bible, but with no rules of their own. */
   factions: string[]
+  /** People the narrator may name from memory when they are not there. */
+  remembered: string[]
+  /** What the whole city is called, a fair answer to where a passage ends up. */
+  cityNames: string[]
 }
 
 export const ebbDoors: WorldContent = {
@@ -44,4 +48,6 @@ export const ebbDoors: WorldContent = {
   story,
   bible,
   factions: ['Licensing Office', 'Snuffers', 'Divers', 'Carrow Quay'],
+  remembered: ['ness'],
+  cityNames: ['Carrow Quay', 'the city', 'the quay'],
 }
