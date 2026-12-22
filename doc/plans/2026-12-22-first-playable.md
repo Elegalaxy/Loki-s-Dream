@@ -333,7 +333,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 13: LLM interface, fake client and understand
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: `client`, `models`, `fake` and `understand`, with about 50 scripted cases and a whole game played through the fake to an ending. Only listed ids reach the engine; `needs` is a closed list; a target that is not listed counts as invalid, so it ends as a goalless improvisation that costs a turn. No real model call has been made.
 - Depends on: 12
 - Files: `src/llm/{client,models,fake,understand}.ts` and tests
 - What changes: `LlmClient.complete(request) → reply`, with a role, model, stable system text, user text, optional JSON schema, limits and an abort signal. Replies carry usage or a typed error (`auth`, `credit`, `rateLimit`, `network`, `timeout`, `refusal`, `truncated`, `badOutput`). `fake.ts` replays scripted replies and records requests. The understand prompt keeps its system text and schema fixed for the whole world and puts scene ids in the user text, so caching works. `parseIntent` validates every field against the scene.

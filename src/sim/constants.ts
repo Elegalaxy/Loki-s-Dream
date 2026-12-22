@@ -144,3 +144,6 @@ export const BEAT_FALLBACK_TURNS = 10
 
 // Design section 13.2: the fact summary of what has happened.
 export const SUMMARY_MAX_WORDS = 300
+
+// Plan section 2.5: the longest free text a player can send.
+export const FREE_TEXT_MAX = 300

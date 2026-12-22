@@ -6,12 +6,13 @@
 import type { WorldContent } from '../content/index.ts'
 import { matchIntent } from '../llm/matcher.ts'
 import { loadSave, writeSave, type KeyValue, type LoadResult } from '../persist/save.ts'
+import { FREE_TEXT_MAX } from '../sim/constants.ts'
 import { createGame } from '../sim/game.ts'
 import type { Command, Danger, Intent, Stat } from '../sim/types.ts'
 import { debugLog } from './debug.ts'
 import { runCommand, type Session } from './turnRunner.ts'
 
-export const TEXT_LIMIT = 300
+export const TEXT_LIMIT = FREE_TEXT_MAX
 
 export interface Snapshot {
   /** Null on the start screen. */
