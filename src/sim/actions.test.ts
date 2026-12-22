@@ -90,6 +90,8 @@ function expectFactsToExplain(before: GameState, after: GameState, facts: Fact[]
   for (const flag of alarms) expected.flags[flag] = 1
   for (const [flag, count] of Object.entries(after.flags)) {
     if (flag.startsWith('taken:')) expected.flags[flag] = count
+    // A repeatable check marks what it has paid for, and only when it paid.
+    if (flag.startsWith('xp:') && facts.some((fact) => fact.kind === 'xp')) expected.flags[flag] = count
   }
 
   expect(after.scene.locationId).toBe(location)
@@ -155,7 +157,7 @@ describe('effects by tier, from critical success to critical failure', () => {
     ['take', CASES[2].action, CASES[2].setup, [['itemGained'], ['itemGained'], ['itemGained', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['salve', CASES[3].action, CASES[3].setup, [['itemUsed', 'heal'], ['itemUsed', 'heal', 'itemLost'], ['itemUsed', 'heal', 'itemLost', 'alarm'], ['alarm'], ['itemLost', 'alarm']]],
     ['tide glass', CASES[4].action, CASES[4].setup, [['itemUsed', 'tide', 'tide'], ['itemUsed', 'tide', 'itemLost', 'tide'], ['itemUsed', 'tide', 'itemLost', 'alarm', 'tide'], ['alarm', 'tide'], ['itemLost', 'alarm', 'tide']]],
-    ['investigate', CASES[5].action, CASES[5].setup, [['learned', 'learned'], ['learned'], ['learned', 'alarm'], ['alarm'], ['alarm', 'damage']]],
+    ['investigate', CASES[5].action, CASES[5].setup, [['learned', 'learned'], ['learned', 'learned'], ['learned', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['talk', CASES[6].action, CASES[6].setup, [['attitude', 'learned'], ['attitude', 'learned'], ['learned', 'alarm'], ['attitude'], ['attitude']]],
     ['rest', CASES[7].action, CASES[7].setup, [['heal'], ['heal'], ['heal', 'alarm'], ['heal', 'alarm'], ['heal', 'alarm']]],
   ]

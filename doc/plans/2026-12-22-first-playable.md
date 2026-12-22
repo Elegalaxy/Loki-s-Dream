@@ -69,8 +69,8 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Chance | 50 + 8 × stat + 10 (skill) + 10 (item) + difficulty, clamped to 5–95 |
 | Difficulty steps | easy +15, normal 0, hard −15, extreme −30. Improvise moves one step harder; from extreme it goes to −45 |
 | Outcome of roll r (1–100), checked in this order | critical failure: r > 100 − max(2, ⌊(100 − chance) / 10⌋). Critical success: r ≤ ⌊chance / 10⌋. Success: r ≤ chance. Partial: r ≤ chance + 15. Otherwise failure |
-| Enemy threat (1–5) | Damage is uniform from 4 × threat to 8 × threat. Partial × 0.5, failure × 1, critical failure × 1.5, rounded down |
-| Enemy toughness | 1–4 hits. Success deals 1, critical 2, partial 1 |
+| Enemy threat (1–5) | Damage is uniform from 5 × threat to 10 × threat (4 to 8 before Step 10). Partial × 0.5, failure × 1, critical failure × 1.5, rounded down |
+| Enemy toughness | 1–3 hits. Success deals 1, critical 2, partial 1 |
 | Defend | Halves damage this turn, and the next action gets +10 |
 | Danger tier | From the exact chance of dying this turn (all rolls and damage values enumerated). Lethal ≥ 5%, catastrophic ≥ 40%. Risky: worst case ≥ 25 damage, or any chance of dying below 5%. Otherwise normal |
 | Deadly options | Some authored gambits carry their own damage, 60–90, so catastrophic choices exist outside low HP |
@@ -78,7 +78,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Tide out of time | 10 damage per turn, rising by 10 each turn, until you leave |
 | Rest | City +25 HP. Dive +15 HP |
 | Base difficulty | Easy: go, take, use item, rest. Normal: the others |
-| Non-combat costs (added in Step 4) | Enemies block `go`; `sneak` gets past them. A partial or worse rest, go or take, a partial sneak, and any failed sneak or investigate raise the alarm. A critical failure in go, sneak, take or investigate also deals 3–8 damage, never the last HP. Use item: critical success keeps the item, partial gets 50%, failure does nothing, critical failure loses it. Investigate: 2 clues on a critical success, 1 on success or partial. Rest heals the full amount at every tier |
+| Non-combat costs (added in Step 4) | Enemies block `go`; `sneak` gets past them. A partial or worse rest, go or take, a partial sneak, and any failed sneak or investigate raise the alarm. A critical failure in go, sneak, take or investigate also deals 3–8 damage, never the last HP. Use item: critical success keeps the item, partial gets 50%, failure does nothing, critical failure loses it. Investigate: 2 clues on a success or better, 1 on a partial. Rest heals the full amount at every tier |
 | Who strikes (added in Step 5) | One enemy per turn: the target of an attack, else the highest threat present. Defend braces at every tier. A flee that is struck down falls in the room it was leaving. Talk, investigate, take and use item draw no strike |
 | Tide details (added in Step 5) | Arriving at a door is free. Damage starts on the first action that costs more than is left. Closing a door bars entry from outside and loses what was dropped inside |
 | Place difficulty (added in Step 5) | A location may shift every check there, e.g. `hard` is one step harder than the action's base |
@@ -96,7 +96,7 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Experience (added in Step 8) | Partial counts as success. None for go, rest or a goalless improvise. Levels use the computed danger, not the raised improvise label. No experience on a turn you die |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
-| Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
+| Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. Talk, sneak, flee and defend pay once per target (defend: per place), since they can be repeated for ever (Step 10). 100 per level, cap 10 |
 | Level rewards | Stat point at 2, 4, 6, 8, 10 (stat maximum 5). Skill choice at 3, 5, 7, 9 |
 | Ranks | Unlit 1–2, Tallow 3–4, Brass 5–6, Silver 7–8, Storm 9–10 |
 | Survival reward | Lethal 50% modest. Catastrophic 100% mythic. At most one per scene |
@@ -104,8 +104,9 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Beat fallback | After 10 free city turns, the next beat comes to you |
 | Text limits | Free text 300 characters. Prose 60–130 words. Fact summary 300 words |
 | Model calls | Effort `low` for all three roles. `max_tokens`: understand and extract 1,024, narrate 2,048. Timeout 30 s, 1 SDK retry |
+| Harness bots (added in Step 10) | careful: follows the beats, does the debt job in the Toll Door, takes and searches where it passes (up to 3 tries), talks until it has the clue, rests or heals below 60 HP, avoids lethal fights. talker: careful, but talks to everyone 3 times in any manner. reckless: gambits and attacks, no healing. random: any offered choice, following the story 30% of turns. improviser: half random intents, half careful |
 
-Checked with a small script on 2026-12-22: with stat 2 and normal difficulty the chance is 66%, giving 6% critical success, 60% success, 15% partial, 16% failure and 3% critical failure. Average damage per exchange runs from 1.6 HP (threat 1) to 8.4 HP (threat 5). At full HP nothing is lethal; at 25 HP a threat-5 enemy is (15%). Late characters reach 87–95% on normal and hard checks, so later doors need hard and extreme ones.
+Checked with a small script on 2026-12-22: with stat 2 and normal difficulty the chance is 66%, giving 6% critical success, 60% success, 15% partial, 16% failure and 3% critical failure. With the Step 10 damage numbers, average damage per exchange runs from 2.1 HP (threat 1) to 10.5 HP (threat 5). At full HP nothing is lethal; at 25 HP a threat-5 enemy is (20%). Late characters reach 87–95% on normal and hard checks, so later doors need hard and extreme ones.
 
 ### 2.6 Content: The Ebb Doors
 
@@ -295,7 +296,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 10: Headless harness and first balance pass
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: harness with five bots. Over 500 runs each (seed x): no crash or stuck run; careful 97.8 turns and 0.30 deaths, talker 93.1 and 0.32, reckless 4.57 deaths; every ending and archetype appears; lethal actions killed within 1.3 points of the computed chance. Improvise succeeds less often than listed actions (49-54% against 77-78%). Numbers changed and the once-per-target experience rule are in 2.5. Bot behaviour is in 2.5.
 - Depends on: 9
 - Files: `src/harness/{cli,args,bots,run}.ts` and tests, `src/sim/constants.ts`, content numbers
 - What changes: `npm run sim -- --runs 500 --bot all --seed x`. Bots: random, careful, reckless, talker, and an improviser that sends random valid and invalid intents. The report has turns, deaths, level at the end, endings, stuck runs, chance and danger spread, archetype frequency and reward counts. `--trace` prints one run with template text.

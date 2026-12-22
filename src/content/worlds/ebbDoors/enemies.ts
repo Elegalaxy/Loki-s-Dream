@@ -8,10 +8,10 @@ const enemy = (id: string, name: string, aliases: string[], threat: number, toug
 
 export const enemies: Record<string, EnemyDef> = Object.fromEntries([
   enemy('siltCrab', 'silt crab', ['crab', 'silt crabs'], 1, 1),
-  enemy('drownedPorter', 'drowned porter', ['porter'], 2, 2),
-  enemy('mirrorEel', 'mirror eel', ['eel'], 2, 2),
-  enemy('doorLeech', 'door leech', ['leech'], 3, 2),
-  enemy('bellWraith', 'bell wraith', ['wraith'], 3, 3),
-  enemy('lamplessDiver', 'lampless diver', ['lampless'], 4, 3),
-  enemy('undertow', 'Undertow', ['the undertow'], 5, 4),
+  enemy('drownedPorter', 'drowned porter', ['porter'], 2, 1),
+  enemy('mirrorEel', 'mirror eel', ['eel'], 2, 1),
+  enemy('doorLeech', 'door leech', ['leech'], 3, 1),
+  enemy('bellWraith', 'bell wraith', ['wraith'], 3, 2),
+  enemy('lamplessDiver', 'lampless diver', ['lampless'], 4, 2),
+  enemy('undertow', 'Undertow', ['the undertow'], 5, 3),
 ])

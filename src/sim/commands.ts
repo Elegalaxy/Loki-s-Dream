@@ -11,7 +11,7 @@ import { die, surviveReward } from './death.ts'
 import { harm, succeeded, tickStatus, type ActionRule } from './effects.ts'
 import { complicate } from './improvise.ts'
 import { planAction } from './plan.ts'
-import { awardXp, checkXp, learnSkillProblem, spendPointProblem } from './progress.ts'
+import { awardCheckXp, learnSkillProblem, spendPointProblem } from './progress.ts'
 import { buildScene, optionId } from './scene.ts'
 import { alarmFlag, rewardedFlag } from './place.ts'
 import { nextInt } from './rng.ts'
@@ -179,7 +179,8 @@ export function applyCommand(state: GameState, world: WorldDef, command: unknown
   if (!died) {
     facts.push(...surviveReward(draft, world, danger))
     if (authored) facts.push(...tellStory(draft, authored, tier))
-    facts.push(...awardXp(draft, checkXp(as?.action ?? null, tier, danger)))
+    // Defend has no target of its own, so it is counted by the place it was done in.
+    facts.push(...awardCheckXp(draft, as?.action === 'defend' ? { ...as, target: null } : as, here, tier, danger))
   }
   if (draft.phase === 'play') facts.push(...advanceBeat(draft, world))
   draft.turn += 1

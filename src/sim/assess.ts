@@ -5,7 +5,7 @@
 import { chanceFor } from './checks.ts'
 import { damagePercent } from './combat.ts'
 import { ENEMY_DAMAGE_MAX_PER_THREAT, ENEMY_DAMAGE_MIN_PER_THREAT, HP_MAX } from './constants.ts'
-import { dangerFor, type DamageRange, type Hazard } from './danger.ts'
+import { dangerFor, deathChance, type DamageRange, type Hazard } from './danger.ts'
 import type { ActionRule } from './effects.ts'
 import { raiseDanger } from './improvise.ts'
 import { tideDamage } from './tide.ts'
@@ -17,6 +17,8 @@ export interface Assessment {
   danger: Danger
   /** What the player is shown: one tier higher for an improvised action. */
   label: Danger
+  /** The exact chance from 0 to 1 that this turn kills, for the harness to check. */
+  dying: number
 }
 
 /** `as` and `rule` carry the effects; `intent` is what was asked and sets the chance. */
@@ -49,5 +51,6 @@ export function assess(
     heals[tier] = Math.min(gains.heal, HP_MAX - state.player.hp)
   }
   const danger = dangerFor(state.player.hp, chance, hazard, heals)
-  return { chance, danger, label: intent.action === 'improvise' ? raiseDanger(danger) : danger }
+  const dying = deathChance(state.player.hp, chance, hazard, heals)
+  return { chance, danger, label: intent.action === 'improvise' ? raiseDanger(danger) : danger, dying }
 }

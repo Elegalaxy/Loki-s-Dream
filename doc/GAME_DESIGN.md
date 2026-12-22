@@ -50,7 +50,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[CONFIRMED]` Light RPG: level and rank, 4 stats, a few skills, inventory, danger levels on choices. Balance is testable with a headless harness.
 - `[PROVISIONAL]` Four stats, 1 to 5: Might (force, damage), Agility (dodge, stealth, speed), Wits (investigation, planning), Presence (talk, intimidate, charm). A new character has 1 in each and 4 points to spend, at most 3 in one stat. HP is separate: 100 to start, 100 maximum.
 - `[PROVISIONAL]` Skills: six, each +10 to one kind of check. You choose one at levels 3, 5, 7 and 9. You gain a stat point at levels 2, 4, 6, 8 and 10.
-- `[PROVISIONAL]` Experience comes from beats and successful checks, more for riskier ones. 100 per level, level cap 10. Rank is a named tier tied to level bands; the names belong to the world.
+- `[PROVISIONAL]` Experience comes from beats and successful checks, more for riskier ones. A kind of check that can be repeated for ever (talk, sneak, flee, defend) pays only the first time it succeeds on a target. 100 per level, level cap 10. Rank is a named tier tied to level bands; the names belong to the world.
 
 ## 6. Choices, archetypes and danger
 

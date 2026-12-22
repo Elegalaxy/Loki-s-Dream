@@ -20,6 +20,13 @@ describe('experience', () => {
     expect(act(gameAt('quay'), intent('investigate'), 'failure').state.player.xp).toBe(0)
   })
 
+  it('pays once per target for what can be repeated for ever', () => {
+    const talk = intent('talk', { target: 'keeper', manner: 'ask' })
+    const first = act(gameAt('quay'), talk, 'success').state
+    expect(first.player.xp).toBe(5)
+    expect(act(first, talk, 'success').state.player.xp).toBe(5)
+  })
+
   it('gives stat points at even levels, skills at odd ones from 3, and stops at 10', () => {
     const state = gameAt('quay')
     const facts = awardXp(state, 450)

@@ -65,8 +65,8 @@ export const STATUS_CHECK_MODIFIERS: Record<string, number> = {
 }
 
 // Design section 6: enemy damage and danger tiers.
-export const ENEMY_DAMAGE_MIN_PER_THREAT = 4
-export const ENEMY_DAMAGE_MAX_PER_THREAT = 8
+export const ENEMY_DAMAGE_MIN_PER_THREAT = 5
+export const ENEMY_DAMAGE_MAX_PER_THREAT = 10
 /** Percent of the rolled damage taken at each outcome. */
 export const ENEMY_DAMAGE_PERCENT = { partial: 50, failure: 100, critFailure: 150 } as const
 
@@ -85,7 +85,7 @@ export const REST_HEAL = { city: 25, dive: 15 } as const
 export const TALK_ATTITUDE = { critSuccess: 2, success: 1, partial: 0, failure: -1, critFailure: -2 } as const
 export const ATTITUDE_MIN = -3
 export const ATTITUDE_MAX = 3
-export const INVESTIGATE_CLUES = { critSuccess: 2, success: 1, partial: 1, failure: 0, critFailure: 0 } as const
+export const INVESTIGATE_CLUES = { critSuccess: 2, success: 2, partial: 1, failure: 0, critFailure: 0 } as const
 /** Percent of an item's effect that a partial success gets. */
 export const USE_ITEM_PARTIAL_PERCENT = 50
 
@@ -131,6 +131,8 @@ export const NO_CHANCE_ACTIONS: readonly ActionKind[] = ['go', 'rest']
 // Design section 5: experience and levels.
 export const XP_BEAT = 60
 export const XP_CHECK: Record<Danger, number> = { normal: 5, risky: 12, lethal: 30, catastrophic: 30 }
+/** These can be repeated for ever, so each pays once per target (per place for defend). */
+export const XP_ONCE_ACTIONS: readonly ActionKind[] = ['talk', 'sneak', 'defend', 'flee']
 export const XP_PER_LEVEL = 100
 export const LEVEL_CAP = 10
 export const STAT_POINT_LEVELS: readonly number[] = [2, 4, 6, 8, 10]

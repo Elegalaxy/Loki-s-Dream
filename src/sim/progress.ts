@@ -9,15 +9,26 @@ import {
   STAT_MAX,
   STAT_POINT_LEVELS,
   XP_CHECK,
+  XP_ONCE_ACTIONS,
   XP_PER_LEVEL,
 } from './constants.ts'
 import { succeeded } from './effects.ts'
-import { STATS, type ActionKind, type Danger, type Fact, type GameState, type Stat, type Tier, type WorldDef } from './types.ts'
+import { STATS, type ActionKind, type Danger, type Fact, type GameState, type Intent, type Stat, type Tier, type WorldDef } from './types.ts'
 
 /** `action` is what the check carried out; null is an improvisation with no goal. */
 export function checkXp(action: ActionKind | null, tier: Tier, danger: Danger): number {
   if (action === null || NO_CHANCE_ACTIONS.includes(action) || !succeeded(tier)) return 0
   return XP_CHECK[danger]
+}
+
+/** Experience for a turn's check, marking a repeatable one so that it pays only once. */
+export function awardCheckXp(draft: GameState, as: Intent | null, from: string, tier: Tier, danger: Danger): Fact[] {
+  const amount = checkXp(as?.action ?? null, tier, danger)
+  if (as === null || amount === 0 || !XP_ONCE_ACTIONS.includes(as.action)) return awardXp(draft, amount)
+  const flag = `xp:${as.action}:${as.target ?? from}`
+  if (draft.flags[flag]) return []
+  draft.flags[flag] = 1
+  return awardXp(draft, amount)
 }
 
 export function awardXp(draft: GameState, amount: number): Fact[] {

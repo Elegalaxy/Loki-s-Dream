@@ -21,6 +21,7 @@
     "src/harness/**/*.ts",
     "src/sim/**/*.ts",
     "src/content/**/*.ts",
+    "src/llm/template.ts",
     "tests/**/*.ts"
   ]
 }
