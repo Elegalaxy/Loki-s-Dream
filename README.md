@@ -20,6 +20,12 @@ npm run dev       # then open the address Vite prints
 | `npm run typecheck` / `npm run lint` | TypeScript and oxlint. |
 | `npm run sim -- --runs 500 --bot all --seed x` | Headless balance run (about 15 minutes). |
 
+## Deploy
+
+Every push to `main` runs `.github/workflows/deploy.yml`: tests, build, then publish `dist/` to GitHub Pages. One-time setup in the GitHub repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+All project pages of one GitHub account share a web origin, so another page on that origin could read a saved key. Use a key with a low spend limit.
+
 ## Add your key (optional)
 
 1. Create a Claude API key in the Anthropic Console. Use one limited to a single workspace, with a spend limit and an expiry.
