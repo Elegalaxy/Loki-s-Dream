@@ -84,6 +84,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[CONFIRMED]` The engine rolls against stats and the danger level and applies the result in code, using the seeded named RNG streams.
 - `[PROVISIONAL]` Roll 1 to 100 against a chance: 50 + 8 per stat point + 10 for a fitting skill + 10 for a fitting item, plus or minus difficulty, clamped to 5–95.
 - `[PROVISIONAL]` Outcome tiers: critical success, success, partial (success with a cost), failure, critical failure. Each tier has an authored effect set per action, so the narrator is told exactly what happened.
+- `[PROVISIONAL]` Outside combat the cost of a poor roll is mostly a raised alarm (the next check there is one step harder). Enemies block walking past them; sneaking or fleeing gets by. The effects per action are in the plan (section 2.5).
 
 ## 10. Death and resurrection
 

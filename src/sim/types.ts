@@ -145,7 +145,11 @@ export interface WorldDef {
 
 // --- Play -------------------------------------------------------------------
 
-/** What a choice or free text asks for. */
+/**
+ * What a choice or free text asks for. `target` is what the action is aimed at:
+ * an exit (go, sneak), an NPC (talk), an item on the ground (take) or something
+ * present (investigate). `item` is the held item being used (use_item).
+ */
 export interface Intent {
   action: ActionKind
   target: string | null
@@ -206,6 +210,9 @@ export type Fact =
   | { kind: 'cheatedDeath'; reward: string | null }
   | { kind: 'impossible'; reason: string }
   | { kind: 'ending'; id: string }
+
+/** A refused command leaves the state unchanged. */
+export type CommandResult = { ok: true; turn: TurnResult } | { ok: false; reason: string }
 
 export interface TurnResult {
   turn: number

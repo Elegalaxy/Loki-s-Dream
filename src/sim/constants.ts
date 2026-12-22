@@ -75,3 +75,16 @@ export const LETHAL_DEATH_CHANCE = 0.05
 export const CATASTROPHIC_DEATH_CHANCE = 0.4
 /** Worst-case damage that makes a choice risky. */
 export const RISKY_DAMAGE = 25
+
+// Design section 9: what non-combat outcomes cost and give.
+/** A critical failure outside combat hurts this much. It never takes the last HP. */
+export const SCRAPE_DAMAGE_MIN = 3
+export const SCRAPE_DAMAGE_MAX = 8
+/** Rest heals this much at every tier; a poor roll draws attention instead. */
+export const REST_HEAL = { city: 25, dive: 15 } as const
+export const TALK_ATTITUDE = { critSuccess: 2, success: 1, partial: 0, failure: -1, critFailure: -2 } as const
+export const ATTITUDE_MIN = -3
+export const ATTITUDE_MAX = 3
+export const INVESTIGATE_CLUES = { critSuccess: 2, success: 1, partial: 1, failure: 0, critFailure: 0 } as const
+/** Percent of an item's effect that a partial success gets. */
+export const USE_ITEM_PARTIAL_PERCENT = 50

@@ -77,6 +77,8 @@ free text → understand → intent ─→ applyCommand → TurnResult + next sc
 | Tide budget | 12–16 turns per dive, set per door. Each action 1, rest 2 |
 | Tide out of time | 10 damage per turn, rising by 10 each turn, until you leave |
 | Rest | City +25 HP. Dive +15 HP |
+| Base difficulty | Easy: go, take, use item, rest. Normal: the others |
+| Non-combat costs (added in Step 4) | Enemies block `go`; `sneak` gets past them. A partial or worse rest, go or take, a partial sneak, and any failed sneak or investigate raise the alarm. A critical failure in go, sneak, take or investigate also deals 3–8 damage, never the last HP. Use item: critical success keeps the item, partial gets 50%, failure does nothing, critical failure loses it. Investigate: 2 clues on a critical success, 1 on success or partial. Rest heals the full amount at every tier |
 | Complication (improvise failure) | One seeded pick: tide −1, alarm +1 (next check here is one step harder), or attitude −1. Only those that apply |
 | NPC attitude | −3 to +3. Talk: critical +2, success +1, failure −1, critical failure −2 |
 | Experience | Beat 60. Successful check: normal 5, risky 12, lethal 30. 100 per level, cap 10 |
@@ -224,7 +226,8 @@ The prose transcript is stored beside the state in the save, not inside it.
 
 ### Step 4: Non-combat actions
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-22: applyCommand for go, take, use_item, investigate, talk, sneak and rest, each tested at all five tiers with forced rolls; changes are explained by facts, refused commands keep the hash, and the input is frozen in tests. Added a tide fact kind; effect choices are in section 2.5.
 - Depends on: 3
 - Files: `src/sim/{actions,commands}.ts` and tests
 - What changes: `applyCommand` for `go`, `take`, `use_item`, `investigate`, `talk`, `sneak` and `rest`. Each has an effect per outcome tier and emits facts. Validation covers targets, items, exits and phase.
