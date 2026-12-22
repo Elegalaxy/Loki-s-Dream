@@ -34,7 +34,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 
 ### 4.1 Contracts between engine and LLM
 
-- `[PROVISIONAL]` **Understand** input: the free text, plus the scene's visible targets, exits, and inventory (ids and names). Output: JSON `{ action, target, item, approach, goal, needs, confidence }`. The engine validates every field against the scene. Invalid output is retried once; after that, or at low confidence, the text becomes `improvise`.
+- `[PROVISIONAL]` **Understand** input: the free text, plus the scene's visible targets, exits, and inventory (ids and names). Output: JSON `{ action, target, item, manner, approach, goal, needs, absent, confidence }`. The engine validates every field against the scene. Invalid output is retried once; after that, or at low confidence, the text becomes `improvise`. `absent` is the name of something the player wants to act on that is not listed. Code looks it up in the world and the engine refuses it at no turn cost; a report naming something that is listed is invalid.
 - `[PROVISIONAL]` **Narrate** input: the engine's structured result, the scene facts, the world bible (cached), and the history (section 13.2). Output: prose only, under a length cap.
 - `[PROVISIONAL]` With no key, a failed call or no network, the game stays playable: template text narrates, authored labels name the choices, and free text goes through a small keyword matcher.
 
@@ -71,7 +71,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[CONFIRMED]` If the action is impossible in the world, code decides that, and the narrator explains why.
 - `[PROVISIONAL]` Approach to stat: force = Might, finesse = Agility, cunning = Wits, social = Presence.
 - `[PROVISIONAL]` "Any result the scene allows" is a closed list of goals: harm, evade, pass, learn, sway, obtain, protect. The engine checks that the scene has a target for that goal.
-- `[PROVISIONAL]` Impossible means the target or item is not in the scene, or the action needs an ability the player lacks (for example flight). An impossible action costs no turn.
+- `[PROVISIONAL]` Impossible means the target or item is not in the scene, or the action needs an ability the player lacks (for example flight). An impossible action costs no turn. This holds for typed text read by the model as well as by the keyword matcher, and for an improvisation aimed at something that is not there.
 - `[PROVISIONAL]` Free text that turns out lethal or worse asks for confirmation before the roll, because the player has not seen its danger label yet.
 
 ## 8. Action list

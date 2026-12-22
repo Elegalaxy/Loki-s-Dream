@@ -147,3 +147,6 @@ export const SUMMARY_MAX_WORDS = 300
 
 // Plan section 2.5: the longest free text a player can send.
 export const FREE_TEXT_MAX = 300
+
+/** Stands for a named thing that no world entry matches, so no scene can hold it (design section 7). */
+export const ABSENT_ID = '?'

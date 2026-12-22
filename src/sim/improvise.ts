@@ -37,8 +37,21 @@ export type Plan =
 
 const NO_EFFECT: ActionRule = { problem: () => null, apply: () => [] }
 
+/** Whether something with this id is in the scene to be aimed at. */
+function present(state: GameState, world: WorldDef, id: string): boolean {
+  const here = state.scene.locationId
+  return (
+    id === here ||
+    npcsAt(state, world, here).includes(id) ||
+    enemiesAt(state, world, here).some((enemy) => enemy.id === id) ||
+    itemsAt(state, world, here).includes(id) ||
+    openExits(state, world, here).includes(id)
+  )
+}
+
 export function planImprovise(state: GameState, world: WorldDef, intent: Intent): Plan {
   if (intent.item !== null && !state.player.items.includes(intent.item)) return { ok: false, reason: 'you are not carrying that' }
+  if (intent.target !== null && !present(state, world, intent.target)) return { ok: false, reason: 'that is not here' }
   if (intent.goal === undefined) return { ok: true, as: null, rule: NO_EFFECT }
 
   const action = GOAL_ACTION[intent.goal]

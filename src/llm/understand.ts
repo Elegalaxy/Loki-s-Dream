@@ -2,6 +2,11 @@
 // every field is checked against what the player can see, and nothing but a
 // well-formed Intent comes out. The engine still decides whether it is legal.
 //
+// When the player names something that is not listed, the model reports the name
+// in `absent`. The name is only looked up in the world and never passed on: the
+// intent carries the world's id, or ABSENT_ID for a name the world does not
+// know, and the engine refuses it at no cost.
+//
 // Invalid output is asked for once more. After that, on a refusal, or when the
 // model is unsure, the text becomes an improvisation with no goal, which can
 // gain nothing. With no model or a failed call, the keyword matcher reads it.
@@ -9,11 +14,11 @@
 // The system text and the schema never change, so they can be cached. Ids from
 // the scene go in the user text, and so does what the player typed, as data.
 
-import { FREE_TEXT_MAX } from '../sim/constants.ts'
+import { ABSENT_ID, FREE_TEXT_MAX } from '../sim/constants.ts'
 import { nameOf } from '../sim/labels.ts'
 import { ACTION_KINDS, APPROACHES, GOALS, MANNERS, type GameState, type Intent, type WorldDef } from '../sim/types.ts'
 import { ask, parseObject, type CallUsage, type JsonSchema, type LlmClient, type LlmError, type LlmRequest } from './client.ts'
-import { matchIntent } from './matcher.ts'
+import { matchIntent, normalize } from './matcher.ts'
 import { CALL_LIMITS, UNDERSTAND_MODEL } from './models.ts'
 
 /** Below this the model's reading is not trusted. */
@@ -27,6 +32,9 @@ export const IMPOSSIBLE_ABILITIES = [
   'flight', 'magic', 'teleportation', 'invisibility', 'control of time', 'superhuman strength',
 ] as const
 
+/** Longest name accepted in `absent`. */
+const ABSENT_MAX = 80
+
 const nullable = (schema: JsonSchema): JsonSchema => ({ anyOf: [schema, { type: 'null' }] })
 const oneOf = (values: readonly string[]): JsonSchema => ({ type: 'string', enum: [...values] })
 
@@ -38,6 +46,7 @@ const PROPERTIES: Record<string, JsonSchema> = {
   approach: nullable(oneOf(APPROACHES)),
   goal: nullable(oneOf(GOALS)),
   needs: { type: 'array', items: oneOf(IMPOSSIBLE_ABILITIES) },
+  absent: nullable({ type: 'string' }),
   confidence: { type: 'number' },
 }
 
@@ -66,7 +75,8 @@ Actions, and what target must be:
 - improvise: anything else. approach: force, finesse, cunning or social. goal: what the player is after (harm, evade, pass, learn, sway, obtain, protect), or null when nothing in the scene could give it. target: any listed id or null. item: a carried item id or null.
 
 Rules:
-- Use only ids listed in the scene. If the player means something that is not listed, choose improvise with target null and goal null.
+- Use only ids listed in the scene.
+- absent: when the player wants to act on a particular person, creature, thing or place that is not listed in the scene, write what the player called it, and give the action they are after with target and item null for that thing. Otherwise null. Never use absent for something listed, or for scenery a listed place would hold.
 - needs: list a power only if the action cannot be done without it, otherwise an empty list.
 - manner is null unless the action is talk. approach and goal are null unless it is improvise.
 - confidence: from 0 to 1, how sure you are that this is what the player meant.`
@@ -120,6 +130,18 @@ export function understandRequest(world: WorldDef, state: GameState, text: strin
 
 export type Parsed = { ok: true; intent: Intent; confidence: number } | { ok: false; reason: string }
 
+/** The world ids a written name can mean, by name or alias. */
+function worldIds(world: WorldDef, written: string): { id: string; item: boolean }[] {
+  const plain = (name: string): string => normalize(name).replace(/^(?:(?:the|a|an|my|your|some) )+/, '')
+  const wanted = plain(written)
+  const tables = [world.locations, world.npcs, world.enemies, world.items, world.doors]
+  return tables.flatMap((table) =>
+    Object.values(table)
+      .filter((entry) => [entry.name, ...entry.aliases].some((known) => plain(known) === wanted))
+      .map((entry) => ({ id: entry.id, item: table === world.items })),
+  )
+}
+
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   (list as readonly unknown[]).includes(value)
 
@@ -142,11 +164,11 @@ function targets(action: Intent['action'], seen: Visible): { ids: string[]; requ
 }
 
 /** The model's answer as an intent, or why it cannot be one. Unknown fields are never copied. */
-export function parseIntent(text: string, state: GameState): Parsed {
+export function parseIntent(text: string, state: GameState, world: WorldDef): Parsed {
   const raw = parseObject(text)
   if (raw === null) return { ok: false, reason: 'the answer was not a JSON object' }
   const bad = (reason: string): Parsed => ({ ok: false, reason })
-  const { action, target = null, item = null, manner = null, approach = null, goal = null, needs = [], confidence } = raw
+  const { action, target = null, item = null, manner = null, approach = null, goal = null, needs = [], absent = null, confidence } = raw
 
   if (!isOneOf(ACTION_KINDS, action)) return bad('action is not one of the listed actions')
   if (manner !== null && !isOneOf(MANNERS, manner)) return bad('manner is not one of the listed manners')
@@ -158,8 +180,24 @@ export function parseIntent(text: string, state: GameState): Parsed {
   if (typeof confidence !== 'number' || !(confidence >= 0 && confidence <= 1)) {
     return bad('confidence must be a number from 0 to 1')
   }
+  if (absent !== null && (typeof absent !== 'string' || absent.trim() === '' || absent.length > ABSENT_MAX)) {
+    return bad('absent must be a short name or null')
+  }
 
   const seen = visible(state)
+  if (absent !== null) {
+    const found = worldIds(world, absent)
+    const listed = [seen.place, ...seen.exits, ...seen.people, ...seen.enemies, ...seen.ground, ...seen.carried]
+    const doors = seen.exits.map((id) => world.locations[id].doorId)
+    if (found.some(({ id }) => listed.includes(id) || doors.includes(id))) {
+      return bad('absent names something that is listed, so use its id')
+    }
+    const asItem = action === 'use_item' || (action === 'improvise' && goal !== 'obtain' && found.some((entry) => entry.item))
+    const id = (asItem ? found.find((entry) => entry.item) : found[0])?.id ?? ABSENT_ID
+    const intent: Intent = { action, target: asItem ? null : id, item: asItem ? id : null }
+    return { ok: true, intent: detail(intent, manner, approach, goal, needs), confidence }
+  }
+
   const aim = targets(action, seen)
   if (target !== null && (typeof target !== 'string' || !aim.ids.includes(target))) {
     return bad('target is not a listed id that this action can be aimed at')
@@ -172,13 +210,24 @@ export function parseIntent(text: string, state: GameState): Parsed {
 
   const carries = action === 'use_item' || action === 'improvise'
   const intent: Intent = { action, target, item: carries ? item : null }
-  if (action === 'talk') intent.manner = manner ?? 'ask'
-  if (action === 'improvise') {
+  return { ok: true, intent: detail(intent, manner, approach, goal, needs), confidence }
+}
+
+/** The fields that go with the action. */
+function detail(
+  intent: Intent,
+  manner: Intent['manner'] | null,
+  approach: Intent['approach'] | null,
+  goal: Intent['goal'] | null,
+  needs: string[],
+): Intent {
+  if (intent.action === 'talk') intent.manner = manner ?? 'ask'
+  if (intent.action === 'improvise') {
     intent.approach = approach ?? 'cunning'
-    if (goal !== null) intent.goal = goal
+    if (goal) intent.goal = goal
   }
   if (needs.length > 0) intent.needs = [...new Set(needs)]
-  return { ok: true, intent, confidence }
+  return intent
 }
 
 export interface Understanding {
@@ -217,7 +266,7 @@ export async function understand(
       rejected = 'it was cut off or not in the asked form'
       continue
     }
-    const parsed = parseIntent(reply.text, state)
+    const parsed = parseIntent(reply.text, state, world)
     if (!parsed.ok) {
       failure = 'invalid'
       rejected = parsed.reason

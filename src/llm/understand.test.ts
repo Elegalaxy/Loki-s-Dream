@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ebbDoors } from '../content/index.ts'
+import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
 import { stateHash } from '../sim/hash.ts'
 import type { GameState, Intent } from '../sim/types.ts'
@@ -26,7 +27,7 @@ function scene(): GameState {
 
 const answer = (patch: Record<string, unknown>): string =>
   JSON.stringify({
-    action: 'improvise', target: null, item: null, manner: null, approach: null, goal: null, needs: [], confidence: 0.9,
+    action: 'improvise', target: null, item: null, manner: null, approach: null, goal: null, needs: [], absent: null, confidence: 0.9,
     ...patch,
   })
 
@@ -150,6 +151,42 @@ describe('a reading that is refused', () => {
   })
 })
 
+describe('something that is not here', () => {
+  it.each<[string, Record<string, unknown>, Intent]>([
+    ['an enemy elsewhere', { action: 'attack', absent: 'the Undertow' }, plain('attack', 'undertow')],
+    ['a creature the world does not know', { action: 'attack', absent: 'kraken' }, plain('attack', '?')],
+    ['an item not carried', { action: 'use_item', absent: 'storm glass' }, plain('use_item', null, 'stormGlass')],
+    ['a made-up item', { action: 'use_item', absent: '<b>laser</b>' }, plain('use_item', null, '?')],
+    ['an improvisation on it', { action: 'improvise', goal: 'harm', absent: 'dragon' }, { ...plain('improvise', '?'), approach: 'cunning', goal: 'harm' }],
+  ])('passes on %s for the engine to refuse at no turn cost', async (_case, reply, expected) => {
+    const result = await run('do it', [answer(reply)])
+    expect(result).toMatchObject({ source: 'model', calls: 1 })
+    expect(result.intent).toEqual(expected)
+
+    const state = scene()
+    const applied = applyCommand(state, world, { type: 'intent', intent: result.intent, confirmed: true })
+    expect(applied.state).toBe(state)
+    const { result: outcome } = applied
+    expect(!outcome.ok || outcome.turn?.facts.some((fact) => fact.kind === 'impossible')).toBe(true)
+  })
+
+  it.each<[string, string]>([
+    ['names something that is listed', answer({ action: 'attack', absent: 'silt crab' })],
+    ['is not a name', answer({ action: 'attack', absent: 7 })],
+    ['is too long', answer({ action: 'attack', absent: 'x'.repeat(200) })],
+  ])('does not trust a report that %s', async (_case, reply) => {
+    const result = await run('do it', [reply, reply])
+    expect(result).toMatchObject({ source: 'improvise', reason: 'invalid', calls: 2 })
+    expect(result.intent).toEqual(fallback)
+  })
+
+  it('still improvises when the model is unsure', async () => {
+    const result = await run('maybe', [answer({ action: 'attack', absent: 'kraken', confidence: 0.1 })])
+    expect(result).toMatchObject({ source: 'improvise', reason: 'lowConfidence' })
+    expect(result.intent).toEqual(fallback)
+  })
+})
+
 describe('the request', () => {
   it('keeps the system text and schema fixed and puts the scene and the player text in the user text', async () => {
     const client = createFakeClient([answer({ action: 'rest' }), answer({ action: 'rest' })])
@@ -179,6 +216,6 @@ describe('the request', () => {
     const before = stateHash(state)
     await understand(createFakeClient([answer({ action: 'attack', target: 'siltCrab' })]), world, state, 'hit')
     expect(stateHash(state)).toBe(before)
-    expect(parseIntent(answer({ action: 'rest' }), state).ok).toBe(true)
+    expect(parseIntent(answer({ action: 'rest' }), state, world).ok).toBe(true)
   })
 })
