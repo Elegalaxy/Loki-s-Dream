@@ -1,6 +1,6 @@
 // Rule numbers (design sections 5, 9 and 10; plan section 2.5). All provisional.
 
-import type { ActionKind, Approach, Danger, Difficulty, Goal, Stat } from './types.ts'
+import type { ActionKind, Approach, Danger, Difficulty, Goal, Stat, Tier } from './types.ts'
 
 // Design section 5: stats and HP.
 export const STAT_BASE = 1
@@ -95,6 +95,10 @@ export const ATTACK_HITS = { critSuccess: 2, success: 1, partial: 1, failure: 0,
 /** Percent of the usual enemy damage taken while defending. */
 export const DEFEND_DAMAGE_PERCENT = 50
 export const BRACED_TURNS = 1
+/** A sneak past enemies that fails is struck: percent of the usual damage, as for a failed flee. */
+export const SNEAK_DAMAGE_PERCENT = 100
+/** Tiers at which a sneak is not struck, though a flee would be. */
+export const SNEAK_SPARED_TIERS: readonly Tier[] = ['partial']
 
 // Design section 12: the tide clock.
 export const TIDE_COST = 1

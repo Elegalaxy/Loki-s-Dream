@@ -85,6 +85,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[PROVISIONAL]` Roll 1 to 100 against a chance: 50 + 8 per stat point + 10 for a fitting skill + 10 for a fitting item, plus or minus difficulty, clamped to 5–95.
 - `[PROVISIONAL]` Outcome tiers: critical success, success, partial (success with a cost), failure, critical failure. Each tier has an authored effect set per action, so the narrator is told exactly what happened.
 - `[PROVISIONAL]` Outside combat the cost of a poor roll is mostly a raised alarm (the next check there is one step harder). Enemies block walking past them; sneaking or fleeing gets by. The effects per action are in the plan (section 2.5).
+- `[PROVISIONAL]` (2026-12-28) Sneaking past enemies is a risk. A failed sneak is struck by the strongest of them at the full damage of a failed flee (a critical failure half as much again, plus the scrape). Sneak and flee stay different: a partial flee is hit, while a partial sneak slips by unhurt and only raises the alarm. The danger label counts the strike.
 
 ## 10. Death and resurrection
 

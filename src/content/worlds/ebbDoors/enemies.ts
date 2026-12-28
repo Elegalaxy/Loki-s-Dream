@@ -11,7 +11,7 @@ export const enemies: Record<string, EnemyDef> = Object.fromEntries([
   enemy('drownedPorter', 'drowned porter', ['porter'], 2, 1),
   enemy('mirrorEel', 'mirror eel', ['eel'], 2, 1),
   enemy('doorLeech', 'door leech', ['leech'], 3, 1),
-  enemy('bellWraith', 'bell wraith', ['wraith'], 3, 2),
-  enemy('lamplessDiver', 'lampless diver', ['lampless'], 4, 2),
-  enemy('undertow', 'Undertow', ['the undertow'], 5, 3),
+  enemy('bellWraith', 'bell wraith', ['wraith'], 3, 1),
+  enemy('lamplessDiver', 'lampless diver', ['lampless'], 4, 1),
+  enemy('undertow', 'Undertow', ['the undertow'], 5, 2),
 ])

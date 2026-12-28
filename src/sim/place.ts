@@ -38,7 +38,8 @@ export function npcsAt(state: GameState, world: WorldDef, locationId: string): s
 export function enemiesAt(state: GameState, world: WorldDef, locationId: string): EnemyState[] {
   return world.locations[locationId].enemies
     .filter((id) => !state.flags[downFlag(locationId, id)])
-    .map((id) => ({ id, hits: world.enemies[id].toughness - (state.flags[hurtFlag(locationId, id)] ?? 0) }))
+    // A wound saved under a tougher enemy still leaves it standing with one hit.
+    .map((id) => ({ id, hits: Math.max(1, world.enemies[id].toughness - (state.flags[hurtFlag(locationId, id)] ?? 0)) }))
 }
 
 export function openExits(state: GameState, world: WorldDef, locationId: string): string[] {

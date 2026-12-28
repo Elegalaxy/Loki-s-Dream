@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { assess } from './assess.ts'
 import { chanceFor, tierFor } from './checks.ts'
 import { applyCommand } from './commands.ts'
 import { TEST_STATS, TEST_WORLD } from './fixtures.ts'
 import { createGame } from './game.ts'
 import { buildScene } from './scene.ts'
 import { alarmFlag, itemsAt } from './place.ts'
+import { planAction } from './plan.ts'
 import { stateHash } from './hash.ts'
 import { createRng, nextInt } from './rng.ts'
 import { TIERS, type Fact, type GameState, type Intent, type Tier, type TurnResult } from './types.ts'
@@ -153,7 +155,7 @@ const kinds = (facts: Fact[]): string[] =>
 describe('effects by tier, from critical success to critical failure', () => {
   const table: [string, Case['action'], Case['setup'], string[][]][] = [
     ['go', CASES[0].action, CASES[0].setup, [['moved'], ['moved'], ['moved', 'alarm'], ['moved', 'alarm'], ['moved', 'alarm', 'damage']]],
-    ['sneak', CASES[1].action, CASES[1].setup, [['moved'], ['moved'], ['moved', 'alarm'], ['alarm'], ['alarm', 'damage']]],
+    ['sneak', CASES[1].action, CASES[1].setup, [['moved'], ['moved'], ['moved', 'alarm'], ['damage', 'alarm'], ['damage', 'alarm', 'damage']]],
     ['take', CASES[2].action, CASES[2].setup, [['itemGained'], ['itemGained'], ['itemGained', 'alarm'], ['alarm'], ['alarm', 'damage']]],
     ['salve', CASES[3].action, CASES[3].setup, [['itemUsed', 'heal'], ['itemUsed', 'heal', 'itemLost'], ['itemUsed', 'heal', 'itemLost', 'alarm'], ['alarm'], ['itemLost', 'alarm']]],
     ['tide glass', CASES[4].action, CASES[4].setup, [['itemUsed', 'tide', 'tide'], ['itemUsed', 'tide', 'itemLost', 'tide'], ['itemUsed', 'tide', 'itemLost', 'alarm', 'tide'], ['alarm', 'tide'], ['itemLost', 'alarm', 'tide']]],
@@ -197,6 +199,55 @@ describe('effects by tier, from critical success to critical failure', () => {
     const { after } = run(game('quay', (state) => { state.player.hp = 2 }), CASES[5].action, 'critFailure')
     expect(after.player.hp).toBe(1)
   })
+})
+
+describe('sneaking past enemies', () => {
+  const sneak = intent('sneak', { target: 'quay' })
+  const facing = (): GameState => weak('cave')
+  const damage = (facts: Fact[]): number[] => facts.flatMap((fact) => (fact.kind === 'damage' ? [fact.amount] : []))
+
+  it('is struck by the strongest on a failure, then raises the alarm', () => {
+    const { turn, after } = run(facing(), sneak, 'failure')
+    expect(kinds(turn.facts)).toEqual(['damage', 'alarm'])
+    // Threat 5 rolls 20 to 40.
+    expect(damage(turn.facts)[0]).toBeGreaterThanOrEqual(20)
+    expect(damage(turn.facts)[0]).toBeLessThanOrEqual(40)
+    expect(after.scene.locationId).toBe('cave')
+  })
+
+  it('adds the scrape to a harder blow on a critical failure', () => {
+    const [blow, scrape] = damage(run(facing(), sneak, 'critFailure').turn.facts)
+    expect(blow).toBeGreaterThanOrEqual(30)
+    expect(blow).toBeLessThanOrEqual(60)
+    expect(scrape).toBeGreaterThanOrEqual(3)
+    expect(scrape).toBeLessThanOrEqual(8)
+  })
+
+  it.each(['critSuccess', 'success', 'partial'] as const)('takes no damage on %s', (tier) => {
+    expect(damage(run(facing(), sneak, tier).turn.facts)).toEqual([])
+  })
+
+  it('costs only the alarm when nothing is there to strike', () => {
+    expect(kinds(run(weak('quay'), intent('sneak', { target: 'shed' }), 'failure').turn.facts)).toEqual(['alarm'])
+  })
+
+  it('kills as often as the odds say', () => {
+    const state = weak('cave', (s) => { s.player.hp = 25 })
+    const plan = planAction(state, TEST_WORLD, sneak)
+    if (!plan.ok) throw new Error(plan.reason)
+    const { dying } = assess(state, TEST_WORLD, sneak, plan.rule)
+    expect(dying).toBeGreaterThan(0.05)
+    const runs = 20_000
+    let deaths = 0
+    for (let i = 0; i < runs; i += 1) {
+      const { check, damage } = createRng(`sneak:${i}`)
+      state.rng.check = check
+      state.rng.damage = damage
+      const applied = applyCommand(state, TEST_WORLD, { type: 'intent', intent: sneak, confirmed: true })
+      if (applied.result.ok && applied.result.turn?.facts.some((fact) => fact.kind === 'died')) deaths += 1
+    }
+    expect(Math.abs(deaths / runs - dying)).toBeLessThan(0.01)
+  }, 30_000)
 })
 
 describe('what stays behind', () => {

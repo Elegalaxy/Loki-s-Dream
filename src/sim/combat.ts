@@ -1,5 +1,6 @@
 // Fighting (design section 8 and plan section 2.5). One enemy strikes per turn:
-// the target of an attack, otherwise the strongest one present. A clean success
+// the target of an attack, otherwise the strongest one present (also on a failed
+// sneak, see actions.ts). A clean success
 // takes nothing back, so damage follows the outcome tier.
 //
 // attack  deals hits; a partial or worse gets struck.
@@ -28,7 +29,7 @@ export function exitProblem(state: GameState, world: WorldDef, intent: Intent): 
 }
 
 /** The enemy with the highest threat, the first listed on a tie. */
-function strongest(state: GameState, world: WorldDef): string | null {
+export function strongest(state: GameState, world: WorldDef): string | null {
   let best: string | null = null
   for (const { id } of enemiesHere(state, world)) {
     if (best === null || world.enemies[id].threat > world.enemies[best].threat) best = id
@@ -42,7 +43,7 @@ export function damagePercent(tier: Tier, scale = 100): number {
   return (ENEMY_DAMAGE_PERCENT[tier] * scale) / 100
 }
 
-function strike(draft: GameState, world: WorldDef, enemy: string, tier: Tier, scale: number): Fact[] {
+export function strike(draft: GameState, world: WorldDef, enemy: string, tier: Tier, scale: number): Fact[] {
   const percent = damagePercent(tier, scale)
   if (percent === 0) return []
   const { threat } = world.enemies[enemy]
@@ -60,7 +61,8 @@ function hit(draft: GameState, world: WorldDef, enemy: string, hits: number): Fa
   if (hits === 0) return []
   const here = draft.scene.locationId
   const flag = hurtFlag(here, enemy)
-  const before = draft.flags[flag] ?? 0
+  // A wound saved under a tougher enemy still leaves it one hit to take.
+  const before = Math.min(draft.flags[flag] ?? 0, world.enemies[enemy].toughness - 1)
   const taken = Math.min(before + hits, world.enemies[enemy].toughness)
   const facts: Fact[] = [{ kind: 'enemyHit', enemy, hits: taken - before }]
   if (taken >= world.enemies[enemy].toughness) {

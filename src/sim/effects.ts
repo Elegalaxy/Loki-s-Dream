@@ -20,8 +20,8 @@ export interface ActionRule {
   /** A critical failure also scrapes. */
   scrapes?: boolean
   gains?(state: GameState, world: WorldDef, intent: Intent, tier: Tier): Gains
-  /** The enemy that hits back, and the percent of the usual damage it deals. */
-  strike?(state: GameState, world: WorldDef, intent: Intent): { enemy: string; percent: number } | null
+  /** The enemy that hits back, the percent of the usual damage it deals, and tiers it lets pass. */
+  strike?(state: GameState, world: WorldDef, intent: Intent): { enemy: string; percent: number; spares?: readonly Tier[] } | null
 }
 
 export const costly = (tier: Tier): boolean => tier === 'partial' || tier === 'failure' || tier === 'critFailure'

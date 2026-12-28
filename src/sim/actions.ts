@@ -5,7 +5,8 @@
 // Attack, defend and flee are in combat.ts.
 //
 // go     always arrives; partial or worse alarms the destination. Enemies block it.
-// sneak  gets past enemies; failure stays put and alarms this place.
+// sneak  gets past enemies; failure stays put, is struck by the strongest of them
+//        and alarms this place.
 // take   gets the item unless the roll fails.
 // use    critical success keeps the item; partial gets half; failure does nothing.
 // investigate, talk  reveal clues; talk also moves attitude.
@@ -18,10 +19,12 @@ import {
   HP_MAX,
   INVESTIGATE_CLUES,
   REST_HEAL,
+  SNEAK_DAMAGE_PERCENT,
+  SNEAK_SPARED_TIERS,
   TALK_ATTITUDE,
   USE_ITEM_PARTIAL_PERCENT,
 } from './constants.ts'
-import { attack, defend, exitProblem, flee } from './combat.ts'
+import { attack, defend, exitProblem, flee, strike, strongest } from './combat.ts'
 import { alarm, costly, heal, learn, move, succeeded, type ActionRule, type Gains } from './effects.ts'
 import { clueFlag, enemiesAt, itemsAt, npcsAt, takenFlag } from './place.ts'
 import type { Fact, GameState, Intent, WorldDef } from './types.ts'
@@ -49,13 +52,20 @@ const sneak: ActionRule = {
   moves: succeeded,
   scrapes: true,
   problem: exitProblem,
-  apply(draft, _world, intent, tier) {
+  strike(state, world) {
+    const enemy = strongest(state, world)
+    return enemy === null ? null : { enemy, percent: SNEAK_DAMAGE_PERCENT, spares: SNEAK_SPARED_TIERS }
+  },
+  apply(draft, world, intent, tier) {
     if (succeeded(tier)) {
       const facts = move(draft, intent.target!)
       if (tier === 'partial') facts.push(...alarm(draft, intent.target!))
       return facts
     }
-    return alarm(draft, draft.scene.locationId)
+    const enemy = strongest(draft, world)
+    const facts = enemy === null ? [] : strike(draft, world, enemy, tier, SNEAK_DAMAGE_PERCENT)
+    if (draft.player.hp > 0) facts.push(...alarm(draft, draft.scene.locationId))
+    return facts
   },
 }
 

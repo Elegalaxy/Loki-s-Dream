@@ -37,7 +37,7 @@ export function assess(
   const heals: Partial<Record<Tier, number>> = {}
   for (const tier of TIERS) {
     const sources: DamageRange[] = []
-    const percent = struck ? damagePercent(tier, struck.percent) : 0
+    const percent = struck && !struck.spares?.includes(tier) ? damagePercent(tier, struck.percent) : 0
     if (struck && percent > 0) {
       const { threat } = world.enemies[struck.enemy]
       sources.push({ min: ENEMY_DAMAGE_MIN_PER_THREAT * threat, max: ENEMY_DAMAGE_MAX_PER_THREAT * threat, percent })

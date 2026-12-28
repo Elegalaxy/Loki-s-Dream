@@ -1,11 +1,12 @@
 // The players the harness runs. Each looks at the state and returns the next
 // command, using only what a player could: the scene, its choices and free text.
 //
-// careful     does the five dives, searches where it passes, avoids deadly actions, heals and rests.
+// careful     does the five dives, searches where it passes, takes only small risks, heals and rests.
 // talker      the same, but talks to everyone at length, in every manner.
 // reckless    pushes on to the next beat, takes gambits, never heals.
 // random      picks any offered choice; now and then it follows the story.
 // improviser  half the time sends any intent at all, valid or not; else plays carefully.
+// sneaker     careful, but never fights: it always sneaks past enemies.
 
 import { assess } from '../sim/assess.ts'
 import { optionId } from '../sim/scene.ts'
@@ -24,7 +25,7 @@ import {
   type WorldDef,
 } from '../sim/types.ts'
 
-export const BOT_NAMES = ['random', 'careful', 'reckless', 'talker', 'improviser'] as const
+export const BOT_NAMES = ['random', 'careful', 'reckless', 'talker', 'improviser', 'sneaker'] as const
 export type BotName = (typeof BOT_NAMES)[number]
 
 /** How often, in percent, the random bot follows the story instead of picking any choice. */
@@ -36,6 +37,8 @@ const HURT = 60
 /** Below this HP a careful player backs out of a fight. */
 const WOUNDED = 35
 const TRIES = 3
+/** The chance of dying in one turn that a careful player still accepts. */
+export const ACCEPTED_RISK = 0.15
 
 export interface Memory {
   /** Attempts by key, so no bot repeats a failing action for ever. */
@@ -93,11 +96,31 @@ function can(ctx: BotContext, intent: Intent): boolean {
   return planAction(ctx.state, ctx.world, intent).ok
 }
 
-function deadly(ctx: BotContext, intent: Intent): boolean {
+/** The chance that doing this now kills; certain for what cannot be done at all. */
+function dying(ctx: BotContext, intent: Intent): number {
   const plan = planAction(ctx.state, ctx.world, intent)
-  if (!plan.ok) return false
-  const { danger } = assess(ctx.state, ctx.world, intent, plan.rule, plan.as ?? intent)
-  return danger === 'lethal' || danger === 'catastrophic'
+  return plan.ok ? assess(ctx.state, ctx.world, intent, plan.rule, plan.as ?? intent).dying : 1
+}
+
+/** A fight for a careful player: strike while the odds allow, else get out the safest way. */
+function fight(ctx: BotContext, step: string | null): unknown {
+  const { scene, player } = ctx.state
+  const attack = make('attack', { target: scene.enemies[0].id })
+  if (player.hp >= WOUNDED && dying(ctx, attack) < ACCEPTED_RISK) return send(ctx, attack)
+  const slip = step === null ? null : make('sneak', { target: step })
+  if (slip && dying(ctx, slip) < ACCEPTED_RISK) return send(ctx, slip)
+  const ways = scene.exits.flatMap((to) => [make('sneak', { target: to }), make('flee', { target: to })])
+  return send(ctx, safest(ctx, ways) ?? attack)
+}
+
+/** The one least likely to kill, the first listed on a tie. */
+function safest(ctx: BotContext, intents: Intent[]): Intent | null {
+  let best: { intent: Intent; risk: number } | null = null
+  for (const intent of intents) {
+    const risk = dying(ctx, intent)
+    if (best === null || risk < best.risk) best = { intent, risk }
+  }
+  return best?.intent ?? null
 }
 
 function tried(ctx: BotContext, key: string, limit = TRIES): boolean {
@@ -198,7 +221,7 @@ function idle(ctx: BotContext): unknown {
   return send(ctx, exit !== null && nextInt(ctx.rng, 0, 1) === 0 ? make('flee', { target: exit }) : make('defend'))
 }
 
-function careful(ctx: BotContext, talker: boolean): unknown {
+function careful(ctx: BotContext, talker: boolean, sneaker = false): unknown {
   const told = story(ctx)
   if (told) return told
   const { state, world } = ctx
@@ -211,13 +234,9 @@ function careful(ctx: BotContext, talker: boolean): unknown {
   const step = toward(ctx, goal)
 
   if (scene.enemies.length > 0) {
-    const target = scene.enemies[0].id
-    const attack = make('attack', { target })
-    const slip = step === null ? null : make('sneak', { target: step })
-    if (player.hp >= WOUNDED && !deadly(ctx, attack)) return send(ctx, attack)
-    if (slip && !deadly(ctx, slip)) return send(ctx, slip)
-    const out = scene.exits.find((to) => !deadly(ctx, make('flee', { target: to })))
-    return send(ctx, out === undefined ? make('defend') : make('flee', { target: out }))
+    if (!sneaker) return fight(ctx, step)
+    const ways = (step === null ? scene.exits : [step]).map((to) => make('sneak', { target: to }))
+    return send(ctx, safest(ctx, ways) ?? make('attack', { target: scene.enemies[0].id }))
   }
 
   if (state.dive && state.dive.tide <= 2) {
@@ -295,6 +314,7 @@ const BOTS: Record<BotName, (ctx: BotContext) => unknown> = {
   random,
   careful: (ctx) => careful(ctx, false),
   talker: (ctx) => careful(ctx, true),
+  sneaker: (ctx) => careful(ctx, false, true),
   reckless,
   improviser,
 }

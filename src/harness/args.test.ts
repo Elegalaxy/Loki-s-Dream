@@ -11,7 +11,7 @@ describe('the harness arguments', () => {
 
   it('takes all bots by default', () => {
     const parsed = parseArgs([])
-    expect(parsed.ok && parsed.args.bots).toHaveLength(5)
+    expect(parsed.ok && parsed.args.bots).toHaveLength(6)
   })
 
   it.each([[['--runs', '0']], [['--runs', 'many']], [['--bot', 'x']], [['--seed']], [['--speed', '2']]])('rejects %j', (argv) => {

@@ -102,7 +102,9 @@ Progress 2026-12-28: the debt job is a required choice and beat 3 waits. In 40 r
 **Done when:** every harness run that finishes has entered both doors, no bot is stuck, and the fixtures still play on.
 
 ### A2. Give sneaking real risk
-Status: `todo`. Depends on A1.
+Status: `done`. Depends on A1.
+
+Progress 2026-12-28: a failed sneak past enemies is struck, toughness lowered, the old-save trap clamped, `sneaker` bot added. The old saves play on.
 
 **Design:** a failed sneak past enemies is struck by the strongest one, at the full damage of a failed flee. A partial still slips by unhurt but raises the alarm. Sneak and flee stay different: a partial flee is hit, a partial sneak is not. Danger labels stay honest because the strike goes through the same odds code. No [CONFIRMED] rule changes.
 

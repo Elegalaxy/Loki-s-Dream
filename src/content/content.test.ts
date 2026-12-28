@@ -271,7 +271,9 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
         world.beats.findIndex((beat) => beat.id === o.beat) < state.beat.index,
     )
     const unsided = state.beat.index >= 4 && !state.flags['side:registrar'] && !state.flags['side:smuggler']
-    const goal = pending ? pending.locationId : unsided ? side : next ? next.trigger.locationId! : wanted.locationId
+    // Beat 5 can also come to a player waiting in the city, so the lantern may be owed.
+    const unfound = state.beat.index >= 5 && !state.flags['ness:rescued'] && !state.flags['ness:left']
+    const goal = pending ? pending.locationId : unsided ? side : unfound ? 'lampHollow' : next ? next.trigger.locationId! : wanted.locationId
     const step = stepToward(state, goal)
     const heal = state.player.items.find((id) => (world.items[id].use?.heal ?? 0) > 0)
     let intent: unknown

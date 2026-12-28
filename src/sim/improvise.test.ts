@@ -40,6 +40,22 @@ const GOAL_CASES: [Goal, () => GameState, () => GameState, string][] = [
   ['protect', () => weak('cave'), () => weak('quay'), 'status'],
 ]
 
+describe('improvising past enemies', () => {
+  const past = improvise('pass', { target: 'quay' })
+
+  it('carries the risk of a sneak', () => {
+    const hurt = (tier: 'partial' | 'failure'): boolean =>
+      act(weak('cave'), past, tier).facts.some((fact) => fact.kind === 'damage')
+    expect(hurt('failure')).toBe(true)
+    expect(hurt('partial')).toBe(false)
+  })
+
+  it('asks first when that strike could kill', () => {
+    const { result } = send(weak('cave', (s) => { s.player.hp = 25 }), past, false)
+    expect(result).toMatchObject({ ok: false, needsConfirm: { danger: 'catastrophic' } })
+  })
+})
+
 describe.each(GOAL_CASES)('improvising to %s', (goal, allowed, denied, effect) => {
   // 'pass' needs a scene with no open way at all, so it names one that is shut.
   const patch = goal === 'pass' ? { target: 'cave' } : {}
