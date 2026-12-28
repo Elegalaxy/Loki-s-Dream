@@ -265,7 +265,9 @@ Progress 2026-12-28: web-searched the twelve bare names (US search results only)
 **Done when:** checks pass and all twelve hashes hold.
 
 ### C2. World data, not exported
-Status: `todo`. Depends on C1.
+Status: `done`. Depends on C1.
+
+Progress 2026-12-28: seven data files and the test added under `src/content/worlds/threadcallerStation`; checks pass.
 
 **Files:** new `src/content/worlds/threadcallerStation/{locations,npcs,items,enemies,options,beats,templates}.ts` and `threadcallerStation.test.ts`
 
