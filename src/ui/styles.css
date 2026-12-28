@@ -228,7 +228,8 @@ dd { font-weight: 600; }
 /* A narrow header keeps room for the place's name beside the two buttons. */
 @media (max-width: 30rem) {
   .play header { gap: 0.4rem; }
-  .play header h1 { font-size: 1.1rem; }
+  /* A long place name takes two lines, inside the height of the buttons. */
+  .play header h1 { white-space: normal; font-size: 1rem; line-height: 1.2; }
   .play header button { padding: 0.4rem 0.5rem; }
 }
 
@@ -329,8 +330,6 @@ kbd {
   .choices li { height: 4.75rem; }
   .choice-meta { flex-wrap: wrap; row-gap: 0; }
   .result { height: 7rem; }
-  /* A long place name takes two lines, inside the height of the buttons. */
-  .play header h1 { white-space: normal; font-size: 1rem; line-height: 1.2; }
 }
 
 /* Room for six ways out, three rows of two or two rows of three, or five and a shut one. */

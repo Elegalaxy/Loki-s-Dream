@@ -78,6 +78,7 @@ export function Play({ content, store, session, snapshot, model, onSettings }: P
         <StoryLog opening={content.story.opening} transcript={transcript} writing={snapshot.writing} />
         <ChoiceList disabled={busy} options={options} onChoose={(optionId) => store.send({ type: 'choose', optionId })} />
         <FreeText
+          example={state.scene.exits.length > 0 ? called(world, state.scene.exits[0]).replace(/^The /, 'the ') : null}
           notice={snapshot.notice}
           reading={snapshot.reading}
           onSend={store.sendText}

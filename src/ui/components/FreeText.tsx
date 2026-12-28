@@ -6,6 +6,8 @@ import { useState, type FormEvent } from 'react'
 import { TEXT_LIMIT } from '../store.ts'
 
 interface Props {
+  /** A place that can be walked to from here, shown as the example. */
+  example: string | null
   notice: string | null
   /** The words being read, or null. */
   reading: string | null
@@ -13,7 +15,7 @@ interface Props {
   onStop: () => void
 }
 
-export function FreeText({ notice, reading, onSend, onStop }: Props) {
+export function FreeText({ example, notice, reading, onSend, onStop }: Props) {
   const [text, setText] = useState('')
   const submit = (event: FormEvent): void => {
     event.preventDefault()
@@ -32,7 +34,7 @@ export function FreeText({ notice, reading, onSend, onStop }: Props) {
           maxLength={TEXT_LIMIT}
           autoComplete="off"
           enterKeyHint="send"
-          placeholder="Say what you do: go to the hall"
+          placeholder={example === null ? 'Say what you do' : `Say what you do: go to ${example}`}
           onChange={(event) => setText(event.target.value)}
         />
         {reading === null ? (
