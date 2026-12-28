@@ -15,6 +15,7 @@ import { StatusPanel } from '../components/StatusPanel.tsx'
 import { StoryLog } from '../components/StoryLog.tsx'
 import type { ModelSnapshot } from '../modelService.ts'
 import { called } from '../names.ts'
+import { isNarrow } from '../narrow.ts'
 import type { Snapshot, Store } from '../store.ts'
 import type { Session } from '../turnRunner.ts'
 
@@ -32,6 +33,12 @@ export function Play({ content, store, session, snapshot, model, onSettings }: P
   const { state, transcript } = session
   const { options } = state.scene
   const busy = snapshot.reading !== null
+
+  // On a narrow screen the choices lie below the story, so each turn (and the
+  // first sight of the screen) goes back up to the state and the newest words.
+  useEffect(() => {
+    if (isNarrow()) window.scrollTo(0, 0)
+  }, [state.turn])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

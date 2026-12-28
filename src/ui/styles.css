@@ -282,9 +282,25 @@ kbd {
 .kind-diplomatic { color: var(--good); }
 .chance { min-width: 3.5rem; font-weight: 600; }
 
-/* On a narrow screen the text box's own words stand in for its label. */
+/* Narrow screens. The story takes about half the screen, and the opening is read
+   on the page itself. The text box's own words stand in for its label. The same
+   width is in narrow.ts. */
 @media (max-width: 47.99rem) {
+  .story { height: clamp(12rem, 55dvh, 30rem); }
+  .story.unread { height: auto; }
+  /* The longest kind, chance and danger still fit on one line. */
+  .choice-meta { gap: 0.5rem; }
+  .kind { min-width: 6.25rem; }
   .play .free label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* The smallest phones: a choice's values may take a second line. */
+@media (max-width: 22rem) {
+  .choices li { height: 4.75rem; }
+  .choice-meta { flex-wrap: wrap; row-gap: 0; }
+  .result { height: 7rem; }
+  /* A long place name takes two lines, inside the height of the buttons. */
+  .play header h1 { white-space: normal; font-size: 1rem; line-height: 1.2; }
 }
 
 /* Room for six ways out: three rows of two, or two rows of three. */
@@ -331,6 +347,15 @@ summary { min-height: 44px; display: list-item; align-content: center; cursor: p
   .choice-meta > .badge { min-width: 7.5rem; text-align: center; }
   .travel { height: 8rem; }
   .travel ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* A tablet's action column is too narrow for that: two lines to a choice. */
+@media (min-width: 48rem) and (max-width: 61.99rem) {
+  .choices li { height: 3.5rem; }
+  .choice { grid-template-columns: auto minmax(0, 1fr); }
+  kbd { grid-row: span 2; }
+  .chance { text-align: left; }
+  .choice-meta > .badge { min-width: 0; }
 }
 
 /* Settings */

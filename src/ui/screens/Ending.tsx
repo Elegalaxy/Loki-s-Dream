@@ -1,8 +1,10 @@
 // The story is over: which ending, how it is told, and where the player stood.
 
+import { useEffect } from 'react'
 import type { WorldContent } from '../../content/index.ts'
 import { rankFor } from '../../sim/progress.ts'
 import { EntryText, StoryLog } from '../components/StoryLog.tsx'
+import { isNarrow } from '../narrow.ts'
 import type { Session } from '../turnRunner.ts'
 
 interface Props {
@@ -16,6 +18,10 @@ interface Props {
 export function Ending({ content, session, saveProblem, writing, onDone }: Props) {
   const { world } = content
   const { state, transcript } = session
+  // The last choice may have been far down the page.
+  useEffect(() => {
+    if (isNarrow()) window.scrollTo(0, 0)
+  }, [])
   const last = transcript.at(-1)
   const deaths = state.log.filter((turn) => turn.facts.some((fact) => fact.kind === 'died')).length
   return (

@@ -1,9 +1,12 @@
 // The story so far, newest at the bottom. A box of fixed height that scrolls
-// itself, so the page never moves. A turn whose prose is still coming says so;
-// one that shows the plain account when prose was wanted says why.
+// itself. On a narrow screen it is sized to the screen, shows the newest entry
+// from its start, and lets the opening lie open on the page. A turn whose prose
+// is still coming says so; one that shows the plain account when prose was
+// wanted says why.
 
 import { useEffect, useRef } from 'react'
 import type { PlainReason, ProseEntry } from '../../persist/save.ts'
+import { isNarrow } from '../narrow.ts'
 
 const REASONS: Record<PlainReason, string> = {
   waiting: 'interrupted',
@@ -40,11 +43,16 @@ interface Props {
 export function StoryLog({ opening, transcript, writing = [] }: Props) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    const element = box.current
+    if (!element) return
     // Before the first turn the opening is read from its start.
-    if (box.current) box.current.scrollTop = transcript.length === 0 ? 0 : box.current.scrollHeight
+    if (transcript.length === 0) element.scrollTop = 0
+    else if (isNarrow()) {
+      element.scrollTop += element.lastElementChild!.getBoundingClientRect().top - element.getBoundingClientRect().top
+    } else element.scrollTop = element.scrollHeight
   }, [transcript])
   return (
-    <div className="panel story" ref={box} role="log" aria-label="Story" tabIndex={0}>
+    <div className={transcript.length === 0 ? 'panel story unread' : 'panel story'} ref={box} role="log" aria-label="Story" tabIndex={0}>
       <article className={transcript.length === 0 ? 'entry latest' : 'entry'}>
         <p>{opening}</p>
       </article>
