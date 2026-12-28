@@ -1,6 +1,6 @@
 // The worlds the game ships with: the engine's data, the narrator's bible and
 // the plain words used when no model narrates. `worlds` can be picked by the
-// player; `drafts` are not finished.
+// player; `drafts` are not finished and are offered only by `?drafts` in development.
 
 import { beats, endings, ranks, story } from './worlds/ebbDoors/beats.ts'
 import { bible } from './worlds/ebbDoors/bible.ts'
@@ -44,5 +44,5 @@ export const ebbDoors: WorldContent = {
   cityNames: ['Carrow Quay', 'the city', 'the quay'],
 }
 
-export const worlds: WorldContent[] = [ebbDoors]
-export const drafts: WorldContent[] = [emberedSpire]
+export const worlds: WorldContent[] = [ebbDoors, emberedSpire]
+export const drafts: WorldContent[] = []

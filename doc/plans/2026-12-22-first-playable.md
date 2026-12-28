@@ -147,7 +147,7 @@ All names are original and can be changed in content without touching rules.
 - **D2. Player acts without waiting for prose** (2.4).
 - **D3. Free text that turns out lethal asks for confirmation.** The player has not seen its label yet.
 - **D4. Beat order is fixed.** Freedom is inside and between beats.
-- **D5. One save slot**, saved after every turn.
+- **D5. One save slot**, saved after every turn. Changed 2026-12-28: one slot per world (plan `2026-12-28-rule-fixes-and-embered-spire.md`, step B2).
 - **D6. Refused narration.** The narrate call opts into the API's server-side fallback model. Haiku has none, so a refused understand call becomes improvise, and a refused extraction accepts prose that passed the keyword check.
 
 ## 4. Data model (src/sim/types.ts, main shapes)

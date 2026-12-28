@@ -27,7 +27,7 @@ const fake = import.meta.env.DEV ? fakeMode(window.location.search) : null
 /** With no storage there is nowhere to keep a key, and saving one says so. */
 const kept = storage ?? { getItem: () => null, setItem: refuse, removeItem: refuse }
 const service = fake ? createModelService(fake.storage(kept), fake.client) : createModelService(kept)
-/** Development only: `?drafts` adds the unfinished worlds, and the build leaves them out. */
+/** Development only: `?drafts` adds the unfinished worlds to the picker. The build ignores it, though their data is still bundled. */
 const drafting = import.meta.env.DEV && new URLSearchParams(window.location.search).has('drafts')
 const picks = drafting ? [...worlds, ...drafts] : worlds
 const store = createStore(picks, storage, newSeed, service)

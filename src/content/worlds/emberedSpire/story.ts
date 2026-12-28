@@ -21,6 +21,7 @@ export const story: StoryText = {
     outOfClock: 'out of breath',
     pulledBack: 'your mark drags you back to {place}',
     home: 'the Spire',
+    background: 'passers-by',
   },
   opening:
     'The Embered Spire climbs the flank of Mount Vyrr in eight tiers, and the mountain under it is asleep. ' +

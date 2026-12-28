@@ -34,7 +34,7 @@ Each command clones the state, changes the clone and lists what changed as `Fact
 
 ## `src/content`: the world
 
-`index.ts` exports `WorldContent`: the engine's `WorldDef`, the authored words (`story`, including the opening passage), the world bible (the narrator's cached system text) and the names the narration check needs. Everything specific to The Ebb Doors is under `worlds/ebbDoors/`. `content.test.ts` checks that ids resolve, places are reachable, names are unambiguous and each ending can be played.
+`index.ts` exports `WorldContent`: the engine's `WorldDef`, the authored words (`story`, including the opening passage), the world bible (the narrator's cached system text) and the names the narration check needs. Everything specific to one world is under `worlds/<worldId>/` (`ebbDoors`, `emberedSpire`), including the words for what every world has, such as the name of the clock (`story.words`). `index.ts` lists the worlds the player can pick (`worlds`) and unfinished ones (`drafts`, offered only by `?drafts` on the development server). The engine's own names (`dive`, `tide`, the `city` zone) are the same in every world, so saves hold. `content.test.ts` checks for every world that ids resolve, places are reachable, names are unambiguous and each ending can be played.
 
 ## `src/llm`: words only
 
@@ -51,8 +51,8 @@ The player's words are never sent to the narrator. The opening passage is the fi
 
 ## `src/persist`, `src/ui`, `src/harness`
 
-- `persist`: one versioned save (`lokis-dream.save.v1`), settings and token count, and the API key in an entry of its own. All loads treat stored text as untrusted.
+- `persist`: one versioned save per world (`lokis-dream.save.v1` for The Ebb Doors, `lokis-dream.save.v1.<worldId>` for the others), settings and token count, and the API key in an entry of its own. All loads treat stored text as untrusted.
 - `ui/store.ts` joins engine, text, model and save. `turnRunner` applies one command; `modelService` holds the client and the key status. Narrations are queued in turn order and dropped when the game is left.
 - `ui` layout: on a wide screen actions sit left and state right; on a narrow one both columns dissolve into one ordered column (`display: contents`). Regions have fixed heights so nothing moves between turns, and messages lie over the page.
 - `?fake` (development server only) plays with a scripted model; `?fake=slow|auth|credit|rateLimit|refusal` fails that way. The build leaves it out.
-- `harness`: six bots play seeded games headless (`npm run sim`), with `--trace` to read one run.
+- `harness`: six bots play seeded games headless (`npm run sim`), with `--world` to pick the world and `--trace` to read one run.

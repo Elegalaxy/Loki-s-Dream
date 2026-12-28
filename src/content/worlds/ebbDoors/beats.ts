@@ -47,6 +47,7 @@ export const story: StoryText = {
     outOfClock: 'out of tide',
     pulledBack: 'your flame pulls you back to {place}',
     home: 'the city',
+    background: 'gulls',
   },
   // Names only what a first scene may hear of, since the narrator's check lets
   // recent history be named (design section 4.2).

@@ -127,7 +127,7 @@ export async function narrateTurn(
     rejected = checkKeywords(prose, context)
     extraction = 'skipped'
     if (rejected.length === 0) {
-      const listed = await ask(client, { ...extractRequest(prose), signal }, usage)
+      const listed = await ask(client, { ...extractRequest(prose, input.content.story.words.background), signal }, usage)
       const facts = listed.ok ? parseFacts(listed.text) : null
       extraction = facts === null ? 'failed' : 'ran'
       rejected = facts === null ? [] : compareFacts(facts, context)

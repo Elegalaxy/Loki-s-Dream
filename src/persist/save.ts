@@ -185,10 +185,11 @@ function checkState(value: unknown, world: WorldDef): void {
   numbers(state.flags, 'flags')
   numbers(state.attitudes, 'attitudes')
   if (state.dive !== null) {
-    const dive = obj(state.dive, 'dive')
-    oneOf(world.doors, dive.doorId, 'dive')
-    whole(dive.tide, 'tide')
-    whole(dive.overdue, 'tide')
+    // The reason is shown to the player, so it names no world's own words.
+    const dive = obj(state.dive, 'clock')
+    oneOf(world.doors, dive.doorId, 'clock')
+    whole(dive.tide, 'clock')
+    whole(dive.overdue, 'clock')
   }
   for (const raw of list(state.dropped, 'dropped items')) {
     const pile = obj(raw, 'dropped items')

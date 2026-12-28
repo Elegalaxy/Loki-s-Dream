@@ -101,7 +101,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 
 ## 12. Worlds
 
-- `[CONFIRMED]` One preset world in the first playable. More presets later. A world builder only after that (`[LATER]`).
+- `[CONFIRMED]` One preset world in the first playable. More presets later (the second, 12.2, was added on 2026-12-28). A world builder only after that (`[LATER]`).
 - `[CONFIRMED]` Worlds are original, in genres the user likes. Not the world, characters or names of an existing work.
 - `[CONFIRMED]` World schema carried over from the first version: identity, setting, tone, themes, factions, lore. `[PROVISIONAL]` The rebuild adds engine data: locations and connections, NPCs with attitudes, items, enemies, beats, and the rank ladder. Prose fields feed the cached world bible; engine fields are typed data in `src/content`.
 - `[LATER]` The five first-version worlds on tag `flutter-v1-final` (`lib/data/preset_worlds.dart`) are candidates for more presets, The Embered Spire first. The power-system templates there are a source for power rules; some taglines name existing works, so use only the generic mechanics.
@@ -124,7 +124,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 
 ### 12.2 Second world: The Embered Spire
 
-Not selectable until it is complete (plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md`, step B6). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
+Selectable since 2026-12-28 (plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md`). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
 
 - **Premise.** You carry an ember mark: what Vyrr has marked, the mountain does not let die. Your brother Ilven, a lift rigger, went up and never came back. He is not lost. He is cutting the fissures that will wake the god.
 - **Place.** An eight-tier city on the flank of Mount Vyrr, under which a god sleeps. The Spire Council holds the lifts, the Cinder Guild the forges, and the Long Climb wants the god woken.

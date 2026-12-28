@@ -23,6 +23,8 @@ export interface WorldWords {
   outOfClock: string
   pulledBack: string
   home: string
+  /** Named to the fact reader as background that does not count as someone acting. */
+  background: string
 }
 
 export interface StoryText {

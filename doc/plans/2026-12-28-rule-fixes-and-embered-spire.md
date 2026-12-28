@@ -371,7 +371,9 @@ Every ending appears for every bot, and every run entered all five gates.
 - Confirm Ebb Doors hashes are unchanged.
 
 ### B6. Release
-Status: `todo`. Depends on B2 and B5.
+Status: `done`. Depends on B2 and B5.
+
+Progress 2026-12-28: with `?drafts`, three full Spire runs were played through the screens by a script (careful bot, choices and typed text), one for each ending, one of them at 375 px and two at 1024, with a reload and Continue in one; an old Ebb Doors save (`flatsBeforeWrongway`) continued. No console errors, sideways overflow or refused input. The Spire is now in `worlds`. Fixed on the way: the fact reader's prompt named gulls in every world (now a per-world word), and a damaged save's reason could say "tide". All six Ebb Doors hashes are unchanged.
 
 **Files:** `src/content/index.ts`, `README.md`, `HANDOFF.md`, `doc/ARCHITECTURE.md`, `CLAUDE.md`, design doc, `..\docs\ideas\lokis-dream.md` and its `README.md`
 
