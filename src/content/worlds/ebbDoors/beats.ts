@@ -49,6 +49,11 @@ export const story: StoryText = {
     home: 'the city',
     background: 'gulls',
   },
+  // The other doors open in the same turn that first names them, so they need no lock.
+  locks: {
+    lowSill: { name: 'the Low Door', knownWhen: 'closed:lowDoor', cases: [], otherwise: 'shut since your crew was lost' },
+    wrongPorch: { name: 'the Wrongway Door', knownWhen: 'debt:owed', cases: [], otherwise: 'work off the debt first' },
+  },
   // Names only what a first scene may hear of, since the narrator's check lets
   // recent history be named (design section 4.2).
   opening:

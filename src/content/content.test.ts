@@ -185,6 +185,21 @@ describe('the map', () => {
     expect([...difficulties]).toEqual(expect.arrayContaining(['hard', 'extreme']))
   })
 
+  it('gives a reason only for a way that can be shut', () => {
+    const exits = Object.values(world.locations).flatMap((location) => location.exits)
+    const flags = new Set([
+      ...world.beats.flatMap((beat) => [...beat.sets, ...(beat.closesDoor === null ? [] : [`closed:${beat.closesDoor}`])]),
+      ...world.options.flatMap((option) => (option.setsFlag === null ? [] : [option.setsFlag])),
+    ])
+    for (const [to, lock] of Object.entries(story.locks)) {
+      const doorId = world.locations[to].doorId
+      const closes = world.beats.some((beat) => beat.closesDoor !== null && beat.closesDoor === doorId)
+      expect(closes || exits.some((exit) => exit.to === to && exit.requiresFlag !== null), to).toBe(true)
+      expect(flags, to).toContain(lock.knownWhen)
+      for (const { flag } of lock.cases) expect(flags, to).toContain(flag)
+    }
+  })
+
   it('offers the three endings under three archetypes', () => {
     const endings = world.options.filter((option) => option.ending !== null)
     expect(endings.map((option) => option.id)).toEqual(expected.endings)

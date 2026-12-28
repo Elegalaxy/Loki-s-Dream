@@ -7,6 +7,7 @@ import { renderTurn } from '../llm/template.ts'
 import type { ProseEntry } from '../persist/save.ts'
 import { applyCommand } from '../sim/commands.ts'
 import type { Command, Danger, GameState, Intent, TurnResult } from '../sim/types.ts'
+import { lockedReason } from './locks.ts'
 
 export interface Session {
   state: GameState
@@ -24,7 +25,7 @@ export function runCommand(content: WorldContent, session: Session, command: Com
   const { state, result } = applyCommand(session.state, content.world, command)
   if (!result.ok) {
     if (result.needsConfirm && command.type === 'intent') return { kind: 'confirm', intent: command.intent, ...result.needsConfirm }
-    return { kind: 'refused', reason: result.reason }
+    return { kind: 'refused', reason: lockedReason(content, state, command, result.reason) ?? result.reason }
   }
   if (result.turn === null) return { kind: 'done', session: { state, transcript: session.transcript }, turn: null }
   const impossible = result.turn.facts.find((fact) => fact.kind === 'impossible')

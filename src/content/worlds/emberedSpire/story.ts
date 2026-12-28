@@ -23,6 +23,28 @@ export const story: StoryText = {
     home: 'the Spire',
     background: 'passers-by',
   },
+  locks: {
+    shaftLip: {
+      name: 'the Cracked Shaft',
+      knownWhen: 'closed:crackedShaft',
+      cases: [],
+      otherwise: 'closed since the Council claimed you',
+    },
+    hangingCathedral: { name: 'the way up', knownWhen: 'mark:claimed', cases: [], otherwise: 'the Dead Furnace must burn first' },
+    councilSteps: {
+      name: 'the Council’s way up',
+      knownWhen: 'trial:open',
+      cases: [{ flag: 'side:climb', text: 'your word is with the Long Climb' }],
+      otherwise: 'the Council wants your word first',
+    },
+    smugglersChimney: {
+      name: 'the Long Climb’s way up',
+      knownWhen: 'trial:open',
+      cases: [{ flag: 'side:council', text: 'your word is with the Council' }],
+      otherwise: 'the Long Climb wants your word first',
+    },
+    rimGate: { name: 'the way to the summit', knownWhen: 'ilven:found', cases: [], otherwise: 'first settle what Ilven is doing' },
+  },
   opening:
     'The Embered Spire climbs the flank of Mount Vyrr in eight tiers, and the mountain under it is asleep. ' +
     'You were born with an ember mark, and what the mountain marks it does not let die. ' +

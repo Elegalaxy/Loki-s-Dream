@@ -27,6 +27,14 @@ export interface WorldWords {
   background: string
 }
 
+/** Why a way is shut, shown once the player has heard of it. The first case whose flag is set wins. */
+export interface LockText extends EndingPart {
+  /** What the player calls the way, using only what has been told by then. */
+  name: string
+  /** Not shown until this flag is set. */
+  knownWhen: string
+}
+
 export interface StoryText {
   /** Shown before the first turn, and given to the narrator as history. */
   opening: string
@@ -37,6 +45,8 @@ export interface StoryText {
   /** By ending id: an opening sentence, then one per part. */
   endings: Record<string, { opening: string; parts: EndingPart[] }>
   words: WorldWords
+  /** By the location the shut way leads to. A way with no entry is not shown while shut. */
+  locks: Record<string, LockText>
 }
 
 export interface WorldContent {

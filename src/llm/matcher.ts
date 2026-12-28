@@ -108,8 +108,10 @@ function command(text: string, state: GameState, world: WorldDef): Intent | null
     case 'go':
     case 'sneak':
     case 'flee': {
-      // An exit can also be called by the door it leads into.
-      const exits = scene.exits.map((id) => {
+      // An exit can also be called by the door it leads into. A shut one too, so
+      // the engine can say why it is shut.
+      const ways = new Set([...scene.exits, ...world.locations[scene.locationId].exits.map((exit) => exit.to)])
+      const exits = [...ways].map((id) => {
         const exit = named(world.locations[id])
         const door = world.locations[id].doorId
         if (door !== null && door !== world.locations[scene.locationId].doorId) {

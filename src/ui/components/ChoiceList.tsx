@@ -1,8 +1,10 @@
-// The offered choices, numbered for the keyboard, and the open ways out. Five
+// The offered choices, numbered for the keyboard, the open ways out, and the
+// shut ones with the reason, which are plain text and not controls. Five
 // slots are always reserved, so nothing below moves when fewer are offered.
 
 import type { Archetype, Option, Scene, WorldDef } from '../../sim/types.ts'
 import { CHOICES_MAX_QUIET } from '../../sim/constants.ts'
+import type { LockedWay } from '../locks.ts'
 import { called, capital } from '../names.ts'
 import { DangerBadge } from './shared.tsx'
 
@@ -66,9 +68,11 @@ interface TravelProps {
   scene: Scene
   onGo: (locationId: string) => void
   disabled?: boolean
+  /** Ways the player knows of that are shut. */
+  locked: LockedWay[]
 }
 
-export function TravelList({ world, scene, onGo, disabled = false }: TravelProps) {
+export function TravelList({ world, scene, onGo, disabled = false, locked }: TravelProps) {
   const blocked = scene.enemies.length > 0
   return (
     <section className="travel" aria-labelledby="travel-title">
@@ -84,6 +88,15 @@ export function TravelList({ world, scene, onGo, disabled = false }: TravelProps
           </li>
         ))}
       </ul>
+      {locked.length > 0 && (
+        <ul className="locks" aria-label="Locked ways">
+          {locked.map((way) => (
+            <li key={way.to}>
+              <span className="muted">{capital(way.name)}</span> <span className="lock-reason">Locked: {way.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

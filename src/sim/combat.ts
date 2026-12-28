@@ -23,9 +23,11 @@ import type { Fact, GameState, Intent, Tier, WorldDef } from './types.ts'
 
 const enemiesHere = (state: GameState, world: WorldDef) => enemiesAt(state, world, state.scene.locationId)
 
+export const NO_OPEN_WAY = 'there is no open way there'
+
 export function exitProblem(state: GameState, world: WorldDef, intent: Intent): string | null {
   const exits = openExits(state, world, state.scene.locationId)
-  return intent.target !== null && exits.includes(intent.target) ? null : 'there is no open way there'
+  return intent.target !== null && exits.includes(intent.target) ? null : NO_OPEN_WAY
 }
 
 /** The enemy with the highest threat, the first listed on a tie. */

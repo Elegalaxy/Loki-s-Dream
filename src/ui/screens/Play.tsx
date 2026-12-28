@@ -13,6 +13,7 @@ import { LlmStatus } from '../components/LlmStatus.tsx'
 import { ResultCard } from '../components/ResultCard.tsx'
 import { StatusPanel } from '../components/StatusPanel.tsx'
 import { StoryLog } from '../components/StoryLog.tsx'
+import { lockedWays } from '../locks.ts'
 import type { ModelSnapshot } from '../modelService.ts'
 import { called } from '../names.ts'
 import { isNarrow } from '../narrow.ts'
@@ -86,6 +87,7 @@ export function Play({ content, store, session, snapshot, model, onSettings }: P
           disabled={busy}
           world={world}
           scene={state.scene}
+          locked={lockedWays(content, state)}
           onGo={(target) => store.send({ type: 'intent', intent: { action: 'go', target, item: null }, confirmed: false })}
         />
         {snapshot.pending && <ConfirmLethal pending={snapshot.pending} onConfirm={store.confirm} onCancel={store.cancel} />}
