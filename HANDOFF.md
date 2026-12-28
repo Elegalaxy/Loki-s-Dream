@@ -29,7 +29,6 @@ Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` and its three follow
 
 - No real API call: prose quality, rejection rate, latency, cost per turn and cache hit rate are unmeasured, for all three worlds.
 - The Spire and the Station have been played by bots only, not by a person.
-- A long place name is cut with "..." in the play header at 375px (seen: The Long Sleep Pod, The Listening Post).
 - A few random-bot runs in 500 (seed x) pass 300 turns; they end by turn 330.
 
 ## Exact Next Step
