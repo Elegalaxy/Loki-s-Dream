@@ -8,9 +8,10 @@ Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` and its three follow
 
 ## Recent Changes (files touched)
 
-- Beat 5 of The Ebb Doors waits for the Lantern Door (`src/content`, design section 11). The Spire had no such skip.
-- Locked ways with reasons in the travel area and for typed text (`StoryText.locks`, `src/ui/locks.ts`).
-- Continuing a game recomputes the saved choices' numbers and drops what is no longer possible (`refreshScene`, `src/sim/scene.ts`).
+- Playtest report with "Copy report" in Settings (`src/ui/playtestReport.ts`, `src/persist/playtest.ts`, stored as `lokis-dream.playtest.v1`).
+- Edit pass on the writing of The Embered Spire (`src/content/worlds/emberedSpire`); no rule or number changed.
+- Template narration gives no "the" to an item named after a person; `*.snap` files stay LF (`.gitattributes`).
+- Earlier: beat 5 waits, locked ways show a reason, saved choice numbers refresh on Continue.
 
 ## Active Decisions / Constraints
 
@@ -31,4 +32,4 @@ Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` and its three follow
 
 ## Exact Next Step
 
-Take the user's playtest notes.
+Take the user's playtest notes and copied report (Settings). Hold a third world until the two have been played.

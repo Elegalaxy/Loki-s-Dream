@@ -52,7 +52,7 @@ Climbers talk about their craft in plain words. Forge Arm is the strength that h
 
 ## Places in the city
 - The Lift Alcove: a stone recess on the third tier where the old lift stops, its wall striped with chalk and a rail worn bright.
-- The Ashfields: long grey furrows at the foot of the mountain where the dead are sown, quiet, with a warm wind.
+- The Ashfields: long grey furrows on the low tiers, a short walk from the Lift Alcove, where the dead are sown, quiet, with a warm wind.
 - The Ember Shrine: a low round room of many small candles and one banked fire, with pallets along the wall.
 - The Brassworks: the smith district, ringing and orange, with quenching troughs and soot to the elbows.
 - The Soot Market: a crowded shelf of stalls under patched awnings, where prices are said quietly.

@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Vitest writes snapshots with LF; keep them LF on Windows too.
+*.snap text eol=lf

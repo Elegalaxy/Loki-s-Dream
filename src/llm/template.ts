@@ -15,12 +15,17 @@ export interface TemplateContext {
 
 /**
  * A name as it reads in a sentence: enemies and items take "the", people and
- * places are as written. An id the world does not know is never shown raw.
+ * places are as written, and so is an item named after a person ("Ilven's
+ * hook"). An id the world does not know is never shown raw.
  */
 function called(world: WorldDef, id: string | null, otherwise = 'it'): string {
   if (id === null) return otherwise
   if (Object.hasOwn(world.enemies, id)) return `the ${world.enemies[id].name}`
-  if (Object.hasOwn(world.items, id)) return `the ${world.items[id].name}`
+  if (Object.hasOwn(world.items, id)) {
+    const { name } = world.items[id]
+    const owned = Object.values(world.npcs).some((npc) => name.startsWith(`${npc.name.split(' ')[0]}'s `))
+    return owned ? name : `the ${name}`
+  }
   if (Object.hasOwn(world.npcs, id)) return world.npcs[id].name
   return Object.hasOwn(world.locations, id) ? world.locations[id].name : otherwise
 }

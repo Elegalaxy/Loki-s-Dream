@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ebbDoors } from '../content/index.ts'
+import { ebbDoors, worlds } from '../content/index.ts'
 import { ACTION_KINDS, TIERS, type Fact, type Intent, type TurnResult } from '../sim/types.ts'
 import { renderTurn } from './template.ts'
 
@@ -127,6 +127,17 @@ describe('template narration', () => {
       },
     )
     expect(text).toBe('The air costs you 1 turn; you save 2 turns. You are dragged to home.')
+  })
+
+  it('gives no article to an item named after a person', () => {
+    const spire = worlds.find((w) => w.world.id === 'emberedSpire')!
+    const gained = (item: string): string => renderTurn(
+      { ...spire, flags: {} },
+      { turn: 1, intent: { action: 'rest', target: null, item: null }, tier: null, roll: null, chance: null, danger: 'normal', facts: [{ kind: 'itemGained', item }] },
+    )
+    expect(gained('ilvensHook')).toContain("Ilven's hook")
+    expect(gained('ilvensHook')).not.toContain("the Ilven's")
+    expect(gained('climbersKnife')).toContain("the climber's knife")
   })
 
   it('never shows an id it does not know', () => {
