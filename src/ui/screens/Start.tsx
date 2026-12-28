@@ -1,5 +1,6 @@
-// Continue a saved game or start a new one with the stat spend. Anything already
-// in the save slot, readable or not, is replaced only after the player says so.
+// Pick a world, then continue its saved game or start a new one with the stat
+// spend. Each world has its own save slot. Anything already in the chosen one,
+// readable or not, is replaced only after the player says so.
 
 import { useState } from 'react'
 import type { WorldContent } from '../../content/index.ts'
@@ -16,28 +17,75 @@ const STAT_USES: Record<Stat, string> = {
   presence: 'Talk',
 }
 
+/** Where a saved game stands, inside a world's card. */
+function SaveStatus({ content, saved }: { content: WorldContent; saved: LoadResult | null }) {
+  if (saved === null) return <span className="muted">No saved game</span>
+  if (!saved.ok) return <span className="tone-bad">⚠ Save cannot be loaded</span>
+  const { turn, player, ending, scene } = saved.state
+  return (
+    <span className="grid">
+      <span><span className="key">Turn</span><strong>{turn}</strong></span>
+      <span><span className="key">Level</span><strong>{player.level}</strong></span>
+      <span className="place">
+        <span className="key">{ending === null ? 'Place' : 'Ending'}</span>
+        <strong>{ending === null ? called(content.world, scene.locationId) : content.world.endings[ending].name}</strong>
+      </span>
+    </span>
+  )
+}
+
 interface Props {
-  content: WorldContent
-  saved: LoadResult | null
+  worlds: WorldContent[]
+  /** By world id. */
+  saved: Record<string, LoadResult | null>
   notice: string | null
-  onContinue: () => void
-  onNew: (stats: Record<Stat, number>, replace: boolean) => void
+  onContinue: (worldId: string) => void
+  onNew: (worldId: string, stats: Record<Stat, number>, replace: boolean) => void
   onSettings: () => void
 }
 
-export function Start({ content, saved, notice, onContinue, onNew, onSettings }: Props) {
+export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSettings }: Props) {
+  const [chosen, setChosen] = useState(() => {
+    const inPlay = worlds.find(({ world }) => {
+      const slot = slots[world.id]
+      return slot?.ok === true && slot.state.phase === 'play'
+    })
+    return (inPlay ?? worlds[0]).world.id
+  })
+  const content = worlds.find(({ world }) => world.id === chosen) ?? worlds[0]
+  const worldId = content.world.id
+  const saved = slots[worldId] ?? null
   const [stats, setStats] = useState<Record<Stat, number>>({ might: STAT_BASE, agility: STAT_BASE, wits: STAT_BASE, presence: STAT_BASE })
   const [asking, setAsking] = useState(false)
   const left = STAT_START_POINTS - STATS.reduce((sum, stat) => sum + stats[stat] - STAT_BASE, 0)
   const broken = saved !== null && !saved.ok
   // A finished story has nothing left to lose.
   const needsAsking = broken || (saved?.ok === true && saved.state.phase === 'play')
-  const begin = (): void => (needsAsking ? setAsking(true) : onNew(stats, false))
+  const begin = (): void => (needsAsking ? setAsking(true) : onNew(worldId, stats, false))
 
   return (
     <main className="start">
       <h1>Loki's Dream</h1>
-      <p className="muted">{content.world.name}</p>
+      {worlds.length === 1 ? (
+        <p className="muted">{content.world.name}</p>
+      ) : (
+        <fieldset className="worlds">
+          <legend>World</legend>
+          {worlds.map((other) => (
+            <label key={other.world.id}>
+              <input
+                type="radio"
+                name="world"
+                checked={other.world.id === worldId}
+                onChange={() => setChosen(other.world.id)}
+              />
+              <strong>{other.world.name}</strong>
+              <span className="muted">{other.story.words.tagline}</span>
+              <SaveStatus content={other} saved={slots[other.world.id] ?? null} />
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {saved?.ok && (
         <section className="panel" aria-labelledby="saved-title">
@@ -55,7 +103,7 @@ export function Start({ content, saved, notice, onContinue, onNew, onSettings }:
               </dd>
             </div>
           </dl>
-          <button type="button" className="primary" onClick={onContinue}>Continue</button>
+          <button type="button" className="primary" onClick={() => onContinue(worldId)}>Continue</button>
         </section>
       )}
 
@@ -109,7 +157,7 @@ export function Start({ content, saved, notice, onContinue, onNew, onSettings }:
       <button type="button" onClick={onSettings}>Settings</button>
 
       {asking && (
-        <Dialog title="Replace the saved game?" onClose={() => setAsking(false)}>
+        <Dialog title={`Replace the saved game in ${content.world.name}?`} onClose={() => setAsking(false)}>
           <p>{broken ? 'The save that could not be loaded will be erased.' : 'Your game in progress will be erased.'} This cannot be undone.</p>
           <div className="actions">
             <button type="button" autoFocus onClick={() => setAsking(false)}>Keep it</button>
@@ -118,7 +166,7 @@ export function Start({ content, saved, notice, onContinue, onNew, onSettings }:
               className="destructive"
               onClick={() => {
                 setAsking(false)
-                onNew(stats, true)
+                onNew(worldId, stats, true)
               }}
             >
               Replace

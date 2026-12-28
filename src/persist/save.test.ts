@@ -4,15 +4,17 @@ import { TEST_STATS, TEST_WORLD } from '../sim/fixtures.ts'
 import { createGame } from '../sim/game.ts'
 import { stateHash } from '../sim/hash.ts'
 import type { GameState } from '../sim/types.ts'
-import { loadSave, MAX_SAVE_LENGTH, parseSave, SAVE_KEY, serializeSave, writeSave, type KeyValue } from './save.ts'
+import { loadSave, MAX_SAVE_LENGTH, parseSave, SAVE_KEY, saveKey, serializeSave, writeSave, type KeyValue } from './save.ts'
+
+const KEY = saveKey(TEST_WORLD.id)
 
 function memory(initial?: string): KeyValue & { read(): string | null } {
-  const data = new Map<string, string>(initial === undefined ? [] : [[SAVE_KEY, initial]])
+  const data = new Map<string, string>(initial === undefined ? [] : [[KEY, initial]])
   return {
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => void data.set(key, value),
     removeItem: (key) => void data.delete(key),
-    read: () => data.get(SAVE_KEY) ?? null,
+    read: () => data.get(KEY) ?? null,
   }
 }
 
@@ -38,6 +40,12 @@ function broken(change: (save: { state: Record<string, any>; version: unknown; t
 }
 
 describe('the save', () => {
+  it('keeps the Ebb Doors on the first key and gives other worlds their own', () => {
+    expect(saveKey('ebbDoors')).toBe(SAVE_KEY)
+    expect(SAVE_KEY).toBe('lokis-dream.save.v1')
+    expect(saveKey('emberedSpire')).toBe('lokis-dream.save.v1.emberedSpire')
+  })
+
   it('keeps the state, its hash and the prose', () => {
     const storage = memory()
     const state = played()

@@ -1,5 +1,5 @@
-// The one save slot (design decision D5): the game state, with the prose beside
-// it, as versioned JSON under one key. A save is untrusted input. Loading checks
+// One save slot per world (design decision D5): the game state, with the prose
+// beside it, as versioned JSON under that world's key. A save is untrusted input. Loading checks
 // the size, the version and the shape of everything the game reads, resolves
 // every id against the world, and gives a reason instead of throwing. A save
 // that does not load is left alone unless the caller says to replace it. The
@@ -18,7 +18,9 @@ import type {
   WorldDef,
 } from '../sim/types.ts'
 
+/** The first world's key, unchanged from when there was only one. */
 export const SAVE_KEY = 'lokis-dream.save.v1'
+export const saveKey = (worldId: string): string => (worldId === 'ebbDoors' ? SAVE_KEY : `${SAVE_KEY}.${worldId}`)
 export const SAVE_VERSION = 1
 /** Characters. A long game is well under a tenth of this. */
 export const MAX_SAVE_LENGTH = 2_000_000
@@ -255,7 +257,7 @@ export function parseSave(raw: string, world: WorldDef): LoadResult {
 /** Null when there is no save. */
 export function loadSave(storage: KeyValue, world: WorldDef): LoadResult | null {
   try {
-    const raw = storage.getItem(SAVE_KEY)
+    const raw = storage.getItem(saveKey(world.id))
     return raw === null ? null : parseSave(raw, world)
   } catch {
     return fail('unreadable', 'The browser would not let the game read its save.')
@@ -276,7 +278,7 @@ export function writeSave(
   // Never write what could not be loaded again.
   if (raw.length > MAX_SAVE_LENGTH) return { ok: false, reason: 'The game is too large to save.' }
   try {
-    storage.setItem(SAVE_KEY, raw)
+    storage.setItem(saveKey(world.id), raw)
     return { ok: true }
   } catch {
     return { ok: false, reason: 'The browser would not store the save.' }

@@ -166,6 +166,30 @@ dd { font-weight: 600; }
 .start .panel { display: grid; gap: 0.75rem; }
 .error { border: 2px solid var(--bad); }
 
+/* The world picker: one radio card to a world. */
+.worlds { display: grid; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.worlds legend { margin-bottom: 0.25rem; padding: 0; font-weight: 600; }
+.worlds label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0.25rem 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.worlds label:hover { border-color: var(--accent); }
+.worlds label:active { transform: translateY(1px); }
+.worlds label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.worlds label > * { grid-column: 2; }
+.worlds label > input { grid-column: 1; grid-row: 1 / span 3; align-self: center; min-width: 1.25rem; min-height: 1.25rem; }
+.worlds .grid > span { display: grid; align-content: start; }
+.worlds .place { grid-column: span 2; }
+.worlds .key { color: var(--muted); font-size: 0.8rem; }
+
 .picks li {
   display: flex;
   align-items: center;

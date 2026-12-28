@@ -2,7 +2,7 @@
 // over the browser's storage when it will give any.
 
 import { useState, useSyncExternalStore } from 'react'
-import { ebbDoors } from '../content/index.ts'
+import { drafts, worlds } from '../content/index.ts'
 import type { KeyValue } from '../persist/save.ts'
 import { Ending } from './screens/Ending.tsx'
 import { createModelService } from './modelService.ts'
@@ -27,7 +27,10 @@ const fake = import.meta.env.DEV ? fakeMode(window.location.search) : null
 /** With no storage there is nowhere to keep a key, and saving one says so. */
 const kept = storage ?? { getItem: () => null, setItem: refuse, removeItem: refuse }
 const service = fake ? createModelService(fake.storage(kept), fake.client) : createModelService(kept)
-const store = createStore(ebbDoors, storage, newSeed, service)
+/** Development only: `?drafts` adds the unfinished worlds, and the build leaves them out. */
+const drafting = import.meta.env.DEV && new URLSearchParams(window.location.search).has('drafts')
+const picks = drafting ? [...worlds, ...drafts] : worlds
+const store = createStore(picks, storage, newSeed, service)
 
 function refuse(): never {
   throw new Error('no storage')
@@ -35,7 +38,7 @@ function refuse(): never {
 
 export default function App() {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const { session } = snapshot
+  const { content, session } = snapshot
   const [settings, setSettings] = useState(false)
   const model = useSyncExternalStore(service.subscribe, service.getSnapshot)
   if (settings) return <Settings service={service} onBack={() => setSettings(false)} />
@@ -43,7 +46,7 @@ export default function App() {
   if (!session) {
     return (
       <Start
-        content={ebbDoors}
+        worlds={picks}
         saved={snapshot.saved}
         notice={snapshot.notice}
         onContinue={store.continueGame}
@@ -54,13 +57,13 @@ export default function App() {
   }
   return session.state.phase === 'ended' ? (
     <Ending
-      content={ebbDoors}
+      content={content}
       session={session}
       saveProblem={snapshot.saveProblem}
       writing={snapshot.writing}
       onDone={store.toStart}
     />
   ) : (
-    <Play content={ebbDoors} store={store} session={session} snapshot={snapshot} model={model} onSettings={openSettings} />
+    <Play content={content} store={store} session={session} snapshot={snapshot} model={model} onSettings={openSettings} />
   )
 }

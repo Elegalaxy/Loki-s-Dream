@@ -42,7 +42,7 @@ Layers under `src/`, with import rules **enforced by `tests/architecture.test.ts
 - `src/content`: data definitions (worlds, arcs, items, NPCs). May import sim types. No UI, persist, harness, llm or I/O.
 - `src/llm`: prompt builders, the `LlmClient` interface, the provider adapter (`anthropic.ts`, the only file that imports `@anthropic-ai/sdk` or reaches the network), JSON parsing and validation, template narration, and the narration check. May import sim and content types. No React, persist, harness or storage. It receives the API key as an argument and never reads or stores it.
 - `src/harness`: Node CLI and batch runner for balance testing. Must not import `ui` or `persist`. May use `src/llm` template narration and the `LlmClient` interface with a scripted fake, never the real network adapter.
-- `src/persist`: versioned save (key `lokis-dream.save.v1`) and the local API-key storage. May import only sim types.
+- `src/persist`: versioned saves, one per world (`lokis-dream.save.v1` for the Ebb Doors, `lokis-dream.save.v1.<worldId>` for the others), and the local API-key storage. May import only sim types.
 - `src/ui`: React components and the store. Must not import `harness`. The only layer that wires `llm`, `sim` and `persist` together.
 - `src/main.tsx` is the entry point, not a layer. Nothing may import from sibling game projects.
 

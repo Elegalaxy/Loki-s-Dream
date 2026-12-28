@@ -62,8 +62,8 @@ function make(storage = memory()) {
       if (error === 'auth' || error === 'credit') off = error
     },
   }
-  const store = createStore(ebbDoors, storage, () => 'store-seed', link)
-  store.newGame(STATS, false)
+  const store = createStore([ebbDoors], storage, () => 'store-seed', link)
+  store.newGame(ebbDoors.world.id, STATS, false)
   return { store, model, storage, reported, calls }
 }
 
@@ -116,8 +116,8 @@ describe('playing with a model', () => {
   it('shows the plain account as interrupted after a reload', () => {
     const { store, storage } = make()
     choose(store)
-    const again = createStore(ebbDoors, storage, () => 'x')
-    again.continueGame()
+    const again = createStore([ebbDoors], storage, () => 'x')
+    again.continueGame(ebbDoors.world.id)
     expect(stateHash(session(again).state)).toBe(stateHash(session(store).state))
     expect(entry(again, 1).plain).toBe('waiting')
     const page = renderToStaticMarkup(createElement(StoryLog, { opening: ebbDoors.story.opening, transcript: session(again).transcript }))
@@ -130,7 +130,7 @@ describe('playing with a model', () => {
     choose(store)
     const old = await model.next()
     if (leave === 'toStart') store.toStart()
-    else store.newGame(STATS, false)
+    else store.newGame(ebbDoors.world.id, STATS, false)
     expect(old.request.signal?.aborted).toBe(true)
     const saved = storage.values.get(SAVE_KEY)
     old.answer({ ok: true, text: 'From the old game.', usage: USAGE })

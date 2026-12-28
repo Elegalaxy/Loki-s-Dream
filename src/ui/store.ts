@@ -1,7 +1,7 @@
 // The game as the screens see it: one snapshot, replaced on every change. The
-// only place that joins the engine, the text, the model and the save. The save
-// is written after every change. One that does not load is never written over
-// unless the player has said to replace it.
+// only place that joins the engine, the text, the model and the save. Each world
+// has its own save, written after every change. One that does not load is never
+// written over unless the player has said to replace it.
 //
 // With a model (plan section 2.4) free text is first read, and nothing else is
 // taken until it has been. A turn is then applied at once and shows as being
@@ -36,6 +36,7 @@ export interface ModelLink {
 const NO_MODEL: ModelLink = { current: () => ({ client: null, off: null }), record: () => {}, report: () => {} }
 
 interface Job {
+  content: WorldContent
   before: GameState
   after: GameState
   turn: TurnResult
@@ -44,10 +45,12 @@ interface Job {
 }
 
 export interface Snapshot {
+  /** The world of the game in play, or the last one played. */
+  content: WorldContent
   /** Null on the start screen. */
   session: Session | null
-  /** What is in the save slot, read when the start screen is shown. */
-  saved: LoadResult | null
+  /** What is in each world's save slot, by world id, read when the start screen is shown. */
+  saved: Record<string, LoadResult | null>
   /** Why the last action did nothing. */
   notice: string | null
   /** Why the game is not being saved. */
@@ -62,9 +65,9 @@ export interface Snapshot {
 export interface Store {
   getSnapshot(): Snapshot
   subscribe(listener: () => void): () => void
-  continueGame(): void
+  continueGame(worldId: string): void
   /** `replace` overwrites a save that does not load; ask the player first. */
-  newGame(stats: Record<Stat, number>, replace: boolean): void
+  newGame(worldId: string, stats: Record<Stat, number>, replace: boolean): void
   send(command: Command): void
   sendText(text: string): void
   confirm(): void
@@ -84,24 +87,27 @@ const NO_STORAGE: KeyValue = {
   removeItem: () => {},
 }
 
+/** `worlds` is what the player can pick from; the first is the default. */
 export function createStore(
-  content: WorldContent,
+  worlds: WorldContent[],
   storage: KeyValue | null,
   newSeed: () => string,
   model: ModelLink = NO_MODEL,
 ): Store {
   const slot = storage ?? NO_STORAGE
   const listeners = new Set<() => void>()
-  const start = (): Snapshot => ({
+  const worldOf = (worldId: string): WorldContent | undefined => worlds.find(({ world }) => world.id === worldId)
+  const start = (content: WorldContent): Snapshot => ({
+    content,
     session: null,
-    saved: loadSave(slot, content.world),
+    saved: Object.fromEntries(worlds.map(({ world }) => [world.id, loadSave(slot, world)])),
     notice: null,
     saveProblem: null,
     pending: null,
     reading: null,
     writing: [],
   })
-  let snapshot = start()
+  let snapshot = start(worlds[0])
 
   /** The game in play: its narrations, in turn, and the reading under way. */
   let run = new AbortController()
@@ -126,7 +132,7 @@ export function createStore(
   }
 
   const write = (session: Session, replace = false): string | null => {
-    const written = writeSave(slot, content.world, session.state, session.transcript, replace)
+    const written = writeSave(slot, snapshot.content.world, session.state, session.transcript, replace)
     if (!written.ok) debugLog('[save]', written.reason)
     return written.ok ? null : written.reason
   }
@@ -143,7 +149,7 @@ export function createStore(
     set({ session: next, writing: snapshot.writing.filter((other) => other !== turn), saveProblem: write(next) })
   }
 
-  const narrate = async ({ before, after, turn, signal }: Job): Promise<void> => {
+  const narrate = async ({ content, before, after, turn, signal }: Job): Promise<void> => {
     if (signal.aborted) return
     const { client, off, narrator } = model.current()
     let prose: string | null = null
@@ -172,7 +178,7 @@ export function createStore(
   }
 
   const apply = (command: Command): void => {
-    const { session } = snapshot
+    const { session, content } = snapshot
     if (!session) return
     const outcome = runCommand(content, session, command)
     debugLog('[store]', command.type, outcome.kind)
@@ -190,7 +196,7 @@ export function createStore(
     const next = { ...outcome.session, transcript }
     save(next, false, client ? [...snapshot.writing, turn.turn] : snapshot.writing)
     if (!client) return
-    const job: Job = { before: session.state, after: next.state, turn, signal: run.signal }
+    const job: Job = { content, before: session.state, after: next.state, turn, signal: run.signal }
     queue = queue.then(() => narrate(job))
   }
 
@@ -199,6 +205,7 @@ export function createStore(
   }
 
   const read = async (client: LlmClient, state: GameState, words: string): Promise<void> => {
+    const { content } = snapshot
     const mine = new AbortController()
     reader = mine
     set({ reading: words, notice: null })
@@ -225,22 +232,25 @@ export function createStore(
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    continueGame() {
-      const { saved } = snapshot
-      if (saved?.ok) set({ session: { state: saved.state, transcript: saved.transcript } })
+    continueGame(worldId) {
+      const content = worldOf(worldId)
+      const saved = snapshot.saved[worldId]
+      if (content && saved?.ok) set({ content, session: { state: saved.state, transcript: saved.transcript } })
     },
-    newGame(stats, replace) {
+    newGame(worldId, stats, replace) {
+      const content = worldOf(worldId)
+      if (!content) return
       const existing = loadSave(slot, content.world)
-      if (existing && !existing.ok && !replace) return set({ saved: existing })
+      if (existing && !existing.ok && !replace) return set({ saved: { ...snapshot.saved, [worldId]: existing } })
       const made = createGame(content.world, newSeed(), stats)
       if (!made.ok) return set({ notice: made.reason })
       stop()
-      set({ reading: null })
+      set({ content, reading: null })
       save({ state: made.state, transcript: [] }, replace, [])
     },
     send,
     sendText(text) {
-      const { session, reading } = snapshot
+      const { content, session, reading } = snapshot
       const words = text.trim().slice(0, TEXT_LIMIT)
       if (!session || session.state.phase !== 'play' || words === '' || reading !== null) return
       const { client } = model.current()
@@ -257,7 +267,7 @@ export function createStore(
     },
     toStart() {
       stop()
-      set(start())
+      set(start(snapshot.content))
     },
   }
 }

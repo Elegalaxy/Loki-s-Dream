@@ -210,7 +210,9 @@ Progress 2026-12-28: words moved into each world's story, content types moved to
 5. `index.ts` exports `worlds` (selectable: Ebb Doors only) and `drafts` (empty).
 
 ### B2. Save slot per world and the world picker
-Status: `todo`. Depends on B1.
+Status: `done`. Depends on B1.
+
+Progress 2026-12-28: a save key per world (the Ebb Doors keeps `lokis-dream.save.v1`), a radio-card world picker shown only with two or more worlds, and `?drafts` in development. Browser-checked at 1024 and 375 px with a temporary second world.
 
 **Files:** `src/persist/save.ts` and test; `src/ui/{store.ts,App.tsx,screens/Start.tsx,styles.css}` and store tests; the save line in `CLAUDE.md`
 
