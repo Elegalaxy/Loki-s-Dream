@@ -29,7 +29,7 @@ const gambit = (id: string, locationId: string, target: string, label: string): 
 export const options: AuthoredOption[] = [
   // Beat 2: the job that opens the way up. It cannot fail and stays until taken.
   option('relight', 'pilotChamber', 'strategic', { action: 'go', target: 'bellowsHall' },
-    'Light the pilot with your marked hand and haul the bellows into motion', { beat: 'theClaim', setsFlag: 'pass:earned' }),
+    'Light the pilot with your mark and pump the bellows', { beat: 'theClaim', setsFlag: 'pass:earned' }),
 
   // Beat 4: a side.
   option('sideCouncil', 'hangingCathedral', 'diplomatic', { action: 'talk', target: 'orsa', manner: 'persuade' },
@@ -45,14 +45,14 @@ export const options: AuthoredOption[] = [
 
   // Beat 6: the three endings. Each is always possible where it is offered.
   option('lull', 'sleepersEye', 'cautious', { action: 'rest' },
-    'Lie down by the eye and sing it back to sleep', { beat: 'theSleeper', ending: 'asleep' }),
+    'Lie by the eye and sing the god back to sleep', { beat: 'theSleeper', ending: 'asleep' }),
   option('wake', 'sleepersEye', 'exploratory', { action: 'go', target: 'glassField' },
     'Walk back and leave the god to wake', { beat: 'theSleeper', ending: 'awake' }),
   option('dream', 'sleepersEye', 'gambit', { action: 'improvise', approach: 'cunning' },
     'Step into the dream and take hold of it', { beat: 'theSleeper', ending: 'dreamer' }),
 
-  gambit('houndGambit', 'bellowsHall', 'slagHound', 'Meet the slag hound head on across the bellows'),
-  gambit('wightGambit', 'pipeLoft', 'sootWight', 'Run the length of a pipe at the soot wight'),
+  gambit('houndGambit', 'bellowsHall', 'slagHound', 'Meet the slag hound head-on across the bellows'),
+  gambit('wightGambit', 'pipeLoft', 'sootWight', 'Run along a pipe straight at the soot wight'),
   gambit('huskGambit', 'councilSteps', 'choirHusk', 'Close with the choir husk inside its own note'),
   gambit('crownfireGambit', 'glassField', 'crownfire', 'Charge straight through the heart of the Crownfire'),
 ]

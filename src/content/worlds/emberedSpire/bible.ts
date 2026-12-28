@@ -12,7 +12,7 @@ Eight tiers of black stone, ash and lantern light wind up the mountain, each nar
 
 Lifts of rope and counterweight tie the tiers together. A tier without a working lift is a tier that starves slowly, so whoever holds the lifts holds the city. The stairs are older than the lifts, steeper, and in places no longer safe to use.
 
-Time is kept by bells rung from the Hanging Cathedral. People count breath the way other people count coin. Where the fissures open, the air turns bad: thick, yellow at the edges, tasting of struck matches. A climber can last a while in it and no longer. When the breath runs out the lungs burn, the knees soften, and every step after costs more than the one before.
+Time is kept by bells rung from the Hanging Cathedral. People count breath the way other people count coin. Where the fissures open, the air turns bad: thick, yellow at the edges, tasting of struck matches. A climber can last in it for a while and no longer. When the breath runs out the lungs burn, the knees soften, and every step after costs more than the one before.
 
 Beneath all of it, the god sleeps. Nobody in the city doubts that it is there. They differ on whether it notices them, what it wants, and whether wanting is something it does at all. Priests call each tremor an answer to some sin done on its skin. Smiths call it weather. The mountain itself gives no sign of caring which.
 
@@ -93,7 +93,7 @@ The Mouth is the summit caldera, sacred and almost never seen. Within lie the Ri
 - The air flask: a stitched bladder of clean air that buys a few more breaths.
 - The firestriker: flint and steel on a thong, enough light to look closely by.
 - The burn balm: a tin of pale paste that draws the heat out of a wound.
-- The rope ladder: knotted rungs that roll small and save a long fall.
+- The rope ladder: knotted rungs that roll small and spare you a long fall.
 - The felt shoes: soft overshoes that take the ring out of a step on stone.
 - The council writ: a sealed strip of vellum that makes a clerk straighten up.
 - The guild token: a stamped brass disc that buys a hearing at any forge.
