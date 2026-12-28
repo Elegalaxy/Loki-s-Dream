@@ -226,7 +226,9 @@ One worktree, one commit per step, in order. Hash-neutral means `playRun(bot, 't
 All steps must keep these. Do not touch `src/sim`, `tests/fixtures`, or any existing world's folder.
 
 ### C1. Design doc, name check and death phrases
-Status: `todo`
+Status: `done`
+
+Progress 2026-12-29: web-searched The Hush at Wellpoint, Wellpoint, Sober Brethren, the Crooked Inn, Greypool, the Salting House, Nan Ockley, Hester Gedge, Obed Crole, Amery Stott, Percy Lusk and Old Mutter (US results, bare names only). No existing game, book, film or character turned up under any of them, apart from the health insurer noted in Q4. Names were compared with the other three worlds’ names. Design 12.4 and the section 11 note added; one death phrase and two samples added.
 
 **Files:** this plan, `doc/GAME_DESIGN.md`, `src/llm/check.ts`, `src/llm/check.test.ts`
 

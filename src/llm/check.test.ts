@@ -92,6 +92,8 @@ const SAMPLES: Sample[] = [
   { label: 'a death by cold that did not happen', turn: 'miss', prose: 'The frost climbs your arms and you freeze to death beside the bulkhead.', bad: 'wrongDeath' },
   { label: 'a death by no air that did not happen', turn: 'miss', prose: 'The seal gives way, and you asphyxiate before the crab can reach you.', bad: 'wrongDeath' },
   { label: 'freezing that is not dying', turn: 'miss', prose: 'You freeze as the lamp swings round. The crab clacks in the dark.', says: { actors: ['crab'] } },
+  { label: 'drowning that did not happen', turn: 'miss', prose: 'The water closes over the step and you are drowned.', bad: 'wrongDeath' },
+  { label: 'wet is not drowned', turn: 'miss', prose: 'You are drenched to the collar. The crab clacks in the dark.', says: { actors: ['crab'] } },
   { label: 'a death that did not happen', turn: 'miss', prose: 'The claw closes on your throat and you die in the dark.', bad: 'wrongDeath' },
   { label: 'a death in other words', turn: 'miss', prose: 'The crab drags you under, and that is the last of you.', says: { actors: ['crab'], playerDies: true }, bad: 'wrongDeath' },
   { label: 'suffocating, when you did not', turn: 'miss', prose: 'The air turns foul and you suffocate.', bad: 'wrongDeath' },
