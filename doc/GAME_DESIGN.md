@@ -85,7 +85,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[PROVISIONAL]` Roll 1 to 100 against a chance: 50 + 8 per stat point + 10 for a fitting skill + 10 for a fitting item, plus or minus difficulty, clamped to 5–95.
 - `[PROVISIONAL]` Outcome tiers: critical success, success, partial (success with a cost), failure, critical failure. Each tier has an authored effect set per action, so the narrator is told exactly what happened.
 - `[PROVISIONAL]` Outside combat the cost of a poor roll is mostly a raised alarm (the next check there is one step harder). Enemies block walking past them; sneaking or fleeing gets by. The effects per action are in the plan (section 2.5).
-- `[PROVISIONAL]` (2026-12-28) Sneaking past enemies is a risk. A failed sneak is struck by the strongest of them at the full damage of a failed flee (a critical failure half as much again, plus the scrape). Sneak and flee stay different: a partial flee is hit, while a partial sneak slips by unhurt and only raises the alarm. The danger label counts the strike.
+- `[PROVISIONAL]` (2026-12-28) Sneaking past enemies is a risk. A failed sneak is struck by the strongest of them at the full damage of a failed flee (a critical failure half as much again, plus the scrape). Sneak and flee stay different: a partial flee is hit, while a partial sneak slips by unhurt and only raises the alarm. The danger label counts the strike. Measured (500 runs, 2026-12-28): a player who always sneaks dies 1.04 times a game, against 0.42 for a careful one.
 
 ## 10. Death and resurrection
 
@@ -97,7 +97,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
 - `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, and, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door. The order of beats is fixed in the first playable; what you do inside them is not.
-- `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run.
+- `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run for those players. Measured (500 runs, 2026-12-28): careful 99.6 turns and 0.42 deaths, talker 110.7 and 0.43.
 
 ## 12. Worlds
 

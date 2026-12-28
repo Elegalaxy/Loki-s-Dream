@@ -47,6 +47,12 @@ Decided 2026-12-28: the user asked for all of it, so work follows the defaults a
 
 After A3 changes the rules, record new hashes in the plan. B1, B2 and B4 must keep those.
 
+New hashes after Part A (2026-12-28), `playRun(bot, 'test-1').hash`:
+
+| careful | talker | reckless | random | improviser | sneaker |
+| --- | --- | --- | --- | --- | --- |
+| 9717e1a7b7916f0d | b140e1ff70408bf5 | befe3b7f9e1635cc | 8191f29662da6362 | a55e066945c4aeed | 4a6faf4eb9bec4de |
+
 ## 2. Part A: rule fixes (no `src/ui` files)
 
 ### A0. Old-save fixtures and world-neutral bots
@@ -136,7 +142,20 @@ Progress 2026-12-28: a failed sneak past enemies is struck, toughness lowered, t
 **Done when:** tests pass and the old saves play on.
 
 ### A3. Balance pass
-Status: `todo`. Depends on A2.
+Status: `done`. Depends on A2.
+
+Progress 2026-12-28: 500 runs a bot, seed x. No stop condition was hit and no number was changed. One target was missed by one run: random run `x-164` was unfinished at 300 turns. It had fired every beat and ends at turn 330, so it is a long walk, not a soft-lock.
+
+| Bot | Turns mean (min-max) | Deaths | Stuck / unfinished | Lethal: died / computed |
+| --- | --- | ---: | --- | --- |
+| careful | 99.6 (73-159) | 0.42 | 0 / 0 | 24.84% / 24.27% |
+| talker | 110.7 (83-189) | 0.43 | 0 / 0 | 23.84% / 23.67% |
+| sneaker | 68.2 (48-158) | 1.04 | 0 / 0 | 36.77% / 35.69% |
+| random | 157.5 (72-300) | 2.48 | 0 / 1 | 39.69% / 39.76% |
+| reckless | 82.6 (57-177) | 3.10 | 0 / 0 | 39.69% / 39.82% |
+| improviser | 110.6 (79-200) | 0.51 | 0 / 0 | 29.87% / 29.84% |
+
+Every ending and archetype appears, and every finished run entered all five doors. Reckless dies less than the estimate below (3.5-4.3) but still far more than careful.
 
 Run `npm run sim -- --runs 500 --bot all --seed x` (about 15 minutes before the sixth bot).
 

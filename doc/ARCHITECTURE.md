@@ -55,4 +55,4 @@ The player's words are never sent to the narrator. The opening passage is the fi
 - `ui/store.ts` joins engine, text, model and save. `turnRunner` applies one command; `modelService` holds the client and the key status. Narrations are queued in turn order and dropped when the game is left.
 - `ui` layout: on a wide screen actions sit left and state right; on a narrow one both columns dissolve into one ordered column (`display: contents`). Regions have fixed heights so nothing moves between turns, and messages lie over the page.
 - `?fake` (development server only) plays with a scripted model; `?fake=slow|auth|credit|rateLimit|refusal` fails that way. The build leaves it out.
-- `harness`: five bots play seeded games headless (`npm run sim`), with `--trace` to read one run.
+- `harness`: six bots play seeded games headless (`npm run sim`), with `--trace` to read one run.

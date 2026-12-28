@@ -2,7 +2,7 @@
 
 A text RPG in preset worlds. A deterministic engine owns the state and rules (stats, items, location, NPCs, quests, danger, death). Claude, if you give the game a key, only turns free text into actions and narrates the results. Without a key the game is fully playable with built-in text.
 
-The first world is The Ebb Doors: a harbour city where doors stand on the seabed at low tide, and licensed divers clear them before the water returns. Six story beats, five dives, three endings, about 60 to 150 turns.
+The first world is The Ebb Doors: a harbour city where doors stand on the seabed at low tide, and licensed divers clear them before the water returns. Six story beats, five dives, three endings, about 60 to 120 turns.
 
 ## Run it
 

@@ -1,34 +1,33 @@
 # HANDOFF
 
-Last Updated By: Claude (implementation session), 2026-12-22
+Last Updated By: Claude (implementation session), 2026-12-28
 
 ## Current Goal
 
-The first playable is built (plan Steps 1 to 17). What is left needs the user: a key for real calls, and the design questions below.
+Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md`. Part A (rule fixes) is done and deployed. Part B (The Embered Spire) is next.
 
 ## Recent Changes (files touched)
 
-- Step 17: authored opening passage (`src/content`, also the narrator's first history), more label variety, first screen layout for state, choices and text box, messages that move nothing, first-turn hint.
-- Bible no longer says the crew is already lost at the start.
-- `README.md`, `doc/ARCHITECTURE.md` written. Harness targets still met (500 runs a bot, seed x).
+- A0: old-save fixtures (`tests/oldSaves.test.ts`, `tests/fixtures/`), world-neutral bots.
+- A1: the Toll Door job is a required choice that opens the Wrongway Door; beat 3 waits for its dive (`src/content/worlds/ebbDoors`).
+- A2: a failed sneak past enemies is struck (`src/sim`); toughness of three enemies lowered; `sneaker` bot.
+- A3: 500 runs a bot, seed x. Careful 99.6 turns / 0.42 deaths, talker 110.7 / 0.43, sneaker 68.2 / 1.04. New hashes are in the plan.
 
 ## Active Decisions / Constraints
 
-- Beat 1 has no turn fallback (user decision 2026-12-22): it waits for the Low Door dive.
+- Beats 1 and 3 have no turn fallback. Beat 5 still has one, so the Lantern Door and the Ness decision can be skipped (left on purpose).
+- Turn target 60-120 for careful and talkative players (2026-12-28).
+- Never regenerate `tests/fixtures`: they stand for saves already in players' browsers.
 - Provider: Claude, bring your own key. Haiku 5.5 understands and extracts facts, Sonnet 5.6 narrates (a setting).
 - Tests never call a real model; SDK only in `src/llm/anthropic.ts`. Never commit `.env` or any key.
-- The first-playable worktree is removed; new work starts in a fresh worktree from `origin/main`.
+- Every push to `main` deploys to GitHub Pages.
 
 ## Not verified
 
 - No real API call: prose quality, rejection rate, latency, cost per turn and cache hit rate are unmeasured.
-- The "claimed" ending was not reached by hand in the browser (tests and harness reach it).
-
-## Open design questions (for the user)
-
-- The Toll Door (debt job) and the Wrongway Door can be skipped.
-- Sneaking draws no strike, so a player who always sneaks rarely dies.
+- Part A was checked by tests and the harness, not by hand in the browser.
+- One random-bot run in 500 (seed x-164) passes 300 turns; it ends at 330.
 
 ## Exact Next Step
 
-Enter a key in Settings, play some turns, and record cost, cache hits and how often the story check fails (debug lines `[llm]`).
+Start step B1 (per-world words and world lists) in a fresh worktree from `origin/main`. It must keep the new hashes.
