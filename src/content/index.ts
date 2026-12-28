@@ -11,10 +11,12 @@ import { npcs } from './worlds/ebbDoors/npcs.ts'
 import { options } from './worlds/ebbDoors/options.ts'
 import { labels } from './worlds/ebbDoors/templates.ts'
 import { emberedSpire } from './worlds/emberedSpire/index.ts'
+import { threadcallerStation } from './worlds/threadcallerStation/index.ts'
 import type { WorldContent } from './types.ts'
 
 export type { WorldContent } from './types.ts'
 export { emberedSpire } from './worlds/emberedSpire/index.ts'
+export { threadcallerStation } from './worlds/threadcallerStation/index.ts'
 
 export const ebbDoors: WorldContent = {
   world: {
@@ -45,4 +47,4 @@ export const ebbDoors: WorldContent = {
 }
 
 export const worlds: WorldContent[] = [ebbDoors, emberedSpire]
-export const drafts: WorldContent[] = []
+export const drafts: WorldContent[] = [threadcallerStation]

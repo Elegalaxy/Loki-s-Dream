@@ -2,8 +2,12 @@
 // reached in story order, and no place is without a way out.
 
 import { describe, expect, it } from 'vitest'
+import { applyCommand } from '../../../sim/commands.ts'
+import { createGame } from '../../../sim/game.ts'
+import { buildScene } from '../../../sim/scene.ts'
 import { beats, endings } from './beats.ts'
 import { enemies } from './enemies.ts'
+import { threadcallerStation } from './index.ts'
 import { items, startItems, survivalRewards } from './items.ts'
 import { clues, doors, locations } from './locations.ts'
 import { npcs } from './npcs.ts'
@@ -92,5 +96,24 @@ describe('the Station names', () => {
 
   it('has only beats that wait', () => {
     for (const beat of beats) expect(beat.waits, beat.id).toBe(true)
+  })
+})
+
+describe('the Station while the player waits', () => {
+  it.each(beats.map((beat, index) => [beat.id, index] as const))('never brings %s by standing still', (_, index) => {
+    const { world } = threadcallerStation
+    const made = createGame(world, 'waiting', { might: 2, agility: 3, wits: 1, presence: 2 })
+    if (!made.ok) throw new Error(made.reason)
+    let state = made.state
+    state.beat = { index, freeTurns: 0 }
+    for (const beat of beats.slice(0, index)) for (const flag of beat.sets) state.flags[flag] = 1
+    buildScene(state, world, 'galley')
+    for (let turn = 0; turn < 60; turn += 1) {
+      const applied = applyCommand(state, world, { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true })
+      if (!applied.result.ok) throw new Error(applied.result.reason)
+      state = applied.state
+    }
+    expect(state.turn).toBe(60)
+    expect(state.beat.index).toBe(index)
   })
 })

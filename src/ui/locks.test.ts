@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ebbDoors, emberedSpire, type WorldContent } from '../content/index.ts'
+import { ebbDoors, emberedSpire, threadcallerStation, type WorldContent } from '../content/index.ts'
 import { matchIntent } from '../llm/matcher.ts'
 import { createGame } from '../sim/game.ts'
 import { openExits } from '../sim/place.ts'
@@ -52,6 +52,24 @@ describe('locked ways', () => {
       names(emberedSpire, at(emberedSpire, 'hangingCathedral', 'ilven:found', ...flags))
     expect(summit()).toContain('the way to the summit')
     expect(summit('ilven:climbing')).not.toContain('the way to the summit')
+  })
+
+  it('gives the Station’s reasons for its inner doors and both ways up the Mast', () => {
+    expect(lockedWays(threadcallerStation, at(threadcallerStation, 'junction'))).toEqual([])
+    expect(lockedWays(threadcallerStation, at(threadcallerStation, 'listeningPost'))).toEqual([])
+    expect(lockedWays(threadcallerStation, at(threadcallerStation, 'junction', 'roll:doubled'))).toEqual([
+      { to: 'listeningPost', name: 'the inner doors', reason: 'strike your old name off the Muster Board first' },
+    ])
+    expect(names(threadcallerStation, at(threadcallerStation, 'junction', 'roll:doubled', 'name:struck'))).toEqual([])
+
+    const reason = (place: string, to: string, ...flags: string[]): string | undefined =>
+      lockedWays(threadcallerStation, at(threadcallerStation, place, 'sides:open', ...flags)).find((way) => way.to === to)?.reason
+    expect(reason('listeningPost', 'officeStair')).toBe('the Office wants your word first')
+    expect(reason('listeningPost', 'officeStair', 'side:habitats')).toBe('your word is with the Free Habitats')
+    expect(reason('listeningPost', 'officeStair', 'side:office')).toBeUndefined()
+    expect(reason('salvageCamp', 'outerHull')).toBe('the Free Habitats want your word first')
+    expect(reason('salvageCamp', 'outerHull', 'side:office')).toBe('your word is with the Office')
+    expect(reason('salvageCamp', 'outerHull', 'side:habitats')).toBeUndefined()
   })
 
   it('answers typed words for a shut way with its reason, at no cost', () => {

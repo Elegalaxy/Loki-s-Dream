@@ -68,6 +68,25 @@ const EXPECTED: Record<string, Expected> = {
     },
     job: 'pass:earned',
   },
+  threadcallerStation: {
+    rooms: { supplyArm: 3, musterDeck: 3, archiveBay: 3, antennaMast: 4, farLattice: 3 },
+    endings: ['hangUp', 'leaveOpen', 'goAcross'],
+    side: {
+      from: 4,
+      options: [
+        { id: 'sideOffice', flag: 'side:office', place: 'listeningPost' },
+        { id: 'sideHabitats', flag: 'side:habitats', place: 'salvageCamp' },
+      ],
+    },
+    last: {
+      from: 5,
+      options: [
+        { id: 'relieve', flag: 'ansel:relieved', place: 'answeringRoom' },
+        { id: 'letAnswer', flag: 'ansel:answering', place: 'answeringRoom' },
+      ],
+    },
+    job: 'name:struck',
+  },
 }
 
 describe.each([...worlds, ...drafts].map((content) => [content.world.id, content] as const))('%s', (id, content) => {

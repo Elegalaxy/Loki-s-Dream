@@ -4,8 +4,10 @@
 // not tested here.
 
 import { describe, expect, it } from 'vitest'
-import { ebbDoors } from '../content/index.ts'
+import { ebbDoors, threadcallerStation } from '../content/index.ts'
+import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
+import { buildScene } from '../sim/scene.ts'
 import type { Fact, GameState, Intent, Scene } from '../sim/types.ts'
 import { checkKeywords, compareFacts, type CheckContext, type ViolationKind } from './check.ts'
 import { parseFacts, type ExtractedFacts } from './extract.ts'
@@ -136,6 +138,33 @@ describe('what the history allows', () => {
     const prose = 'You think of what Wick Sorrel charged you for that lamp.'
     expect(checkKeywords(prose, made)).toHaveLength(1)
     expect(checkKeywords(prose, { ...made, told: ['Wick Sorrel is now friendly to you.'] })).toEqual([])
+  })
+})
+
+describe('the one who answers', () => {
+  const { world } = threadcallerStation
+  const prose = 'Somewhere far down the line, Ansel is still listening.'
+  const rest = { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true } as const
+
+  function named(locationId: string, index: number, ...flags: string[]): string[] {
+    const made = createGame(world, 'check', { might: 2, agility: 2, wits: 3, presence: 1 })
+    if (!made.ok) throw new Error(made.reason)
+    const before = made.state
+    before.beat = { index, freeTurns: 0 }
+    for (const flag of flags) before.flags[flag] = 1
+    buildScene(before, world, locationId)
+    const applied = applyCommand(before, world, rest)
+    if (!applied.result.ok) throw new Error(applied.result.reason)
+    const context = { content: threadcallerStation, before, after: applied.state, turn: applied.result.turn!, told: [] }
+    return checkKeywords(prose, context).map((violation) => violation.kind)
+  }
+
+  it('cannot be named at the first turn', () => {
+    expect(named('sleepPod', 0)).toEqual(['absentName'])
+  })
+
+  it('can be named once found in the Answering Room', () => {
+    expect(named('answeringRoom', 4, 'sides:open')).toEqual([])
   })
 })
 
