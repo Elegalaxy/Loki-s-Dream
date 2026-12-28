@@ -13,7 +13,7 @@
 import type { WorldContent } from '../content/index.ts'
 import type { CallUsage, LlmClient, LlmError } from '../llm/client.ts'
 import { matchIntent } from '../llm/matcher.ts'
-import { narrateTurn } from '../llm/narrate.ts'
+import { narrateTurn, type Narration } from '../llm/narrate.ts'
 import { understand } from '../llm/understand.ts'
 import { loadSave, writeSave, type KeyValue, type LoadResult, type PlainReason, type ProseEntry } from '../persist/save.ts'
 import { FREE_TEXT_MAX } from '../sim/constants.ts'
@@ -32,6 +32,24 @@ export interface ModelLink {
   record(calls: CallUsage[]): void
   /** How the last call went; null when it worked. */
   report(error: LlmError | null): void
+  /** A turn that was taken with a model, for the playtest report. */
+  note?(turn: TurnNote): void
+}
+
+/** What the player did to take a turn. */
+interface Said {
+  said: string
+  typed: boolean
+  read: string | null
+  readMs: number | null
+}
+
+export interface TurnNote extends Said {
+  world: string
+  turn: number
+  storyMs: number
+  /** Null when narrating threw. */
+  narration: Pick<Narration, 'path' | 'violations' | 'extraction' | 'error'> | null
 }
 
 const NO_MODEL: ModelLink = { current: () => ({ client: null, off: null }), record: () => {}, report: () => {} }
@@ -43,6 +61,7 @@ interface Job {
   turn: TurnResult
   /** Aborted when the game it belongs to has been left. */
   signal: AbortSignal
+  said: Said
 }
 
 export interface Snapshot {
@@ -114,6 +133,8 @@ export function createStore(
   let run = new AbortController()
   let queue = Promise.resolve()
   let reader: AbortController | null = null
+  /** Typed words waiting on the question whether to do a lethal thing. */
+  let asked: Said | null = null
 
   const set = (patch: Partial<Snapshot>): void => {
     snapshot = { ...snapshot, ...patch }
@@ -150,17 +171,21 @@ export function createStore(
     set({ session: next, writing: snapshot.writing.filter((other) => other !== turn), saveProblem: write(next) })
   }
 
-  const narrate = async ({ content, before, after, turn, signal }: Job): Promise<void> => {
+  const narrate = async ({ content, before, after, turn, signal, said }: Job): Promise<void> => {
     if (signal.aborted) return
     const { client, off, narrator } = model.current()
     let prose: string | null = null
     let plain: PlainReason | null = off
     if (client) {
       const history = (snapshot.session?.transcript ?? []).filter((entry) => entry.turn < turn.turn).map((entry) => entry.text)
+      const started = performance.now()
+      const note = (narration: TurnNote['narration']): void =>
+        model.note?.({ ...said, world: content.world.name, turn: turn.turn, storyMs: performance.now() - started, narration })
       try {
         const narration = await narrateTurn(client, { content, before, after, turn, history }, { model: narrator, signal })
         model.record(narration.usage)
         if (signal.aborted) return
+        note(narration)
         debugLog('[llm]', 'narrate', turn.turn, narration.path, narration.error ?? '', narration.violations)
         if (narration.path === 'pass' || narration.path === 'retryPass') {
           prose = narration.text
@@ -172,19 +197,25 @@ export function createStore(
         }
       } catch {
         if (signal.aborted) return
+        note(null)
         plain = 'badOutput'
       }
     }
     settle(turn.turn, (entry) => ({ turn: entry.turn, text: prose ?? entry.text, ...(plain && { plain }) }))
   }
 
-  const apply = (command: Command): void => {
+  const apply = (command: Command, typed: Said | null = null): void => {
     const { session, content } = snapshot
     if (!session) return
+    const chosen = command.type === 'choose' ? session.state.scene.options.find((option) => option.id === command.optionId) : undefined
+    const label = chosen?.label ?? (command.type === 'intent' ? [command.intent.action, command.intent.target].filter(Boolean).join(' ') : command.type)
+    const said: Said = typed ?? { said: label, typed: false, read: null, readMs: null }
+    asked = null
     const outcome = runCommand(content, session, command)
     debugLog('[store]', command.type, outcome.kind)
     if (outcome.kind === 'refused') return set({ notice: outcome.reason, pending: null })
     if (outcome.kind === 'confirm') {
+      asked = typed
       return set({ notice: null, pending: { intent: outcome.intent, chance: outcome.chance, danger: outcome.danger } })
     }
     const { turn } = outcome
@@ -197,7 +228,7 @@ export function createStore(
     const next = { ...outcome.session, transcript }
     save(next, false, client ? [...snapshot.writing, turn.turn] : snapshot.writing)
     if (!client) return
-    const job: Job = { content, before: session.state, after: next.state, turn, signal: run.signal }
+    const job: Job = { content, before: session.state, after: next.state, turn, signal: run.signal, said }
     queue = queue.then(() => narrate(job))
   }
 
@@ -211,6 +242,8 @@ export function createStore(
     reader = mine
     set({ reading: words, notice: null })
     let intent: Intent
+    let how: string
+    const started = performance.now()
     try {
       const found = await understand(client, content.world, state, words, mine.signal)
       model.record(found.usage)
@@ -218,13 +251,15 @@ export function createStore(
       debugLog('[llm]', 'understand', found.source, found.reason ?? '')
       model.report(found.reason === undefined || found.reason === 'invalid' || found.reason === 'lowConfidence' ? null : found.reason)
       intent = found.intent
+      how = found.reason ? `${found.source} (${found.reason})` : found.source
     } catch {
       if (mine.signal.aborted) return
       intent = matchIntent(words, state, content.world)
+      how = 'matcher (failed)'
     }
     reader = null
     set({ reading: null })
-    apply({ type: 'intent', intent, confirmed: false })
+    apply({ type: 'intent', intent, confirmed: false }, { said: words, typed: true, read: how, readMs: performance.now() - started })
   }
 
   return {
@@ -258,10 +293,11 @@ export function createStore(
       if (!session || session.state.phase !== 'play' || words === '' || reading !== null) return
       const { client } = model.current()
       if (client) void read(client, session.state, words)
-      else apply({ type: 'intent', intent: matchIntent(words, session.state, content.world), confirmed: false })
+      else apply({ type: 'intent', intent: matchIntent(words, session.state, content.world), confirmed: false }, { said: words, typed: true, read: 'matcher', readMs: null })
     },
     confirm() {
-      if (snapshot.pending) send({ type: 'intent', intent: snapshot.pending.intent, confirmed: true })
+      const { pending, reading } = snapshot
+      if (pending && reading === null) apply({ type: 'intent', intent: pending.intent, confirmed: true }, asked)
     },
     cancel: () => set({ pending: null }),
     cancelReading() {

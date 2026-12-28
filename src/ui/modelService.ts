@@ -6,15 +6,18 @@ import { createAnthropicClient } from '../llm/anthropic.ts'
 import { ask, type CallUsage, type LlmClient, type LlmError } from '../llm/client.ts'
 import { CALL_LIMITS, UNDERSTAND_MODEL } from '../llm/models.ts'
 import { loadApiKey, removeApiKey, saveApiKey } from '../persist/apiKey.ts'
+import { emptyStats, loadStats, saveStats, type PlaytestStats } from '../persist/playtest.ts'
 import type { KeyValue } from '../persist/save.ts'
-import { addUsage, loadSettings, loadUsage, saveSettings, type NarratorModel, type UsageTotals } from '../persist/settings.ts'
+import { addUsage, clearUsage, loadSettings, loadUsage, saveSettings, type NarratorModel, type UsageTotals } from '../persist/settings.ts'
 import { debugLog } from './debug.ts'
-import type { ModelLink } from './store.ts'
+import { addCall, addTokens, addTurn, scrub } from './playtestReport.ts'
+import type { ModelLink, TurnNote } from './store.ts'
 
 export interface ModelSnapshot {
   hasKey: boolean
   narrator: NarratorModel
   usage: UsageTotals
+  playtest: PlaytestStats
   /** The last thing done with the key, and how it went. */
   keyStatus: { kind: 'saved' | 'removed' | 'testing' | 'works' } | { kind: 'refused'; reason: string } | { kind: 'failed'; error: LlmError } | null
   /** What last went wrong with a call, until one works. */
@@ -35,6 +38,9 @@ export interface ModelService {
   current: ModelLink['current']
   record: ModelLink['record']
   report: ModelLink['report']
+  note: (turn: TurnNote) => void
+  /** Forgets the token count and the playtest report. The key and settings stay. */
+  resetReport(): void
 }
 
 const STOPS: readonly LlmError[] = ['auth', 'credit']
@@ -54,6 +60,7 @@ export function createModelService(
     hasKey: key !== null,
     narrator: loadSettings(storage).narrator,
     usage: loadUsage(storage),
+    playtest: loadStats(storage),
     keyStatus: null,
     problem: null,
     off: false,
@@ -70,7 +77,30 @@ export function createModelService(
     version += 1
   }
 
-  const client = (): LlmClient | null => (key === null ? null : (built ??= makeClient(key)))
+  const keep = (playtest: PlaytestStats): void => {
+    saveStats(storage, playtest)
+    set({ playtest })
+  }
+
+  /** Times every call and counts how it failed. One the player left is not counted. */
+  const timed = (inner: LlmClient): LlmClient => ({
+    async complete(request) {
+      const started = performance.now()
+      const counted = (error: LlmError | null): void => {
+        if (!request.signal?.aborted) keep(addCall(snapshot.playtest, request.role, performance.now() - started, error))
+      }
+      try {
+        const reply = await inner.complete(request)
+        counted(reply.ok ? null : reply.error)
+        return reply
+      } catch (thrown) {
+        counted('network')
+        throw thrown
+      }
+    },
+  })
+
+  const client = (): LlmClient | null => (key === null ? null : (built ??= timed(makeClient(key))))
 
   const report = (error: LlmError | null): void => {
     if (error !== null && STOPS.includes(error)) return set({ problem: error, off: true })
@@ -82,7 +112,9 @@ export function createModelService(
 
   const record = (calls: CallUsage[]): void => {
     for (const { role, model, usage } of calls) debugLog('[llm]', role, model, usage)
-    if (calls.length > 0) set({ usage: addUsage(storage, calls, snapshot.usage) })
+    if (calls.length === 0) return
+    set({ usage: addUsage(storage, calls, snapshot.usage) })
+    keep(addTokens(snapshot.playtest, calls))
   }
 
   return {
@@ -133,5 +165,12 @@ export function createModelService(
     }),
     record,
     report,
+    // The player may have pasted the key where the story words go.
+    note: (turn) => keep(addTurn(snapshot.playtest, { ...turn, said: scrub(turn.said, key) })),
+    resetReport() {
+      clearUsage(storage)
+      keep(emptyStats())
+      set({ usage: {} })
+    },
   }
 }

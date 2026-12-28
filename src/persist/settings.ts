@@ -66,6 +66,15 @@ export function loadUsage(storage: KeyValue): UsageTotals {
   return totals
 }
 
+/** Forgets the count. */
+export function clearUsage(storage: KeyValue): void {
+  try {
+    storage.removeItem(USAGE_KEY)
+  } catch {
+    // It stays until the browser allows it.
+  }
+}
+
 /** The new totals. They are returned even when the browser would not store them. */
 export function addUsage(storage: KeyValue, calls: { model: string; usage: TokenTotals }[], totals = loadUsage(storage)): UsageTotals {
   const next: UsageTotals = { ...totals }

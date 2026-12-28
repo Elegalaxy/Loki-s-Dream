@@ -406,6 +406,8 @@ summary { min-height: 44px; display: list-item; align-content: center; cursor: p
 .usage th:first-child { text-align: left; }
 .usage thead th { color: var(--muted); font-weight: normal; }
 .usage tfoot { border-top: 1px solid var(--line); }
+.usage tbody th { font-weight: normal; }
+.report-text { width: 100%; font: inherit; font-size: 0.8rem; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem; }
 
 dialog {
   width: min(26rem, calc(100vw - 1.5rem));

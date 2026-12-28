@@ -3,11 +3,12 @@
 // `credit`, `rateLimit` and `refusal` fail every call that way. App.tsx asks for
 // it only in development, so the build does not carry it.
 //
-// The key and the token count are held in memory, so the browser's real ones are
+// The key, the token count and the playtest report are held in memory, so the browser's real ones are
 // never touched.
 
 import { LLM_ERRORS, type LlmClient, type LlmReply, type LlmRequest } from '../llm/client.ts'
 import { API_KEY_KEY } from '../persist/apiKey.ts'
+import { PLAYTEST_KEY } from '../persist/playtest.ts'
 import type { KeyValue } from '../persist/save.ts'
 import { USAGE_KEY } from '../persist/settings.ts'
 
@@ -50,7 +51,7 @@ export function fakeMode(search: string) {
   return {
     client: () => client,
     storage(real: KeyValue): KeyValue {
-      const held = new Map<string, string | null>([[API_KEY_KEY, 'scripted'], [USAGE_KEY, null]])
+      const held = new Map<string, string | null>([[API_KEY_KEY, 'scripted'], [USAGE_KEY, null], [PLAYTEST_KEY, null]])
       return {
         getItem: (name) => (held.has(name) ? held.get(name)! : real.getItem(name)),
         setItem: (name, value) => void (held.has(name) ? held.set(name, value) : real.setItem(name, value)),

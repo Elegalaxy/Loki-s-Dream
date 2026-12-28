@@ -1,23 +1,14 @@
-// The player's key, the narrator model and what has been used. The key field is
-// masked and never filled from storage, so a saved key is not on the page.
+// The player's key, the narrator model, what has been used and the playtest
+// report. The key field is masked and never filled from storage, so a saved key
+// is not on the page.
 
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { NARRATOR_MODELS, PRICES_CHECKED, type ModelInfo } from '../../llm/models.ts'
-import type { TokenTotals } from '../../persist/settings.ts'
+import { NARRATOR_MODELS, PRICES_CHECKED } from '../../llm/models.ts'
+import { PlaytestPanel } from '../components/PlaytestPanel.tsx'
 import { Dialog } from '../components/shared.tsx'
 import type { ModelService, ModelSnapshot } from '../modelService.ts'
 import { LLM_PROBLEMS } from '../names.ts'
-
-const number = new Intl.NumberFormat('en-US')
-
-const costOf = ({ price }: ModelInfo, used: TokenTotals): number =>
-  (used.inputTokens * price.input +
-    used.cachedTokens * price.cachedInput +
-    used.cacheWriteTokens * price.cacheWrite +
-    used.outputTokens * price.output) /
-  1_000_000
-
-const dollars = (amount: number): string => `$${amount.toFixed(amount < 1 ? 4 : 2)}`
+import { costOf, dollars, usageCost, whole } from '../playtestReport.ts'
 
 function keyLine(status: ModelSnapshot['keyStatus']) {
   if (status === null) return null
@@ -32,7 +23,8 @@ function keyLine(status: ModelSnapshot['keyStatus']) {
 }
 
 export function Settings({ service, onBack }: { service: ModelService; onBack: () => void }) {
-  const { hasKey, narrator, usage, keyStatus } = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot)
+  const snapshot = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot)
+  const { hasKey, narrator, usage, keyStatus } = snapshot
   const [draft, setDraft] = useState('')
   const [asking, setAsking] = useState(false)
   const save = (event: FormEvent): void => {
@@ -40,7 +32,6 @@ export function Settings({ service, onBack }: { service: ModelService; onBack: (
     if (draft.trim() !== '' && service.saveKey(draft)) setDraft('')
   }
   const used = NARRATOR_MODELS.filter((model) => usage[model.id as keyof typeof usage])
-  const total = used.reduce((sum, model) => sum + costOf(model, usage[model.id as keyof typeof usage]!), 0)
 
   return (
     <main className="start settings">
@@ -128,10 +119,10 @@ export function Settings({ service, onBack }: { service: ModelService; onBack: (
                 return (
                   <tr key={model.id}>
                     <th scope="row">{model.name}</th>
-                    <td>{number.format(tokens.inputTokens + tokens.cacheWriteTokens)}</td>
-                    <td>{number.format(tokens.cachedTokens)}</td>
-                    <td>{number.format(tokens.outputTokens)}</td>
-                    <td>{dollars(costOf(model, tokens))}</td>
+                    <td>{whole(tokens.inputTokens + tokens.cacheWriteTokens)}</td>
+                    <td>{whole(tokens.cachedTokens)}</td>
+                    <td>{whole(tokens.outputTokens)}</td>
+                    <td>{dollars(costOf(model.id, tokens))}</td>
                   </tr>
                 )
               })}
@@ -139,12 +130,14 @@ export function Settings({ service, onBack }: { service: ModelService; onBack: (
             <tfoot>
               <tr>
                 <th scope="row" colSpan={4}>Estimated total</th>
-                <td>{dollars(total)}</td>
+                <td>{dollars(usageCost(usage))}</td>
               </tr>
             </tfoot>
           </table>
         )}
       </section>
+
+      <PlaytestPanel service={service} snapshot={snapshot} />
 
       {asking && (
         <Dialog title="Remove the key?" onClose={() => setAsking(false)}>
