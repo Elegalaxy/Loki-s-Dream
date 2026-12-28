@@ -1,5 +1,5 @@
 // The choices written for particular places (design sections 6 and 12.1): the
-// two decisions, the three endings, and the gambits that can kill. Decisions
+// debt job, the two decisions, the three endings, and the gambits that can kill. Decisions
 // stay on offer from their beat onward; the endings belong to the last beat and
 // need three different archetypes to show together.
 
@@ -27,6 +27,10 @@ const gambit = (id: string, locationId: string, target: string, label: string): 
   option(id, locationId, 'gambit', { action: 'attack', target }, label, { damage: { min: 60, max: 90 } })
 
 export const options: AuthoredOption[] = [
+  // Beat 2: the job that opens the Wrongway Door. It cannot fail and stays until taken.
+  option('workDebt', 'tollStrong', 'strategic', { action: 'go', target: 'tollGallery' },
+    'Haul the office’s chests out and work off the debt', { beat: 'theDebt', setsFlag: 'debt:worked' }),
+
   // Beat 4: a side, chosen in the city.
   option('sideRegistrar', 'licensingHall', 'diplomatic', { action: 'talk', target: 'odile', manner: 'persuade' },
     'Give Odile Marsh your word and your evidence', { beat: 'theSides', setsFlag: 'side:registrar', excludes: SIDES }),

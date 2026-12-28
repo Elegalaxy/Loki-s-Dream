@@ -53,7 +53,7 @@ export const locations: Record<string, LocationDef> = Object.fromEntries(
         open('steps'),
         open('lowSill'),
         after('debt:owed', 'tollArch'),
-        after('debt:owed', 'wrongPorch'),
+        after('debt:worked', 'wrongPorch'),
         after('sides:open', 'lampStairs'),
         after('lantern:found', 'lastThreshold'),
       ],

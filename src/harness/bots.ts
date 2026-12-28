@@ -38,7 +38,6 @@ const WOUNDED = 35
 const TRIES = 3
 
 export interface Memory {
-  visited: Set<string>
   /** Attempts by key, so no bot repeats a failing action for ever. */
   tries: Map<string, number>
   /** Decided at the start, so every side and ending gets played: one flag of each decision. */
@@ -68,7 +67,6 @@ function decisions(world: WorldDef): string[][] {
 
 export function createMemory(world: WorldDef, rng: RngStream): Memory {
   return {
-    visited: new Set(),
     tries: new Map(),
     // Only a real choice draws.
     wants: decisions(world).map((flags) => (flags.length > 1 ? pick(rng, flags) : flags[0])),
@@ -169,15 +167,6 @@ function toward(ctx: BotContext, goal: string | null): string | null {
   return goal === null ? null : (routes(ctx.state, ctx.world).get(goal) ?? null)
 }
 
-/**
- * The solo salvage job that pays the debt. No beat requires it, but the story as
- * planned has five dives, so a thorough player goes to the bottom of it once.
- */
-function job(ctx: BotContext): string | null {
-  const { state, memory } = ctx
-  return state.flags['debt:owed'] && !memory.visited.has('tollStrong') ? 'tollStrong' : null
-}
-
 /** The first step toward the nearest place in the city. */
 function outward(ctx: BotContext): string | null {
   for (const [place, step] of routes(ctx.state, ctx.world)) {
@@ -218,7 +207,7 @@ function careful(ctx: BotContext, talker: boolean): unknown {
   const heal = player.hp < HURT ? healItem(ctx) : null
   if (heal) return send(ctx, heal)
 
-  const goal = job(ctx) ?? storyGoal(ctx)
+  const goal = storyGoal(ctx)
   const step = toward(ctx, goal)
 
   if (scene.enemies.length > 0) {
@@ -311,6 +300,5 @@ const BOTS: Record<BotName, (ctx: BotContext) => unknown> = {
 }
 
 export function decide(bot: BotName, ctx: BotContext): unknown {
-  ctx.memory.visited.add(ctx.state.scene.locationId)
   return levelUp(ctx) ?? BOTS[bot](ctx)
 }

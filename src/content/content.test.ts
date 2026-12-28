@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
+import { openExits } from '../sim/place.ts'
 import { createRng, nextInt } from '../sim/rng.ts'
 import { LABEL_KEYS, STATS, type GameState, type LabelKey, type WorldDef } from '../sim/types.ts'
 import { ebbDoors } from './index.ts'
@@ -76,7 +77,7 @@ describe('the ids', () => {
 
 describe('the map', () => {
   it('reaches every location, meeting every beat trigger in order', () => {
-    // Only the flags that earlier beats set may open the way to the next one.
+    // Only the flags that earlier beats and their choices set may open the way to the next one.
     const flags = new Set<string>()
     const reachable = (): Set<string> => {
       const seen = new Set([world.startLocationId])
@@ -89,6 +90,11 @@ describe('the map', () => {
       if (beat.trigger.locationId !== null) expect([...reachable()], beat.id).toContain(beat.trigger.locationId)
       if (beat.trigger.flag !== null) expect([...flags], beat.id).toContain(beat.trigger.flag)
       for (const flag of beat.sets) flags.add(flag)
+      const fired = world.beats.slice(0, world.beats.indexOf(beat) + 1).map((entry) => entry.id)
+      for (const option of world.options) {
+        if (option.setsFlag === null || option.beat === null || !fired.includes(option.beat)) continue
+        if (reachable().has(option.locationId)) flags.add(option.setsFlag)
+      }
     }
     expect([...reachable()].sort()).toEqual(Object.keys(world.locations).sort())
   })
@@ -256,8 +262,16 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
     }
     const next = world.beats[state.beat.index]
     // A side is owed from beat 4 on, so go and take it before anything else.
+    // A decision with no alternative is owed as soon as its beat has fired.
+    const pending = world.options.find(
+      (o) =>
+        o.setsFlag !== null &&
+        !o.excludes &&
+        !state.flags[o.setsFlag] &&
+        world.beats.findIndex((beat) => beat.id === o.beat) < state.beat.index,
+    )
     const unsided = state.beat.index >= 4 && !state.flags['side:registrar'] && !state.flags['side:smuggler']
-    const goal = unsided ? side : next ? next.trigger.locationId! : wanted.locationId
+    const goal = pending ? pending.locationId : unsided ? side : next ? next.trigger.locationId! : wanted.locationId
     const step = stepToward(state, goal)
     const heal = state.player.items.find((id) => (world.items[id].use?.heal ?? 0) > 0)
     let intent: unknown
@@ -271,6 +285,21 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
 }
 
 describe('the real world in play', () => {
+  it('never moves past the debt job by waiting in the city', () => {
+    let state = start('waiting')
+    state.beat = { index: 2, freeTurns: 0 }
+    state.flags['crew:lost'] = 1
+    state.flags['debt:owed'] = 1
+    for (let turn = 0; turn < 60; turn += 1) {
+      state = send(state, { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true })
+    }
+    expect(state.turn).toBe(60)
+    expect(state.beat.index).toBe(2)
+    expect(state.flags['door:forced']).toBeUndefined()
+    expect(openExits(state, world, 'flats')).toContain('tollArch')
+    expect(openExits(state, world, 'flats')).not.toContain('wrongPorch')
+  })
+
   it('survives random choices and free actions for many seeds', () => {
     const places = new Set<string>()
     for (let seed = 0; seed < 60; seed += 1) {
@@ -296,6 +325,7 @@ describe('the real world in play', () => {
       expect(state.beat.index).toBe(world.beats.length)
       expect(state.flags[side === 'licensingHall' ? 'side:registrar' : 'side:smuggler']).toBe(1)
       expect(state.flags['ness:rescued'] === 1 || state.flags['ness:left'] === 1).toBe(true)
+      expect(state.flags['debt:worked']).toBe(1)
     }
   }, 60_000)
 })

@@ -10,7 +10,7 @@ import type { EndingPart, StoryText } from './story.ts'
 export const beats: BeatDef[] = [
   { id: 'crewLost', name: 'The crew is lost', trigger: { locationId: 'lowWell', flag: null }, sets: ['crew:lost'], closesDoor: null, waits: true },
   { id: 'theDebt', name: 'The debt', trigger: { locationId: 'licensingHall', flag: 'crew:lost' }, sets: ['debt:owed'], closesDoor: 'lowDoor' },
-  { id: 'cityDoor', name: 'A door opened from the city', trigger: { locationId: 'wrongHinge', flag: 'debt:owed' }, sets: ['door:forced'], closesDoor: null },
+  { id: 'cityDoor', name: 'A door opened from the city', trigger: { locationId: 'wrongHinge', flag: 'debt:owed' }, sets: ['door:forced'], closesDoor: null, waits: true },
   { id: 'theSides', name: 'Choosing a side', trigger: { locationId: 'steps', flag: 'door:forced' }, sets: ['sides:open'], closesDoor: null },
   { id: 'theLantern', name: 'The lantern below', trigger: { locationId: 'lampHollow', flag: 'sides:open' }, sets: ['lantern:found'], closesDoor: null },
   { id: 'deepestDoor', name: 'The deepest door', trigger: { locationId: 'farSide', flag: 'lantern:found' }, sets: ['last:reached'], closesDoor: null },
@@ -48,13 +48,14 @@ export const story: StoryText = {
     'You are on the Steps, a tide behind. The way down is across the Flats.',
   beats: {
     crewLost: 'your crew is lost behind a door, and only you have come back',
-    theDebt: 'the Licensing Office lays the loss on you, and you will work off the debt alone',
+    theDebt: 'the Licensing Office lays the loss on you, and the Toll Door is where you start working off the debt alone',
     cityDoor: 'you now know of a door that was opened from the city side',
     theSides: 'the registrar and the smuggler are both waiting to hear which of them you trust',
     theLantern: 'one of your crew still has a lantern burning below',
     deepestDoor: 'the deepest door is waiting, and what becomes of it is yours to settle',
   },
   decisions: {
+    'debt:worked': 'the first of the debt is worked off in chests, and the office licenses you for the Wrongway Door',
     'side:registrar': 'you have thrown in with Odile Marsh',
     'side:smuggler': 'you have thrown in with Wick Sorrel',
     'ness:rescued': 'you bring Ness Arrow and her lantern up out of the dark',

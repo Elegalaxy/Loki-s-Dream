@@ -74,7 +74,9 @@ Progress 2026-12-28: eight fixtures written by the unchanged rules, bots made wo
 **Done when:** hash-neutral, and every fixture loads.
 
 ### A1. Close the skips
-Status: `todo`. Depends on A0.
+Status: `done`. Depends on A0.
+
+Progress 2026-12-28: the debt job is a required choice and beat 3 waits. In 40 runs per bot no run was stuck and every finished run entered both doors (one random run was unfinished at 300 turns). The old saves play on.
 
 **Design:** the Toll Door job becomes a required authored choice that opens the Wrongway Door, and the Wrongway beat waits for its dive. Beat 2 already says you work off the debt, so this makes the story true with existing mechanisms and no engine change.
 
