@@ -284,7 +284,7 @@ Progress 2026-12-29: story, bible and index added and the world listed in `draft
 **Done when:** the shared suite passes for four worlds, the harness LLM test reaches an ending in Wellpoint, and all eighteen hashes hold.
 
 ### C4. Balance pass
-Status: `todo`. Depends on C3.
+Status: `done`. Depends on C3.
 
 Run `npm run sim -- --runs 500 --bot all --seed x --world hushAtWellpoint`.
 
@@ -300,6 +300,25 @@ Run `npm run sim -- --runs 500 --bot all --seed x --world hushAtWellpoint`.
 - Also required: no stuck run, every ending and archetype appears, every finished run enters all five gates, and lethal deaths stay within 2 points of the computed chance.
 - Tune Wellpoint data only, in this order: toughness of `greyVerger` (1 to 2 if careful or talker falls below 0.3 deaths), gate hush, room difficulty. If those do not do it, stop and report. Never change `src/sim`.
 - Record the results and Wellpoint's six `test-1` hashes here.
+
+Progress 2026-12-29: 500 runs a bot, seed x. Every target was met and no number was changed. No run was stuck or unfinished, no choice a scene offered was refused (the improviser’s refusals are its own typed tries), every ending and archetype appears, and every run enters all five gates.
+
+| Wellpoint bot | Turns mean (min-max) | Deaths | Stuck / unfinished | Lethal: died / computed |
+| --- | --- | ---: | --- | --- |
+| careful | 103.4 (79-190) | 0.38 | 0 / 0 | 29.92% / 31.43% |
+| talker | 114.9 (91-174) | 0.35 | 0 / 0 | 29.75% / 29.51% |
+| sneaker | 71.2 (55-142) | 0.67 | 0 / 0 | 39.05% / 39.16% |
+| random | 138.3 (67-262) | 2.47 | 0 / 0 | 40.72% / 40.69% |
+| reckless | 78.4 (58-142) | 2.94 | 0 / 0 | 41.25% / 41.40% |
+| improviser | 114.9 (87-189) | 0.51 | 0 / 0 | 32.49% / 34.38% |
+
+Talker is 5 turns under the 120 ceiling and careful and talker deaths are close to the 0.3 floor, so a later change to the map or the ladder should re-run this.
+
+Wellpoint `test-1` hashes:
+
+| careful | talker | reckless | random | improviser | sneaker |
+| --- | --- | --- | --- | --- | --- |
+| 206cd8ecad76a250 | 4790b3d8b3c4e81a | a2e92a3476ae580d | 838228fc54d16415 | 1bdbf4a130206e57 | 685db9db68c0eebf |
 
 ### C5. Picker with four worlds
 Status: `done`. Depends on C3.
