@@ -313,7 +313,7 @@ Progress 2026-12-28: story, bible and index added and the world listed in `draft
 **Done when:** the shared suite passes for three worlds, `llm.test.ts` reaches an ending in the Station, and all twelve hashes hold.
 
 ### C4. Balance pass
-Status: `todo`. Depends on C3.
+Status: `done`. Depends on C3.
 
 Run `npm run sim -- --runs 500 --bot all --seed x --world threadcallerStation`. The stand-in columns are estimates from 60-80 runs on seed x.
 
@@ -329,6 +329,27 @@ Run `npm run sim -- --runs 500 --bot all --seed x --world threadcallerStation`. 
 - Also required: no stuck run, every ending and archetype appears, every finished run enters all five gates, and lethal deaths stay within 2 points of the computed chance.
 - Tune Station data only, in this order: toughness of `mastSentinel` (1 to 2 if careful or talker falls below 0.3 deaths), gate charge, room difficulty. If those do not do it, stop and report. Never change `src/sim`.
 - Record the results and the Station's six `test-1` hashes here.
+
+Progress 2026-12-28: 500 runs a bot, seed x. No number was changed. Stuck runs 0, impossible or refused choices none that a scene offered, every ending and archetype appears, and every run enters all five gates.
+
+| Station bot | Turns mean (min-max) | Deaths | Stuck / unfinished | Lethal: died / computed |
+| --- | --- | ---: | --- | --- |
+| careful | 97.9 (75-160) | 0.43 | 0 / 0 | 30.21% / 28.83% |
+| talker | 110.8 (87-198) | 0.38 | 0 / 0 | 28.71% / 27.67% |
+| sneaker | 66.7 (48-121) | 0.74 | 0 / 0 | 37.96% / 35.53% |
+| random | 143.1 (67-300) | 2.46 | 0 / 1 | 40.57% / 40.49% |
+| reckless | 80.7 (54-169) | 2.94 | 0 / 0 | 40.73% / 39.90% |
+| improviser | 109.4 (77-177) | 0.55 | 0 / 0 | 33.05% / 31.57% |
+
+Two targets need a note:
+- Random run `x-394` was unfinished at 300 turns. It ends at turn 306 (ending `silent`), so it is a long walk, not a soft-lock.
+- The sneaker's lethal deaths on seed x are 2.4 points from the computed chance, over the 2-point limit. It is 951 actions, where one standard error is about 1.6 points. On seeds y, z and w the same bot gives 36.09 / 36.51, 36.28 / 34.67 and 36.98 / 36.28, all within 2 points, so it was taken as sampling noise and nothing was tuned.
+
+Station `test-1` hashes:
+
+| careful | talker | reckless | random | improviser | sneaker |
+| --- | --- | --- | --- | --- | --- |
+| cf33f07f279ea889 | 20bbafc55855ea1f | 5e461e3bf24e452b | 652ef52e71f6fc88 | 6543b764ce193163 | 9e969c52234e9efd |
 
 ### C5. Picker with three worlds
 Status: `done`. Depends on C3. May run beside C4 in its own worktree, because it touches only `src/ui`.
