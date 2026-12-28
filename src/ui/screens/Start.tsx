@@ -26,6 +26,7 @@ function SaveStatus({ content, saved }: { content: WorldContent; saved: LoadResu
     <span className="grid">
       <span><span className="key">Turn</span><strong>{turn}</strong></span>
       <span><span className="key">Level</span><strong>{player.level}</strong></span>
+      <span><span className="key">HP</span><strong>{player.hp}/{HP_MAX}</strong></span>
       <span className="place">
         <span className="key">{ending === null ? 'Place' : 'Ending'}</span>
         <strong>{ending === null ? called(content.world, scene.locationId) : content.world.endings[ending].name}</strong>
@@ -72,7 +73,7 @@ export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSetti
         <fieldset className="worlds">
           <legend>World</legend>
           {worlds.map((other) => (
-            <label key={other.world.id}>
+            <label key={other.world.id} className={slots[other.world.id]?.ok ? 'played' : undefined}>
               <input
                 type="radio"
                 name="world"
@@ -80,7 +81,7 @@ export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSetti
                 onChange={() => setChosen(other.world.id)}
               />
               <strong>{other.world.name}</strong>
-              <span className="muted">{other.story.words.tagline}</span>
+              <span className="muted tagline">{other.story.words.tagline}</span>
               <SaveStatus content={other} saved={slots[other.world.id] ?? null} />
             </label>
           ))}
@@ -90,19 +91,22 @@ export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSetti
       {saved?.ok && (
         <section className="panel" aria-labelledby="saved-title">
           <h2 id="saved-title">Saved game</h2>
-          <dl className="grid">
-            <div><dt>Turn</dt><dd>{saved.state.turn}</dd></div>
-            <div><dt>Level</dt><dd>{saved.state.player.level}</dd></div>
-            <div><dt>HP</dt><dd>{saved.state.player.hp}/{HP_MAX}</dd></div>
-            <div>
-              <dt>{saved.state.ending === null ? 'Place' : 'Ending'}</dt>
-              <dd>
-                {saved.state.ending === null
-                  ? called(content.world, saved.state.scene.locationId)
-                  : content.world.endings[saved.state.ending].name}
-              </dd>
-            </div>
-          </dl>
+          {/* With more worlds than one, the chosen card above already shows these. */}
+          {worlds.length === 1 && (
+            <dl className="grid">
+              <div><dt>Turn</dt><dd>{saved.state.turn}</dd></div>
+              <div><dt>Level</dt><dd>{saved.state.player.level}</dd></div>
+              <div><dt>HP</dt><dd>{saved.state.player.hp}/{HP_MAX}</dd></div>
+              <div>
+                <dt>{saved.state.ending === null ? 'Place' : 'Ending'}</dt>
+                <dd>
+                  {saved.state.ending === null
+                    ? called(content.world, saved.state.scene.locationId)
+                    : content.world.endings[saved.state.ending].name}
+                </dd>
+              </div>
+            </dl>
+          )}
           <button type="button" className="primary" onClick={() => onContinue(worldId)}>Continue</button>
         </section>
       )}

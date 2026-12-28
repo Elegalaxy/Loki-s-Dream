@@ -327,7 +327,9 @@ Run `npm run sim -- --runs 500 --bot all --seed x --world threadcallerStation`. 
 - Record the results and the Station's six `test-1` hashes here.
 
 ### C5. Picker with three worlds
-Status: `todo`. Depends on C3. May run beside C4 in its own worktree, because it touches only `src/ui`.
+Status: `done`. Depends on C3. May run beside C4 in its own worktree, because it touches only `src/ui`.
+
+Progress 2026-12-28: built and checked in the browser with a temporary stand-in third world, since C3 had not landed. At 375x667 with three saves, Continue is fully visible.
 
 **Files:** `src/ui/screens/Start.tsx`, `src/ui/styles.css`
 
