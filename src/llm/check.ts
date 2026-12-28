@@ -109,7 +109,7 @@ function allowedIds({ content, before, after, turn }: CheckContext): Set<string>
 }
 
 /** "you die", but not "before you die" or "if you drown". */
-const DIES = /(?<!\b(?:if|before|or|unless|until|lest) )\byou (?:die\b|drown\b(?! out)|perish\b|are dead\b|are killed\b|stop breathing\b)|\b(?:kills|killed) you\b|\byour death\b/i
+const DIES = /(?<!\b(?:if|before|or|unless|until|lest) )\byou (?:die\b|drown\b(?! out)|perish\b|are dead\b|are killed\b|stop breathing\b|suffocate\b|burn to death\b|choke to death\b)|\b(?:kills|killed) you\b|\byour death\b/i
 const SURVIVES = /\byou (?:survive\b|should have died\b|cheat death\b|do not die\b|don['’]t die\b|refuse to die\b)/i
 
 export function checkKeywords(prose: string, context: CheckContext): Violation[] {

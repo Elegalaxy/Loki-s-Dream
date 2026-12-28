@@ -2,6 +2,7 @@
 // cost no turn and can wait.
 
 import { useState } from 'react'
+import type { WorldWords } from '../../content/types.ts'
 import { CHANCE_SKILL_BONUS, STAT_MAX } from '../../sim/constants.ts'
 import { STATS, type Command, type GameState, type WorldDef } from '../../sim/types.ts'
 import { capital, STAT_NAMES } from '../names.ts'
@@ -9,13 +10,14 @@ import { Dialog } from './shared.tsx'
 
 interface Props {
   world: WorldDef
+  words: WorldWords
   state: GameState
   onTake: (command: Command) => void
   /** While typed words are being read. */
   busy?: boolean
 }
 
-export function LevelUp({ world, state, onTake, busy = false }: Props) {
+export function LevelUp({ world, words, state, onTake, busy = false }: Props) {
   const [open, setOpen] = useState(false)
   const { points, skillPicks, stats, skills } = state.player
   const waiting = points + skillPicks
@@ -54,7 +56,7 @@ export function LevelUp({ world, state, onTake, busy = false }: Props) {
                     {skill.name}
                     <span className="hint">
                       +{CHANCE_SKILL_BONUS}% {skill.actions.map((action) => capital(action.replace('_', ' '))).join(', ')}
-                      {skill.duringTide ? ', out of tide' : ''}
+                      {skill.duringTide ? `, ${words.outOfClock}` : ''}
                     </span>
                   </span>
                   <button

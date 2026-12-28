@@ -5,7 +5,7 @@
 // crewmate behind the Lantern Door must stay within reach.
 
 import type { BeatDef, EndingDef, RankDef } from '../../../sim/types.ts'
-import type { EndingPart, StoryText } from './story.ts'
+import type { EndingPart, StoryText } from '../../types.ts'
 
 export const beats: BeatDef[] = [
   { id: 'crewLost', name: 'The crew is lost', trigger: { locationId: 'lowWell', flag: null }, sets: ['crew:lost'], closesDoor: null, waits: true },
@@ -39,6 +39,15 @@ function aftermath(registrar: string, smuggler: string, neither: string, rescued
 }
 
 export const story: StoryText = {
+  words: {
+    tagline: 'Dive the doors on the seabed while the tide is out.',
+    clock: 'Tide',
+    clockLost: 'the water gains on you by {turns}',
+    clockWon: 'you win back {turns} of tide',
+    outOfClock: 'out of tide',
+    pulledBack: 'your flame pulls you back to {place}',
+    home: 'the city',
+  },
   // Names only what a first scene may hear of, since the narrator's check lets
   // recent history be named (design section 4.2).
   opening:

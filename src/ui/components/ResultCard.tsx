@@ -1,6 +1,7 @@
 // What the last turn did, as values: outcome, roll against chance, HP, tide and
 // items. Going and resting show no chance, since they cannot fail.
 
+import type { WorldWords } from '../../content/types.ts'
 import { NO_CHANCE_ACTIONS } from '../../sim/constants.ts'
 import type { GameState, TurnResult, WorldDef } from '../../sim/types.ts'
 import { called, outcomeOf } from '../names.ts'
@@ -21,7 +22,13 @@ function summarize(world: WorldDef, turn: TurnResult) {
   return { hp, lost, healed, tide, items: items.join(', ') }
 }
 
-export function ResultCard({ world, state }: { world: WorldDef; state: GameState }) {
+interface Props {
+  world: WorldDef
+  words: WorldWords
+  state: GameState
+}
+
+export function ResultCard({ world, words, state }: Props) {
   const turn = state.log.at(-1)
   if (!turn) {
     return (
@@ -53,7 +60,7 @@ export function ResultCard({ world, state }: { world: WorldDef; state: GameState
           <dd className={change.lost > 0 ? 'tone-bad' : change.healed > 0 ? 'tone-good' : ''}>{change.hp || 'No change'}</dd>
         </div>
         <div>
-          <dt>Tide</dt>
+          <dt>{words.clock}</dt>
           <dd>{change.tide === 0 ? '—' : change.tide > 0 ? `▲ +${change.tide}` : `▼ −${-change.tide}`}</dd>
         </div>
         <div className="wide">

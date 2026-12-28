@@ -186,7 +186,9 @@ No migration and no version change.
 **Approach:** keep the engine and state fields (`dive`, `tide`, `zone: 'city'`) so saves hold, and change only the words shown. The Spire's clock is **Breath**. Renaming the state fields was rejected because it would need a save migration for no gain.
 
 ### B1. Per-world words and world lists
-Status: `todo`. Depends on A3. Hash-neutral.
+Status: `done`. Depends on A3. Hash-neutral.
+
+Progress 2026-12-28: words moved into each world's story, content types moved to `content/types.ts`, `worlds` and `drafts` exported. All six hashes unchanged, and the Ebb Doors lines for every tide, return, beat, decision, ending and clue fact are word for word the same.
 
 **Files:** new `src/content/types.ts`; `src/content/index.ts`; `ebbDoors/{beats,story}.ts`; `src/llm/{template,check}.ts` and tests; `src/ui/components/{StatusPanel,ResultCard,LevelUp}.tsx`; `src/ui/screens/Play.tsx`
 

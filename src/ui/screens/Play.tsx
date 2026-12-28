@@ -30,6 +30,7 @@ interface Props {
 
 export function Play({ content, store, session, snapshot, model, onSettings }: Props) {
   const { world } = content
+  const { words } = content.story
   const { state, transcript } = session
   const { options } = state.scene
   const busy = snapshot.reading !== null
@@ -90,10 +91,10 @@ export function Play({ content, store, session, snapshot, model, onSettings }: P
         {snapshot.pending && <ConfirmLethal pending={snapshot.pending} onConfirm={store.confirm} onCancel={store.cancel} />}
       </div>
       <aside className="side">
-        <StatusPanel world={world} state={state}>
-          <LevelUp world={world} state={state} onTake={store.send} busy={busy} />
+        <StatusPanel world={world} words={words} state={state}>
+          <LevelUp world={world} words={words} state={state} onTake={store.send} busy={busy} />
         </StatusPanel>
-        <ResultCard world={world} state={state} />
+        <ResultCard world={world} words={words} state={state} />
         <Inventory world={world} items={state.player.items} />
       </aside>
     </main>

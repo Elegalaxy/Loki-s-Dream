@@ -3,7 +3,7 @@
 // The first sentence is the action and how it went, the second what changed, the
 // third what it means for the story. An ending has its own three sentences.
 
-import type { StoryText } from '../content/worlds/ebbDoors/story.ts'
+import type { StoryText } from '../content/types.ts'
 import type { Fact, Intent, Tier, TurnResult, WorldDef } from '../sim/types.ts'
 
 export interface TemplateContext {
@@ -78,6 +78,7 @@ const STATUSES: Record<string, { on: string; off: string }> = {
 /** What changed, as a clause starting in lower case. */
 function change(context: TemplateContext, fact: Fact): string {
   const { world } = context
+  const { words } = context.story
   switch (fact.kind) {
     case 'damage':
       return fact.who === 'player'
@@ -98,9 +99,7 @@ function change(context: TemplateContext, fact: Fact): string {
     }
     case 'learned': return `you learn that ${world.clues[fact.clue]?.text ?? 'there is more here than it seems'}`
     case 'tide':
-      return fact.amount < 0
-        ? `the water gains on you by ${plural(-fact.amount, 'turn')}`
-        : `you win back ${plural(fact.amount, 'turn')} of tide`
+      return (fact.amount < 0 ? words.clockLost : words.clockWon).replace('{turns}', plural(Math.abs(fact.amount), 'turn'))
     case 'complication':
       return { tide: 'the delay costs you', alarm: 'something here is now alert to you', attitude: 'it is taken badly' }[fact.what]
     case 'xp': return `you gain ${fact.amount} experience`
@@ -108,7 +107,7 @@ function change(context: TemplateContext, fact: Fact): string {
     case 'beat': return context.story.beats[fact.beat] ?? 'the story moves on'
     case 'decided': return context.story.decisions[fact.flag] ?? 'your choice is made'
     case 'died': return 'you die'
-    case 'returned': return `your flame pulls you back to ${called(world, fact.at, 'the city')}`
+    case 'returned': return words.pulledBack.replace('{place}', called(world, fact.at, words.home))
     case 'cheatedDeath': return 'you should have died, and did not'
     case 'impossible': return `that cannot be done, because ${fact.reason}`
     case 'ending': return ending(context, fact.id)

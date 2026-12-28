@@ -2,6 +2,7 @@
 // never moves anything.
 
 import type { ReactNode } from 'react'
+import type { WorldWords } from '../../content/types.ts'
 import { HP_MAX, LEVEL_CAP, XP_PER_LEVEL } from '../../sim/constants.ts'
 import { rankFor } from '../../sim/progress.ts'
 import { STATS, type GameState, type WorldDef } from '../../sim/types.ts'
@@ -9,12 +10,13 @@ import { capital, STAT_NAMES } from '../names.ts'
 
 interface Props {
   world: WorldDef
+  words: WorldWords
   state: GameState
   /** The level-up button, kept beside HP. */
   children?: ReactNode
 }
 
-export function StatusPanel({ world, state, children }: Props) {
+export function StatusPanel({ world, words, state, children }: Props) {
   const { player, dive } = state
   const hpTone = player.hp <= 25 ? 'tone-bad' : player.hp <= 50 ? 'tone-warn' : ''
   return (
@@ -27,7 +29,7 @@ export function StatusPanel({ world, state, children }: Props) {
       </div>
       <dl className="grid">
         <div>
-          <dt>Tide</dt>
+          <dt>{words.clock}</dt>
           <dd className={dive && dive.tide <= 3 ? 'tone-bad' : ''}>
             {dive === null ? '—' : dive.tide === 0 ? '⚠ 0 left' : `${dive.tide} left`}
           </dd>

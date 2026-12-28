@@ -106,6 +106,29 @@ describe('template narration', () => {
     expect(told.size).toBe(EVERY.ending.length * flagSets.length)
   })
 
+  it('tells the clock and the return in the words of the world', () => {
+    const words = {
+      ...story.words,
+      clockLost: 'the air costs you {turns}',
+      clockWon: 'you save {turns}',
+      pulledBack: 'you are dragged to {place}',
+      home: 'home',
+    }
+    const text = renderTurn(
+      { world, story: { ...story, words }, flags: {} },
+      {
+        turn: 1,
+        intent: { action: 'rest', target: null, item: null },
+        tier: null,
+        roll: 1,
+        chance: null,
+        danger: 'normal',
+        facts: [{ kind: 'tide', amount: -1 }, { kind: 'tide', amount: 2 }, { kind: 'returned', at: 'nowhere' }],
+      },
+    )
+    expect(text).toBe('The air costs you 1 turn; you save 2 turns. You are dragged to home.')
+  })
+
   it('never shows an id it does not know', () => {
     const text = render([{ kind: 'itemGained', item: 'mysteryThing' }, { kind: 'beat', beat: 'noSuchBeat' }])
     sound(text)
