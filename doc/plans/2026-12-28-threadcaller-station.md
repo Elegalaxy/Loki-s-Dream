@@ -365,7 +365,9 @@ Progress 2026-12-28: built and checked in the browser with a temporary stand-in 
 **Done when:** at 375x667 with three saves, Continue is fully visible without scrolling. There must also be no sideways overflow and no console errors.
 
 ### C6. Release
-Status: `todo`. Depends on C4 and C5.
+Status: `done`. Depends on C4 and C5.
+
+Progress 2026-12-28: released. Before the move, on the development server with `?drafts`, three runs went through the screens by a script (the careful bot pressing the buttons), one per ending: `silent` at 375x812 with a reload and Continue at turn 38, `open` and `across` at 1024x768. A fourth run by the reckless bot covered dying. Typed words for the shut Supply Arm gave its reason. Ebb Doors and Spire saves kept their bytes through the Station games and then continued. At 375x667 with three real saves, Continue was in view, with no sideways overflow and no console errors. Generated Station prompts and template text held no name from the other worlds. No label, ending or lock reason was changed. No real model was called.
 
 **Files:** `src/content/index.ts`, `src/persist/save.test.ts`, `README.md`, `HANDOFF.md`, `doc/ARCHITECTURE.md`, `doc/GAME_DESIGN.md`, `CLAUDE.md` if its save line needs it, `..\docs\ideas\lokis-dream.md` and its `README.md`
 

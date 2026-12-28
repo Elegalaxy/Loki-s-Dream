@@ -46,6 +46,23 @@ describe('the save', () => {
     expect(saveKey('emberedSpire')).toBe('lokis-dream.save.v1.emberedSpire')
   })
 
+  it('gives Threadcaller Station its own slot, and a new game there leaves the others as they were', () => {
+    const station = { ...TEST_WORLD, id: 'threadcallerStation' }
+    expect(saveKey(station.id)).toBe('lokis-dream.save.v1.threadcallerStation')
+    const others = [SAVE_KEY, saveKey('emberedSpire')]
+    const data = new Map(others.map((key) => [key, `the bytes of ${key}`]))
+    const storage: KeyValue = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    }
+    const made = createGame(station, 'new', TEST_STATS)
+    if (!made.ok) throw new Error(made.reason)
+    expect(writeSave(storage, station, made.state, [], true)).toEqual({ ok: true })
+    expect(loadSave(storage, station)).toMatchObject({ ok: true })
+    for (const key of others) expect(data.get(key)).toBe(`the bytes of ${key}`)
+  })
+
   it('keeps the state, its hash and the prose', () => {
     const storage = memory()
     const state = played()

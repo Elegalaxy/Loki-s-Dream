@@ -34,7 +34,7 @@ Each command clones the state, changes the clone and lists what changed as `Fact
 
 ## `src/content`: the world
 
-`index.ts` exports `WorldContent`: the engine's `WorldDef`, the authored words (`story`, including the opening passage), the world bible (the narrator's cached system text) and the names the narration check needs. Everything specific to one world is under `worlds/<worldId>/` (`ebbDoors`, `emberedSpire`), including the words for what every world has, such as the name of the clock (`story.words`). `index.ts` lists the worlds the player can pick (`worlds`) and unfinished ones (`drafts`, offered only by `?drafts` on the development server). The engine's own names (`dive`, `tide`, the `city` zone) are the same in every world, so saves hold. `content.test.ts` checks for every world that ids resolve, places are reachable, names are unambiguous and each ending can be played.
+`index.ts` exports `WorldContent`: the engine's `WorldDef`, the authored words (`story`, including the opening passage), the world bible (the narrator's cached system text) and the names the narration check needs. Everything specific to one world is under `worlds/<worldId>/` (`ebbDoors`, `emberedSpire`, `threadcallerStation`), including the words for what every world has, such as the name of the clock (`story.words`). `index.ts` lists the worlds the player can pick (`worlds`) and unfinished ones (`drafts`, offered only by `?drafts` on the development server). The engine's own names (`dive`, `tide`, the `city` zone) are the same in every world, so saves hold. `content.test.ts` checks for every world that ids resolve, places are reachable, names are unambiguous and each ending can be played.
 
 ## `src/llm`: words only
 

@@ -96,12 +96,12 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not. `[PROVISIONAL]` (2026-12-28, user request) In the third world (12.3, a draft) every beat waits.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not. `[PROVISIONAL]` (2026-12-28, user request) In the third world (12.3) every beat waits.
 - `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run for those players. Measured (500 runs, 2026-12-28): careful 99.6 turns and 0.42 deaths, talker 110.7 and 0.43.
 
 ## 12. Worlds
 
-- `[CONFIRMED]` One preset world in the first playable. More presets later (the second, 12.2, was added on 2026-12-28). A world builder only after that (`[LATER]`).
+- `[CONFIRMED]` One preset world in the first playable. More presets later (the second, 12.2, and the third, 12.3, were added on 2026-12-28). A world builder only after that (`[LATER]`).
 - `[CONFIRMED]` Worlds are original, in genres the user likes. Not the world, characters or names of an existing work.
 - `[CONFIRMED]` World schema carried over from the first version: identity, setting, tone, themes, factions, lore. `[PROVISIONAL]` The rebuild adds engine data: locations and connections, NPCs with attitudes, items, enemies, beats, and the rank ladder. Prose fields feed the cached world bible; engine fields are typed data in `src/content`.
 - `[LATER]` The five first-version worlds on tag `flutter-v1-final` (`lib/data/preset_worlds.dart`) are candidates for more presets, The Embered Spire first. The power-system templates there are a source for power rules; some taglines name existing works, so use only the generic mechanics.
@@ -143,7 +143,7 @@ Selectable since 2026-12-28 (plan `doc/plans/2026-12-28-rule-fixes-and-embered-s
 
 ### 12.3 Third world: Threadcaller Station
 
-A draft, not selectable yet (plan `doc/plans/2026-12-28-threadcaller-station.md`). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
+Selectable since 2026-12-28 (plan `doc/plans/2026-12-28-threadcaller-station.md`). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
 
 - **Premise.** A relay at the seam of mapped space, shut forty years ago, still has someone answering its calls. You came on a supply run to find out who. You are not the first of you: the far end of the line keeps a thread of everyone it hears and sends you back through the pod each time, and the one answering is an earlier you who took the name Ansel Vey.
 - **Place.** A station that spins, so there is weight everywhere. About a dozen people live on the Ring, which is both where you start and where you come back. The Listening Office wants the line kept secret and the Free Habitats want it heard by everyone.
