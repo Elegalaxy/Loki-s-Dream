@@ -87,6 +87,25 @@ const EXPECTED: Record<string, Expected> = {
     },
     job: 'name:struck',
   },
+  hushAtWellpoint: {
+    rooms: { shoreDrain: 3, saltingHouse: 3, greypool: 3, vaults: 4, strand: 3 },
+    endings: ['keepMute', 'climbBack', 'tellAll'],
+    side: {
+      from: 4,
+      options: [
+        { id: 'sideCouncil', flag: 'side:council', place: 'postOffice' },
+        { id: 'sideBrethren', flag: 'side:brethren', place: 'chapel' },
+      ],
+    },
+    last: {
+      from: 5,
+      options: [
+        { id: 'hersSlip', flag: 'slip:hers', place: 'tallyRoom' },
+        { id: 'yoursSlip', flag: 'slip:yours', place: 'tallyRoom' },
+      ],
+    },
+    job: 'basket:carried',
+  },
 }
 
 describe.each([...worlds, ...drafts].map((content) => [content.world.id, content] as const))('%s', (id, content) => {

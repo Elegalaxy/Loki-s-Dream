@@ -2,8 +2,12 @@
 // reached in story order, and no place is without a way out.
 
 import { describe, expect, it } from 'vitest'
+import { applyCommand } from '../../../sim/commands.ts'
+import { createGame } from '../../../sim/game.ts'
+import { buildScene } from '../../../sim/scene.ts'
 import { beats, endings } from './beats.ts'
 import { enemies } from './enemies.ts'
+import { hushAtWellpoint } from './index.ts'
 import { items, startItems, survivalRewards } from './items.ts'
 import { clues, doors, locations } from './locations.ts'
 import { npcs } from './npcs.ts'
@@ -92,5 +96,33 @@ describe('Wellpoint names', () => {
 
   it('waits at the first, third and fifth beats, and at no other', () => {
     expect(beats.map((beat) => beat.waits === true)).toEqual([true, false, true, false, true, false])
+  })
+})
+
+describe('Wellpoint while the player waits', () => {
+  /** Rests in the town with the earlier beats done, and reads the beat index. */
+  function rested(index: number, turns: number): number {
+    const { world } = hushAtWellpoint
+    const made = createGame(world, 'waiting', { might: 2, agility: 3, wits: 1, presence: 2 })
+    if (!made.ok) throw new Error(made.reason)
+    let state = made.state
+    state.beat = { index, freeTurns: 0 }
+    for (const beat of beats.slice(0, index)) for (const flag of beat.sets) state.flags[flag] = 1
+    buildScene(state, world, 'postOffice')
+    for (let turn = 0; turn < turns; turn += 1) {
+      const applied = applyCommand(state, world, { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true })
+      if (!applied.result.ok) throw new Error(applied.result.reason)
+      state = applied.state
+    }
+    return state.beat.index
+  }
+
+  it.each([0, 2, 4])('never brings beat %i by standing still', (index) => {
+    expect(rested(index, 60)).toBe(index)
+  })
+
+  it.each([1, 3, 5])('brings beat %i after ten turns in town', (index) => {
+    expect(rested(index, 9)).toBe(index)
+    expect(rested(index, 10)).toBe(index + 1)
   })
 })

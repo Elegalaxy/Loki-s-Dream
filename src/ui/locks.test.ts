@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ebbDoors, emberedSpire, threadcallerStation, type WorldContent } from '../content/index.ts'
+import { ebbDoors, emberedSpire, hushAtWellpoint, threadcallerStation, type WorldContent } from '../content/index.ts'
 import { matchIntent } from '../llm/matcher.ts'
 import { createGame } from '../sim/game.ts'
 import { openExits } from '../sim/place.ts'
@@ -70,6 +70,32 @@ describe('locked ways', () => {
     expect(reason('salvageCamp', 'outerHull')).toBe('the Free Habitats want your word first')
     expect(reason('salvageCamp', 'outerHull', 'side:office')).toBe('your word is with the Office')
     expect(reason('salvageCamp', 'outerHull', 'side:habitats')).toBeUndefined()
+  })
+
+  it('gives Wellpoint’s reasons for Greypool, both ways into the Vaults and the stair', () => {
+    expect(lockedWays(hushAtWellpoint, at(hushAtWellpoint, 'square'))).toEqual([])
+    expect(lockedWays(hushAtWellpoint, at(hushAtWellpoint, 'oldJetty'))).toEqual([])
+    const reason = (place: string, to: string, ...flags: string[]): string | undefined =>
+      lockedWays(hushAtWellpoint, at(hushAtWellpoint, place, ...flags)).find((way) => way.to === to)?.reason
+    expect(reason('square', 'ironRungs', 'share:owed')).toBe(
+      'chained until you carry the Council’s basket from the Brine Cellar, past the Cliff Road',
+    )
+    expect(reason('square', 'ironRungs', 'share:owed', 'basket:carried')).toBeUndefined()
+    expect(reason('oldJetty', 'ironGrate', 'closed:shoreDrain')).toBe(
+      'the tide has filled it to the roof, so your way now is up into the town',
+    )
+    expect(reason('square', 'pumpShaft', 'sides:open')).toBe('Obed Crole holds the key and wants your word at the Post Office first')
+    expect(reason('square', 'pumpShaft', 'sides:open', 'side:brethren')).toBe(
+      'your word is with the Brethren, so go down by the crypt under the chapel',
+    )
+    expect(reason('square', 'pumpShaft', 'sides:open', 'side:council')).toBeUndefined()
+    expect(reason('chapel', 'cryptStair', 'sides:open')).toBe('Amery Stott holds the key and wants your word at the chapel first')
+    expect(reason('chapel', 'cryptStair', 'sides:open', 'side:council')).toBe(
+      'your word is with the Council, so go down by the pump house in Well Square',
+    )
+    expect(reason('chapel', 'cryptStair', 'sides:open', 'side:brethren')).toBeUndefined()
+    expect(reason('oldJetty', 'thirdStep', 'nan:found')).toBe('first settle the matter of your slip with Nan Ockley in the Tally Room')
+    expect(reason('oldJetty', 'thirdStep', 'nan:found', 'slip:yours')).toBeUndefined()
   })
 
   it('answers typed words for a shut way with its reason, at no cost', () => {

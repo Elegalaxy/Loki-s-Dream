@@ -254,7 +254,9 @@ Progress 2026-12-29: seven data files and the test added under `src/content/worl
 **Done when:** ids resolve, every place is reachable in story order, and every place has an exit that no flag guards.
 
 ### C3. Words and bible, listed in drafts
-Status: `todo`. Depends on C2.
+Status: `done`. Depends on C2.
+
+Progress 2026-12-29: story, bible and index added and the world listed in `drafts`. The shared suite passes for four worlds and the other three worlds’ hashes are unchanged.
 
 **Files:** `hushAtWellpoint/{story,bible,index}.ts` and its test; `src/content/index.ts`; `src/content/content.test.ts`; `src/ui/locks.test.ts`; `src/llm/check.test.ts`
 

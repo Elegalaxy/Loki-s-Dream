@@ -4,7 +4,7 @@
 // not tested here.
 
 import { describe, expect, it } from 'vitest'
-import { ebbDoors, threadcallerStation } from '../content/index.ts'
+import { ebbDoors, hushAtWellpoint, threadcallerStation } from '../content/index.ts'
 import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
 import { buildScene } from '../sim/scene.ts'
@@ -167,6 +167,33 @@ describe('the one who answers', () => {
 
   it('can be named once found in the Answering Room', () => {
     expect(named('answeringRoom', 4, 'sides:open')).toEqual([])
+  })
+})
+
+describe('the one who wrote', () => {
+  const { world } = hushAtWellpoint
+  const prose = 'You can all but see Nan bent over her inkwell.'
+  const rest = { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true } as const
+
+  function named(locationId: string, index: number, ...flags: string[]): string[] {
+    const made = createGame(world, 'check', { might: 2, agility: 2, wits: 3, presence: 1 })
+    if (!made.ok) throw new Error(made.reason)
+    const before = made.state
+    before.beat = { index, freeTurns: 0 }
+    for (const flag of flags) before.flags[flag] = 1
+    buildScene(before, world, locationId)
+    const applied = applyCommand(before, world, rest)
+    if (!applied.result.ok) throw new Error(applied.result.reason)
+    const context = { content: hushAtWellpoint, before, after: applied.state, turn: applied.result.turn!, told: [] }
+    return checkKeywords(prose, context).map((violation) => violation.kind)
+  }
+
+  it('cannot be named at the first turn', () => {
+    expect(named('oldJetty', 0)).toEqual(['absentName'])
+  })
+
+  it('can be named once found in the Tally Room', () => {
+    expect(named('tallyRoom', 4, 'sides:open')).toEqual([])
   })
 })
 
