@@ -41,9 +41,8 @@ export interface Memory {
   visited: Set<string>
   /** Attempts by key, so no bot repeats a failing action for ever. */
   tries: Map<string, number>
-  /** Decided at the start, so every side and ending gets played. */
-  side: string
-  ness: string
+  /** Decided at the start, so every side and ending gets played: one flag of each decision. */
+  wants: string[]
   ending: string
 }
 
@@ -56,14 +55,23 @@ export interface BotContext {
 
 const pick = <T>(rng: RngStream, list: readonly T[]): T => list[nextInt(rng, 0, list.length - 1)]
 
+/** The flags of each decision, in the order the world writes them: options that exclude each other are one. */
+function decisions(world: WorldDef): string[][] {
+  const groups = new Map<string, string[]>()
+  for (const { setsFlag, excludes } of world.options) {
+    if (setsFlag === null) continue
+    const key = [...new Set([setsFlag, ...(excludes ?? [])])].sort().join()
+    groups.set(key, [...(groups.get(key) ?? []), setsFlag])
+  }
+  return [...groups.values()]
+}
+
 export function createMemory(world: WorldDef, rng: RngStream): Memory {
-  const flagsFor = (prefix: string): string[] =>
-    world.options.flatMap((o) => (o.setsFlag?.startsWith(prefix) ? [o.setsFlag] : []))
   return {
     visited: new Set(),
     tries: new Map(),
-    side: pick(rng, flagsFor('side:')),
-    ness: pick(rng, flagsFor('ness:')),
+    // Only a real choice draws.
+    wants: decisions(world).map((flags) => (flags.length > 1 ? pick(rng, flags) : flags[0])),
     ending: pick(rng, Object.keys(world.endings)),
   }
 }
@@ -123,7 +131,7 @@ function story(ctx: BotContext): unknown {
   const endings = offered.filter((entry) => entry.written.ending !== null)
   const found =
     endings.find((entry) => entry.written.ending === ctx.memory.ending) ??
-    offered.find((entry) => entry.written.setsFlag === ctx.memory.side || entry.written.setsFlag === ctx.memory.ness)
+    offered.find((entry) => entry.written.setsFlag !== null && ctx.memory.wants.includes(entry.written.setsFlag))
   return found ? { type: 'choose', optionId: found.option.id } : null
 }
 
@@ -152,7 +160,8 @@ export function storyGoal(ctx: BotContext): string | null {
     return written && !taken && !state.flags[flag] && from < state.beat.index ? written.locationId : null
   }
   const next = world.beats[state.beat.index]
-  return owed(memory.side) ?? owed(memory.ness) ?? (next ? next.trigger.locationId : (world.options.find((o) => o.ending === memory.ending)?.locationId ?? null))
+  const due = memory.wants.map(owed).find((place) => place !== null)
+  return due ?? (next ? next.trigger.locationId : (world.options.find((o) => o.ending === memory.ending)?.locationId ?? null))
 }
 
 /** The next step toward a place, or null when already there or there is no way. */
@@ -167,6 +176,14 @@ function toward(ctx: BotContext, goal: string | null): string | null {
 function job(ctx: BotContext): string | null {
   const { state, memory } = ctx
   return state.flags['debt:owed'] && !memory.visited.has('tollStrong') ? 'tollStrong' : null
+}
+
+/** The first step toward the nearest place in the city. */
+function outward(ctx: BotContext): string | null {
+  for (const [place, step] of routes(ctx.state, ctx.world)) {
+    if (ctx.world.locations[place].zone === 'city') return step
+  }
+  return null
 }
 
 function healItem(ctx: BotContext): Intent | null {
@@ -215,7 +232,7 @@ function careful(ctx: BotContext, talker: boolean): unknown {
   }
 
   if (state.dive && state.dive.tide <= 2) {
-    const up = toward(ctx, 'flats')
+    const up = outward(ctx)
     if (up !== null) return walk(ctx, up)
   }
   if (player.hp < HURT) return send(ctx, make('rest'))

@@ -50,7 +50,9 @@ After A3 changes the rules, record new hashes in the plan. B1, B2 and B4 must ke
 ## 2. Part A: rule fixes (no `src/ui` files)
 
 ### A0. Old-save fixtures and world-neutral bots
-Status: `todo`
+Status: `done`
+
+Progress 2026-12-28: eight fixtures written by the unchanged rules, bots made world-neutral, hashes unchanged.
 
 **Files:** `tests/oldSaves.test.ts`, `tests/fixtures/*.json`, `src/harness/bots.ts`, `src/harness/run.ts`
 

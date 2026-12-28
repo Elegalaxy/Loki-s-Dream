@@ -199,7 +199,7 @@ export function runBatch(bot: BotName, runs: number, seed: string): Report {
   return summarise(bot, Array.from({ length: runs }, (_, i) => playRun(bot, `${seed}-${i}`)))
 }
 
-export function formatReport(report: Report): string {
+export function formatReport(report: Report, world: WorldDef = ebbDoors.world): string {
   const { counts, runs } = report
   const group = (prefix: string, per = 1): string =>
     Object.keys(counts)
@@ -225,7 +225,7 @@ export function formatReport(report: Report): string {
     `lethal     ${of('lethal:actions')} actions, died ${percent(of('lethal:died'), of('lethal:actions'))}, computed ${percent(of('lethal:expected'), of('lethal:actions'))}; other deaths ${of('death:not-labelled-lethal')}`,
     `fights     ${of('fight:turns')} turns, ${of('fight:unstruck')} with no enemy strike`,
     `xp/run     ${group('xp', runs)}`,
-    `doors/run  ${(of('doors:seen') / runs).toFixed(2)} of 5; runs entering each: ${group('door')}`,
+    `doors/run  ${(of('doors:seen') / runs).toFixed(2)} of ${Object.keys(world.doors).length}; runs entering each: ${group('door')}`,
     `exits      wanted exit was a choice ${percent(of('exit:offered'), of('exit:wanted'))} of ${of('exit:wanted')} moves`,
     `endings    tried ${group('ending-try')}; failed ${group('ending-fail')}`,
     `success    listed ${percent(of('check-ok:listed'), of('check:listed'))}, improvise ${percent(of('check-ok:improvise'), of('check:improvise'))}`,
