@@ -122,6 +122,25 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 - `[PROVISIONAL]` **Tone:** tense and melancholy, with dry humour. **Themes:** debt, who gets left behind, what a city will pay to stay rich.
 - `[PROVISIONAL]` City, character and item names are in the plan (section 2.6).
 
+### 12.2 Second world: The Embered Spire
+
+Not selectable until it is complete (plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md`, step B6). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
+
+- **Premise.** You carry an ember mark: what Vyrr has marked, the mountain does not let die. Your brother Ilven, a lift rigger, went up and never came back. He is not lost. He is cutting the fissures that will wake the god.
+- **Place.** An eight-tier city on the flank of Mount Vyrr, under which a god sleeps. The Spire Council holds the lifts, the Cinder Guild the forges, and the Long Climb wants the god woken.
+- **Clock.** The same rule as the tide clock, shown as **Breath**: the air in the gates. State fields keep their names, so saves hold.
+- **Gates** (breath): the Cracked Shaft (16), the Dead Furnace (14), the Choir Vents (14), the Ashen Stair (12), the Mouth (14).
+- **Ranks:** Ash, Spark, Coal, Brand, Beacon.
+- **Key beats:**
+  1. The lift falls and you survive the Cracked Shaft. This beat waits.
+  2. The Council claims every marked climber, and relighting the Dead Furnace is the required choice that opens the way up.
+  3. You find that the fissures are cut by hand. This beat waits.
+  4. You give your word to the Council or to the Long Climb, which picks your way up the Ashen Stair.
+  5. You find Ilven at the Waking Engine: bring him down or leave him to his climb. This beat waits.
+  6. At the Sleeper's Eye, you sing the god to sleep, let it wake, or take up its dream. Each choice is an ending.
+- **The cost of each ending:** asleep keeps the city safe and the marked go on paying; awake raises the mountain, empties the tiers and stops the paying; the dreamer holds the dream, and the city is as kind as they are.
+- **Tone:** grim but humane. **Themes:** faith, sacrifice, an indifferent god.
+
 ## 13. LLM use
 
 - `[CONFIRMED]` Cost control: short narration, the world bible cached in the prompt, a cheaper model for the understand step.

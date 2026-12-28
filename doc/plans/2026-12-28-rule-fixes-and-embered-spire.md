@@ -233,7 +233,9 @@ Progress 2026-12-28: a save key per world (the Ebb Doors keeps `lokis-dream.save
 - Browser-checked at 1024 and 375 px, by keyboard, with no console errors.
 
 ### B3. Spire data
-Status: `todo`. Depends on B1. Not exported yet.
+Status: `done`. Depends on B1. Not exported yet.
+
+Progress 2026-12-28: design 12.2 and the Spire data written, with 29 clues and every place reachable. A web search of the invented names found no clash, so none was renamed.
 
 **Files:** design section 12.2 (first); `src/content/worlds/emberedSpire/{locations,npcs,items,enemies,options,beats,templates}.ts`; `emberedSpire.test.ts` (ids and reachability)
 
