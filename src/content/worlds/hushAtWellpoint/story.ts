@@ -68,7 +68,7 @@ export const story: StoryText = {
     theSlips: 'the wells are fed on names written on slips, and the newest is yours, in the same hand as your letter; in Well Square they will want to know what you saw',
     theSides: 'Obed Crole wants the names to keep going down, Amery Stott wants them stopped, and each asks for your word, Crole at the Post Office and Stott at the chapel',
     theHand: 'the hand on your slip is Nan Ockley’s, who wrote the letter that brought you, so that your name could go down in place of the boy’s',
-    theEar: 'what listens under the sea has turned its ear to you; the way to it goes down by the Third Step below the Old Jetty, and what it hears is yours to settle',
+    theEar: 'what listens under the sea, down past the Third Step below the Old Jetty, has turned its ear to you, and what it hears next is yours to settle',
   },
   decisions: {
     'basket:carried': 'you shoulder the Council’s basket, and the chain comes off Greypool Well',

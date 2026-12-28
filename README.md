@@ -2,11 +2,12 @@
 
 A text RPG in preset worlds. A deterministic engine owns the state and rules (stats, items, location, NPCs, quests, danger, death). Claude, if you give the game a key, only turns free text into actions and narrates the results. Without a key the game is fully playable with built-in text.
 
-There are three worlds, each with six story beats, three endings, about 60 to 120 turns and a saved game of its own:
+There are four worlds, each with six story beats, three endings, about 60 to 120 turns and a saved game of its own:
 
 - **The Ebb Doors**: a harbour city where doors stand on the seabed at low tide, and licensed divers clear them before the water returns.
 - **The Embered Spire**: an eight-tier city on a mountain with a sleeping god under it, where you climb after your brother while your breath lasts.
 - **Threadcaller Station**: a relay station shut for forty years, where you find out who still answers its calls while your suit’s charge lasts.
+- **The Hush at Wellpoint**: a grim fishing town that makes you welcome, where at low water the wells whisper your name.
 
 ## Run it
 
@@ -22,7 +23,7 @@ npm run dev       # then open the address Vite prints
 | `npm run build` | Typecheck and build to `dist/`. Paths are relative, so it can be served from a sub-path. |
 | `npm test` | All tests. None calls a real model. |
 | `npm run typecheck` / `npm run lint` | TypeScript and oxlint. |
-| `npm run sim -- --runs 500 --bot all --seed x` | Headless balance run (about 15 minutes). Add `--world emberedSpire` or `--world threadcallerStation` for another world. |
+| `npm run sim -- --runs 500 --bot all --seed x` | Headless balance run (about 15 minutes). Add `--world emberedSpire`, `--world threadcallerStation` or `--world hushAtWellpoint` for another world. |
 
 ## Deploy
 

@@ -63,6 +63,23 @@ describe('the save', () => {
     for (const key of others) expect(data.get(key)).toBe(`the bytes of ${key}`)
   })
 
+  it('gives The Hush at Wellpoint its own slot, and a new game there leaves the others as they were', () => {
+    const wellpoint = { ...TEST_WORLD, id: 'hushAtWellpoint' }
+    expect(saveKey(wellpoint.id)).toBe('lokis-dream.save.v1.hushAtWellpoint')
+    const others = [SAVE_KEY, saveKey('emberedSpire'), saveKey('threadcallerStation')]
+    const data = new Map(others.map((key) => [key, `the bytes of ${key}`]))
+    const storage: KeyValue = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    }
+    const made = createGame(wellpoint, 'new', TEST_STATS)
+    if (!made.ok) throw new Error(made.reason)
+    expect(writeSave(storage, wellpoint, made.state, [], true)).toEqual({ ok: true })
+    expect(loadSave(storage, wellpoint)).toMatchObject({ ok: true })
+    for (const key of others) expect(data.get(key)).toBe(`the bytes of ${key}`)
+  })
+
   it('keeps the state, its hash and the prose', () => {
     const storage = memory()
     const state = played()

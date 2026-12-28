@@ -169,7 +169,7 @@ Chain: the boat will not come back · the wells knew your name untold · names a
 - theSlips: "the wells are fed on names written on slips, and the newest is yours, in the same hand as your letter; in Well Square they will want to know what you saw"
 - theSides: "Obed Crole wants the names to keep going down, Amery Stott wants them stopped, and each asks for your word, Crole at the Post Office and Stott at the chapel"
 - theHand: "the hand on your slip is Nan Ockley’s, who wrote the letter that brought you, so that your name could go down in place of the boy’s"
-- theEar: "what listens under the sea has turned its ear to you; the way to it goes down by the Third Step below the Old Jetty, and what it hears is yours to settle"
+- theEar: "what listens under the sea, down past the Third Step below the Old Jetty, has turned its ear to you, and what it hears next is yours to settle"
 
 **Decision lines**
 - basket:carried: "you shoulder the Council’s basket, and the chain comes off Greypool Well"
@@ -333,7 +333,9 @@ Progress 2026-12-29: with four saves, Continue stayed in view at 375x667 only wh
 **Done when:** at 375x667 with four saves, Continue is fully visible without scrolling, with no sideways overflow and no console errors.
 
 ### C6. Release
-Status: `todo`. Depends on C4 and C5.
+Status: `done`. Depends on C4 and C5.
+
+Progress 2026-12-29: released. Before the move, on the development server with `?drafts`, three runs went through the screens by a temporary script (the careful bot pressing the buttons and typing the rest), one per ending: `mute` at 375x812 with a reload and Continue at turn 40 (110 turns), `kept` (106) and `told` (89) at 1024x768. A run by the reckless bot covered dying. Typed words for the chained Greypool gave its reason at no turn. Saves of the other three worlds kept their bytes through the Wellpoint games and then continued. No console errors and no sideways overflow. The line for the last beat was reworded, because it read oddly to a player already in the Deep Ear. No real model was called.
 
 **Files:** `src/content/index.ts`, `src/persist/save.test.ts`, `README.md`, `HANDOFF.md`, `doc/ARCHITECTURE.md`, `doc/GAME_DESIGN.md`, `..\docs\ideas\lokis-dream.md` and its `README.md`
 

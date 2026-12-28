@@ -48,5 +48,5 @@ export const ebbDoors: WorldContent = {
   cityNames: ['Carrow Quay', 'the city', 'the quay'],
 }
 
-export const worlds: WorldContent[] = [ebbDoors, emberedSpire, threadcallerStation]
-export const drafts: WorldContent[] = [hushAtWellpoint]
+export const worlds: WorldContent[] = [ebbDoors, emberedSpire, threadcallerStation, hushAtWellpoint]
+export const drafts: WorldContent[] = []
