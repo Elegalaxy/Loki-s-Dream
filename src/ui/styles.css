@@ -194,6 +194,9 @@ dd { font-weight: 600; }
 @media (max-width: 30rem) {
   .worlds label.played:not(:has(input:checked)) :is(.tagline, .place) { display: none; }
   .worlds label.played:not(:has(input:checked)) > input { grid-row: 1 / span 2; }
+  /* Four worlds do not fit a short phone, so Continue stays at the foot of the screen until scrolled to. */
+  .start .saved { position: sticky; bottom: 0; z-index: 1; border: 1px solid var(--line); }
+  :root:has(.start .saved) { scroll-padding-bottom: 9rem; }
 }
 
 .picks li {

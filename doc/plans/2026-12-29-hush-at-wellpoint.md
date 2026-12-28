@@ -302,7 +302,9 @@ Run `npm run sim -- --runs 500 --bot all --seed x --world hushAtWellpoint`.
 - Record the results and Wellpoint's six `test-1` hashes here.
 
 ### C5. Picker with four worlds
-Status: `todo`. Depends on C3.
+Status: `done`. Depends on C3.
+
+Progress 2026-12-29: with four saves, Continue stayed in view at 375x667 only while the selected card was short, and was off a 320x568 screen (bottom at 728 px). On screens up to 30rem the Saved game panel now sticks to the foot of the screen. Checked at 320x568, 375x667, 375x812 and 1280x800, light and dark, with a damaged save and arrow keys: Continue in view, no sideways overflow, no console errors.
 
 **Files:** `src/ui/screens/Start.tsx`, `src/ui/styles.css` (only if the check fails)
 

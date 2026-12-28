@@ -89,7 +89,7 @@ export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSetti
       )}
 
       {saved?.ok && (
-        <section className="panel" aria-labelledby="saved-title">
+        <section className="panel saved" aria-labelledby="saved-title">
           <h2 id="saved-title">Saved game</h2>
           {/* With more worlds than one, the chosen card above already shows these. */}
           {worlds.length === 1 && (
