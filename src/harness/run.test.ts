@@ -1,6 +1,7 @@
 // A few runs per bot; the 500-run report is run by hand with npm run sim.
 
 import { describe, expect, it } from 'vitest'
+import { emberedSpire } from '../content/index.ts'
 import { BOT_NAMES } from './bots.ts'
 import { formatReport, playRun, runBatch } from './run.ts'
 
@@ -14,6 +15,12 @@ describe('the harness', () => {
 
   it('gives different seeds different runs', () => {
     expect(playRun('careful', 'a').hash).not.toBe(playRun('careful', 'b').hash)
+  }, 30_000)
+
+  it('plays another world when given one', () => {
+    const report = runBatch('careful', 3, 'report', emberedSpire.world)
+    expect(report.stuck).toBe(0)
+    expect(formatReport(report, emberedSpire.world)).toContain('crackedShaft 3')
   }, 30_000)
 
   it('reports a batch', () => {

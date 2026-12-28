@@ -195,8 +195,8 @@ export function summarise(bot: BotName, results: RunResult[]): Report {
   }
 }
 
-export function runBatch(bot: BotName, runs: number, seed: string): Report {
-  return summarise(bot, Array.from({ length: runs }, (_, i) => playRun(bot, `${seed}-${i}`)))
+export function runBatch(bot: BotName, runs: number, seed: string, world: WorldDef = ebbDoors.world): Report {
+  return summarise(bot, Array.from({ length: runs }, (_, i) => playRun(bot, `${seed}-${i}`, undefined, world)))
 }
 
 export function formatReport(report: Report, world: WorldDef = ebbDoors.world): string {

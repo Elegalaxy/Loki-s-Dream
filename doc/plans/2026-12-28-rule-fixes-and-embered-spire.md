@@ -348,7 +348,20 @@ Progress 2026-12-28: story, bible and world written, listed in `drafts`. The sha
 **Done when:** the shared suite passes for both worlds, including 60 random seeds and each ending from 10 seeds.
 
 ### B5. Harness for any world, and Spire balance
-Status: `todo`. Depends on B4.
+Status: `done`. Depends on B4.
+
+Progress 2026-12-28: `--world` added, the scripted-model game runs on both worlds, and 500 runs a bot on the Spire (seed x) needed no tuning. No stop condition was hit and no number was changed. One target was missed: three random runs (`x-126`, `x-227`, `x-295`) were unfinished at 300 turns. Each had fired all six beats and ends by turn 330, so they are long walks, not soft-locks. All six Ebb Doors hashes are unchanged.
+
+| Spire bot | Turns mean (min-max) | Deaths | Stuck / unfinished | Lethal: died / computed |
+| --- | --- | ---: | --- | --- |
+| careful | 94.2 (66-175) | 0.50 | 0 / 0 | 28.01% / 26.77% |
+| talker | 103.0 (71-183) | 0.49 | 0 / 0 | 28.61% / 27.42% |
+| sneaker | 62.8 (43-138) | 0.84 | 0 / 0 | 33.69% / 34.91% |
+| random | 141.1 (66-300) | 2.60 | 0 / 3 | 41.34% / 40.78% |
+| reckless | 78.4 (51-166) | 3.03 | 0 / 0 | 41.69% / 41.16% |
+| improviser | 106.3 (71-176) | 0.58 | 0 / 0 | 30.87% / 30.46% |
+
+Every ending appears for every bot, and every run entered all five gates.
 
 **Files:** `src/harness/{args,cli,run}.ts` and tests, `src/harness/llm.test.ts`, Spire numbers only
 

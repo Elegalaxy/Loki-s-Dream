@@ -5,7 +5,7 @@
 // check refusing a true account.
 
 import { describe, expect, it } from 'vitest'
-import { ebbDoors } from '../content/index.ts'
+import { drafts, worlds } from '../content/index.ts'
 import { createFakeClient } from '../llm/fake.ts'
 import { narrateTurn } from '../llm/narrate.ts'
 import { renderTurn } from '../llm/template.ts'
@@ -16,12 +16,14 @@ import { createRng } from '../sim/rng.ts'
 import type { Command, Intent } from '../sim/types.ts'
 import { createMemory, decide, type BotContext } from './bots.ts'
 
-const { world } = ebbDoors
-
 const modelAnswer = (intent: Intent): string =>
   JSON.stringify({ manner: null, approach: null, goal: null, needs: [], ...intent, confidence: 1 })
 
-describe('a game through the fake model', () => {
+const ALL = [...worlds, ...drafts].map((content) => [content.world.id, content] as const)
+
+describe.each(ALL)('a game through the fake model in %s', (_, content) => {
+  const { world, story } = content
+
   it('reaches an ending', async () => {
     const made = createGame(world, 'fake-model', { might: 3, agility: 2, wits: 2, presence: 1 })
     if (!made.ok) throw new Error(made.reason)
@@ -54,11 +56,11 @@ describe('a game through the fake model', () => {
 
       const turn = applied.result.ok ? applied.result.turn : null
       if (turn && turn.tier !== null) {
-        const prose = renderTurn({ world, story: ebbDoors.story, flags: state.flags }, turn)
+        const prose = renderTurn({ world, story, flags: state.flags }, turn)
         const died = turn.facts.some((fact) => fact.kind === 'died')
         const list = { gained: [], lost: [], actors: [], endsAt: null, died: [], playerDies: died }
         const narrator = createFakeClient((request) => (request.role === 'narrate' ? prose : JSON.stringify(list)))
-        const told = await narrateTurn(narrator, { content: ebbDoors, before, after: state, turn, history })
+        const told = await narrateTurn(narrator, { content, before, after: state, turn, history })
         // An ending is longer than a turn's passage is allowed to be.
         if (state.phase === 'play') expect(told.violations, prose).toEqual([])
         history.push(told.text)
