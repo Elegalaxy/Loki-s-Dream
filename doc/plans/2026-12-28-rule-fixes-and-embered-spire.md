@@ -316,7 +316,9 @@ Add four damage gambits (60-90), one each on slagHound, sootWight, choirHusk and
 **Done when:** ids resolve, every place is reachable using beat and option flags, and every place has an unguarded exit.
 
 ### B4. Spire words and bible
-Status: `todo`. Depends on B3.
+Status: `done`. Depends on B3.
+
+Progress 2026-12-28: story, bible and world written, listed in `drafts`. The shared content suite passes for both worlds, including 60 random seeds and each ending from 10 seeds. The bible's proper-name test now trims a possessive from the data's names too, for "the Sleeper's Eye" and "the Smugglers' Chimney".
 
 **Files:** `emberedSpire/{story,bible,index}.ts`, `src/content/index.ts` (add to `drafts`), `src/content/content.test.ts`
 

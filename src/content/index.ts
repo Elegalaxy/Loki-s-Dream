@@ -10,9 +10,11 @@ import { clues, doors, locations } from './worlds/ebbDoors/locations.ts'
 import { npcs } from './worlds/ebbDoors/npcs.ts'
 import { options } from './worlds/ebbDoors/options.ts'
 import { labels } from './worlds/ebbDoors/templates.ts'
+import { emberedSpire } from './worlds/emberedSpire/index.ts'
 import type { WorldContent } from './types.ts'
 
 export type { WorldContent } from './types.ts'
+export { emberedSpire } from './worlds/emberedSpire/index.ts'
 
 export const ebbDoors: WorldContent = {
   world: {
@@ -43,4 +45,4 @@ export const ebbDoors: WorldContent = {
 }
 
 export const worlds: WorldContent[] = [ebbDoors]
-export const drafts: WorldContent[] = []
+export const drafts: WorldContent[] = [emberedSpire]

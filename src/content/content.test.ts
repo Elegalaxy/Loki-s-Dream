@@ -1,6 +1,7 @@
 // The content must hang together: every id resolves, every place and beat can be
-// reached, no two things share a name, the bible names nothing unknown, and the
-// real world plays through to each of its endings.
+// reached, no two things share a name, the bible names nothing unknown, and each
+// world plays through to each of its endings. Every world, finished or not, gets
+// the same tests.
 
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from '../sim/commands.ts'
@@ -8,11 +9,73 @@ import { createGame } from '../sim/game.ts'
 import { openExits } from '../sim/place.ts'
 import { createRng, nextInt } from '../sim/rng.ts'
 import { LABEL_KEYS, STATS, type GameState, type LabelKey, type WorldDef } from '../sim/types.ts'
-import { ebbDoors } from './index.ts'
+import { drafts, ebbDoors, worlds, type WorldContent } from './index.ts'
 
-const { world, story, bible, factions } = ebbDoors
+/** A decision between two ways: the flags, where each is taken, and how many beats have fired once it is owed. */
+interface Choice {
+  options: { id: string; flag: string; place: string }[]
+  from: number
+}
+
+/** What differs from world to world. */
+interface Expected {
+  rooms: Record<string, number>
+  /** Ending option ids. */
+  endings: string[]
+  /** The side, taken in one of two places, then the last decision of the story. */
+  side: Choice
+  last: Choice
+  /** The job that must be done, with no alternative. */
+  job: string
+}
+
+const EXPECTED: Record<string, Expected> = {
+  ebbDoors: {
+    rooms: { lowDoor: 3, tollDoor: 3, wrongwayDoor: 3, lanternDoor: 3, lastDoor: 3 },
+    endings: ['closeDoor', 'openDoor', 'claimDoor'],
+    side: {
+      from: 4,
+      options: [
+        { id: 'sideRegistrar', flag: 'side:registrar', place: 'licensingHall' },
+        { id: 'sideSmuggler', flag: 'side:smuggler', place: 'snuffersRow' },
+      ],
+    },
+    last: {
+      from: 5,
+      options: [
+        { id: 'rescueNess', flag: 'ness:rescued', place: 'lampHollow' },
+        { id: 'leaveNess', flag: 'ness:left', place: 'lampHollow' },
+      ],
+    },
+    job: 'debt:worked',
+  },
+  emberedSpire: {
+    rooms: { crackedShaft: 3, deadFurnace: 3, choirVents: 3, ashenStair: 4, theMouth: 3 },
+    endings: ['lull', 'wake', 'dream'],
+    side: {
+      from: 4,
+      options: [
+        { id: 'sideCouncil', flag: 'side:council', place: 'hangingCathedral' },
+        { id: 'sideClimb', flag: 'side:climb', place: 'sootMarket' },
+      ],
+    },
+    last: {
+      from: 5,
+      options: [
+        { id: 'bringDown', flag: 'ilven:down', place: 'engineLoft' },
+        { id: 'letClimb', flag: 'ilven:climbing', place: 'engineLoft' },
+      ],
+    },
+    job: 'pass:earned',
+  },
+}
+
+describe.each([...worlds, ...drafts].map((content) => [content.world.id, content] as const))('%s', (id, content) => {
+  suite(content, EXPECTED[id])
+})
+
+function suite({ world, story, bible, factions }: WorldContent, expected: Expected): void {
 const exitsOf = (w: WorldDef, id: string) => w.locations[id].exits
-
 /** Everything with a display name, and the other words the player may use for it. */
 const named = [
   ...Object.values(world.locations),
@@ -113,16 +176,18 @@ describe('the map', () => {
     }
   })
 
-  it('has five doors of three rooms, with hard and extreme checks further in', () => {
-    for (const door of Object.keys(world.doors)) {
-      expect(Object.values(world.locations).filter((place) => place.doorId === door)).toHaveLength(3)
-    }
+  it('has its doors and rooms, with hard and extreme checks further in', () => {
+    const rooms = Object.keys(world.doors).map(
+      (door) => [door, Object.values(world.locations).filter((place) => place.doorId === door).length] as const,
+    )
+    expect(Object.fromEntries(rooms)).toEqual(expected.rooms)
     const difficulties = new Set(Object.values(world.locations).map((place) => place.difficulty))
     expect([...difficulties]).toEqual(expect.arrayContaining(['hard', 'extreme']))
   })
 
   it('offers the three endings under three archetypes', () => {
     const endings = world.options.filter((option) => option.ending !== null)
+    expect(endings.map((option) => option.id)).toEqual(expected.endings)
     expect(new Set(endings.map((option) => option.ending)).size).toBe(3)
     expect(new Set(endings.map((option) => option.archetype)).size).toBe(3)
   })
@@ -149,13 +214,15 @@ describe('the names', () => {
   })
 
   it('are the only proper names in the bible', () => {
+    // A possessive is the same name, in the data as in the prose.
+    const stem = (word: string): string => word.replace(/['’]s?$/, '').replace(/[^A-Za-z'’]/g, '')
     const known = new Set(
       [
         world.name,
         ...factions,
         ...named.flatMap((thing) => [thing.name, ...thing.aliases]),
         ...[...Object.values(world.skills), ...world.ranks].map((entry) => entry.name),
-      ].flatMap((name) => name.split(' ')),
+      ].flatMap((name) => name.split(' ').map(stem)),
     )
     const unknown: string[] = []
     for (const line of bible.split('\n')) {
@@ -163,7 +230,7 @@ describe('the names', () => {
       // A capital at the start of a sentence, a quote or a list entry says nothing.
       for (const sentence of line.replace(/^- /, '').split(/[.!?:]\s+|"/)) {
         for (const word of sentence.trim().split(/\s+/).slice(1)) {
-          const clean = word.replace(/['’]s?$/, '').replace(/[^A-Za-z'’]/g, '')
+          const clean = stem(word)
           if (/^[A-Z]/.test(clean) && !known.has(clean)) unknown.push(clean)
         }
       }
@@ -242,8 +309,11 @@ function stepToward(state: GameState, goal: string): string | null {
 }
 
 /** Heads for the next beat, takes the decisions it meets, and ends the story one chosen way. */
-function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersRow'): GameState {
+function playTo(ending: string, seed: string, side: Choice['options'][number]): GameState {
   let state = start(seed)
+  // The other side's choice is left alone when it comes up first.
+  const refused = expected.side.options.filter((entry) => entry.id !== side.id).map((entry) => `a:${entry.id}`)
+  const taken = (choice: Choice): boolean => choice.options.some((entry) => state.flags[entry.flag])
   const wanted = world.options.find((option) => option.ending === ending)!
   for (let turn = 0; turn < 600 && state.phase === 'play'; turn += 1) {
     state = levelUp(state)
@@ -251,17 +321,18 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
     const { options, enemies, exits } = state.scene
     if (world.options.some((o) => o.ending !== null && options.some((x) => x.id === `a:${o.id}`))) {
       // All three are there to pick from, every time.
-      for (const id of ['a:closeDoor', 'a:openDoor', 'a:claimDoor']) expect(options.map((o) => o.id)).toContain(id)
+      for (const id of expected.endings) expect(options.map((o) => o.id)).toContain(`a:${id}`)
       state = send(state, { type: 'choose', optionId: `a:${wanted.id}` })
       continue
     }
-    const decision = options.find((o) => world.options.some((w) => `a:${w.id}` === o.id && w.setsFlag !== null))
+    const decision = options.find(
+      (o) => !refused.includes(o.id) && world.options.some((w) => `a:${w.id}` === o.id && w.setsFlag !== null),
+    )
     if (decision) {
       state = send(state, { type: 'choose', optionId: decision.id })
       continue
     }
     const next = world.beats[state.beat.index]
-    // A side is owed from beat 4 on, so go and take it before anything else.
     // A decision with no alternative is owed as soon as its beat has fired.
     const pending = world.options.find(
       (o) =>
@@ -270,10 +341,19 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
         !state.flags[o.setsFlag] &&
         world.beats.findIndex((beat) => beat.id === o.beat) < state.beat.index,
     )
-    const unsided = state.beat.index >= 4 && !state.flags['side:registrar'] && !state.flags['side:smuggler']
-    // Beat 5 can also come to a player waiting in the city, so the lantern may be owed.
-    const unfound = state.beat.index >= 5 && !state.flags['ness:rescued'] && !state.flags['ness:left']
-    const goal = pending ? pending.locationId : unsided ? side : unfound ? 'lampHollow' : next ? next.trigger.locationId! : wanted.locationId
+    // A side is owed from its beat on, so go and take it before anything else.
+    const unsided = state.beat.index >= expected.side.from && !taken(expected.side)
+    // The last decision's beat may also come to a player waiting in the city, so it may be owed.
+    const unsettled = state.beat.index >= expected.last.from && !taken(expected.last)
+    const goal = pending
+      ? pending.locationId
+      : unsided
+        ? side.place
+        : unsettled
+          ? expected.last.options[0].place
+          : next
+            ? next.trigger.locationId!
+            : wanted.locationId
     const step = stepToward(state, goal)
     const heal = state.player.items.find((id) => (world.items[id].use?.heal ?? 0) > 0)
     let intent: unknown
@@ -287,7 +367,7 @@ function playTo(ending: string, seed: string, side: 'licensingHall' | 'snuffersR
 }
 
 describe('the real world in play', () => {
-  it('never moves past the debt job by waiting in the city', () => {
+  it.runIf(world.id === ebbDoors.world.id)('never moves past the debt job by waiting in the city', () => {
     let state = start('waiting')
     state.beat = { index: 2, freeTurns: 0 }
     state.flags['crew:lost'] = 1
@@ -319,15 +399,16 @@ describe('the real world in play', () => {
     expect(places.size).toBeGreaterThan(12)
   }, 60_000)
 
-  it.each(['closed', 'open', 'claimed'])('can be played to the ending "%s"', (ending) => {
+  it.each(Object.keys(world.endings))('can be played to the ending "%s"', (ending) => {
     for (let seed = 0; seed < 10; seed += 1) {
-      const side = seed % 2 === 0 ? 'licensingHall' : 'snuffersRow'
+      const side = expected.side.options[seed % 2]
       const state = playTo(ending, `${ending}-${seed}`, side)
       expect(state.ending, `seed ${seed}`).toBe(ending)
       expect(state.beat.index).toBe(world.beats.length)
-      expect(state.flags[side === 'licensingHall' ? 'side:registrar' : 'side:smuggler']).toBe(1)
-      expect(state.flags['ness:rescued'] === 1 || state.flags['ness:left'] === 1).toBe(true)
-      expect(state.flags['debt:worked']).toBe(1)
+      expect(state.flags[side.flag]).toBe(1)
+      expect(expected.last.options.some((entry) => state.flags[entry.flag] === 1)).toBe(true)
+      expect(state.flags[expected.job]).toBe(1)
     }
   }, 60_000)
 })
+}
