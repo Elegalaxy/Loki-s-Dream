@@ -87,11 +87,24 @@ function general(state: GameState, scene: Scene): Candidate[] {
   return found
 }
 
+/** The numbers shown with a choice, or null when the engine would not take it now. */
+function shownOdds(
+  state: GameState,
+  world: WorldDef,
+  intent: Intent,
+  authored: AuthoredOption | null,
+): Pick<Option, 'chance' | 'danger'> | null {
+  const plan = planAction(state, world, intent)
+  if (!plan.ok) return null
+  const odds = assess(state, world, intent, plan.rule, plan.as ?? intent, authored?.damage ?? null)
+  return { chance: NO_CHANCE_ACTIONS.includes(intent.action) ? null : odds.chance, danger: odds.label }
+}
+
 /** The option as the player sees it, or null when the engine would not take it now. */
 function toOption(state: GameState, world: WorldDef, candidate: Candidate): Option | null {
   const { intent, authored } = candidate
-  const plan = planAction(state, world, intent)
-  if (!plan.ok) return null
+  const shown = shownOdds(state, world, intent, authored)
+  if (shown === null) return null
   const label = authored
     ? authored.label
     : pickLabel(state.rng.scene, world.labels[candidate.key!], {
@@ -99,15 +112,32 @@ function toOption(state: GameState, world: WorldDef, candidate: Candidate): Opti
         item: intent.item === null ? undefined : nameOf(world, intent.item),
       })
   if (label === null) return null
-  const odds = assess(state, world, intent, plan.rule, plan.as ?? intent, authored?.damage ?? null)
-  return {
-    id: candidate.id,
-    archetype: candidate.archetype,
-    intent: { ...intent },
-    label,
-    chance: NO_CHANCE_ACTIONS.includes(intent.action) ? null : odds.chance,
-    danger: odds.label,
-  }
+  return { id: candidate.id, archetype: candidate.archetype, intent: { ...intent }, label, ...shown }
+}
+
+/**
+ * A saved screen under today's rules: its choices keep their words and get
+ * today's numbers, and a choice or way out that is no longer possible is
+ * dropped. No stream of the state is drawn from and no turn passes. A screen
+ * that would be left with no choice is built afresh, from a copy of the state.
+ * A state made by these rules comes back with the same content.
+ */
+export function refreshScene(state: GameState, world: WorldDef): GameState {
+  if (state.phase !== 'play') return state
+  const { scene } = state
+  const open = openExits(state, world, scene.locationId)
+  const options = scene.options.flatMap((option) => {
+    let authored: AuthoredOption | null = null
+    if (option.id.startsWith('a:')) {
+      authored = world.options.find((written) => optionId(written) === option.id) ?? null
+      if (authored === null) return []
+    }
+    const shown = shownOdds(state, world, option.intent, authored)
+    return shown === null ? [] : [{ ...option, ...shown }]
+  })
+  const exits = scene.exits.filter((exit) => open.includes(exit))
+  if (options.length === 0) return { ...state, scene: buildScene(structuredClone(state), world, scene.locationId) }
+  return { ...state, scene: { ...scene, exits, options } }
 }
 
 /**

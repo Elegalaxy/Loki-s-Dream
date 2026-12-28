@@ -36,6 +36,19 @@ describe('store', () => {
     expect(stateHash(second.getSnapshot().session!.state)).toBe(stateHash(first.getSnapshot().session!.state))
   })
 
+  it('brings the numbers of a saved screen up to date when continuing', () => {
+    const storage = memory()
+    const first = make(storage)
+    first.newGame(ID, STATS, false)
+    const now = first.getSnapshot().session!.state.scene.options
+    const stale = JSON.parse(storage.values.get(SAVE_KEY)!)
+    for (const option of stale.state.scene.options) Object.assign(option, { chance: 1, danger: 'lethal' })
+    storage.values.set(SAVE_KEY, JSON.stringify(stale))
+    const second = make(storage)
+    second.continueGame(ID)
+    expect(second.getSnapshot().session!.state.scene.options).toEqual(now)
+  })
+
   it('does not write over a damaged save unless told to', () => {
     const storage = memory({ [SAVE_KEY]: 'not json' })
     const store = make(storage)

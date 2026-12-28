@@ -4,17 +4,18 @@ Last Updated By: Claude (implementation session), 2026-12-28
 
 ## Current Goal
 
-Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` is done. The live site offers The Ebb Doors and The Embered Spire. The user is playtesting.
+Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` and its three follow-ups (section 6) are done. The live site offers The Ebb Doors and The Embered Spire. The user is playtesting.
 
 ## Recent Changes (files touched)
 
-- A0-A3: the two dive skips closed, a failed sneak past enemies is struck, rebalanced (`src/sim`, `src/content`).
-- B1-B5: per-world words, a save per world with a world picker, The Embered Spire, harness `--world`.
-- B6: the Spire moved to `worlds` (`src/content/index.ts`); per-world background word for fact extraction; docs.
+- Beat 5 of The Ebb Doors waits for the Lantern Door (`src/content`, design section 11). The Spire had no such skip.
+- Locked ways with reasons in the travel area and for typed text (`StoryText.locks`, `src/ui/locks.ts`).
+- Continuing a game recomputes the saved choices' numbers and drops what is no longer possible (`refreshScene`, `src/sim/scene.ts`).
 
 ## Active Decisions / Constraints
 
-- Beats 1 and 3 have no turn fallback. Beat 5 still has one, so the Lantern Door and the Ness decision can be skipped (left on purpose).
+- Beats 1, 3 and 5 have no turn fallback. The last beat keeps one: its endings are only at the end of its dive.
+- A locked way is shown only with an authored reason and once the player has heard of it. The other ways open in the turn that first names them.
 - Turn target 60-120 for careful and talkative players.
 - State field names (`dive`, `tide`, zone `city`) are shared by all worlds; only the shown words differ.
 - Never regenerate `tests/fixtures`: they stand for saves already in players' browsers.
@@ -30,4 +31,4 @@ Plan `doc/plans/2026-12-28-rule-fixes-and-embered-spire.md` is done. The live si
 
 ## Exact Next Step
 
-Take the user's playtest notes. Otherwise the plan's section 6 lists optional follow-ups.
+Take the user's playtest notes.

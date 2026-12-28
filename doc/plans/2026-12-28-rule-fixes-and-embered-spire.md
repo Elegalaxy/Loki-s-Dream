@@ -400,6 +400,14 @@ B2 beside B3-B5 is the one good parallel slot. Each uses its own worktree and re
 
 ## 6. Optional follow-ups (not in the steps)
 
+Progress 2026-12-28: the user approved all three and they are done, which replaces the default for Q3. Beat 5 of The Ebb Doors waits (the Spire had no such skip). 500 runs a bot on seed x met the targets as before: careful 99.8 turns and 0.42 deaths, talker 110.7 and 0.41, one random run unfinished at 300. The Spire's table is unchanged.
+
+New Ebb Doors hashes, `playRun(bot, 'test-1').hash`:
+
+| careful | talker | reckless | random | improviser | sneaker |
+| --- | --- | --- | --- | --- | --- |
+| 9717e1a7b7916f0d | af21412f920a6993 | 627c1d74a48b3dca | 19b3e02bc25f150f | a55e066945c4aeed | 4a6faf4eb9bec4de |
+
 - Make beat 5 wait for the Lantern Door (Q3).
 - Recompute saved choice labels on load, so a rule change never shows an old danger label.
 - Show why a way is locked, for example "The Wrongway Door: work off the debt first".

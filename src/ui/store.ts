@@ -18,6 +18,7 @@ import { understand } from '../llm/understand.ts'
 import { loadSave, writeSave, type KeyValue, type LoadResult, type PlainReason, type ProseEntry } from '../persist/save.ts'
 import { FREE_TEXT_MAX } from '../sim/constants.ts'
 import { createGame } from '../sim/game.ts'
+import { refreshScene } from '../sim/scene.ts'
 import type { Command, Danger, GameState, Intent, Stat, TurnResult } from '../sim/types.ts'
 import { debugLog } from './debug.ts'
 import { runCommand, type Session } from './turnRunner.ts'
@@ -235,7 +236,9 @@ export function createStore(
     continueGame(worldId) {
       const content = worldOf(worldId)
       const saved = snapshot.saved[worldId]
-      if (content && saved?.ok) set({ content, session: { state: saved.state, transcript: saved.transcript } })
+      if (!content || !saved?.ok) return
+      // The rules may have changed since it was saved.
+      set({ content, session: { state: refreshScene(saved.state, content.world), transcript: saved.transcript } })
     },
     newGame(worldId, stats, replace) {
       const content = worldOf(worldId)
