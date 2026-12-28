@@ -108,7 +108,7 @@ Damage gambits (60-90):
 
 | id | Who | Attitude | Clue |
 | --- | --- | ---: | --- |
-| crole | Obed Crole, who speaks for the Council of Five | 0 | shutLids |
+| crole | Obed Crole, who speaks for the Council of Five | 0 | sweetWells |
 | stott | Amery Stott of the Sober Brethren | 0 | struckNames |
 | lusk | Percy Lusk, a traveller off an earlier boat | -1 | dugRoad |
 | gedge | Hester Gedge, keeper of the inn | 1 | guestBook |
@@ -239,7 +239,9 @@ Progress 2026-12-29: web-searched The Hush at Wellpoint, Wellpoint, Sober Brethr
 **Done when:** checks pass and all eighteen hashes hold.
 
 ### C2. World data, not exported
-Status: `todo`. Depends on C1.
+Status: `done`. Depends on C1.
+
+Progress 2026-12-29: seven data files and the test added under `src/content/worlds/hushAtWellpoint`; checks pass.
 
 **Files:** new `src/content/worlds/hushAtWellpoint/{locations,npcs,items,enemies,options,beats,templates}.ts` and `hushAtWellpoint.test.ts`
 
