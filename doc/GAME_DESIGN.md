@@ -96,7 +96,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not. `[PROVISIONAL]` (2026-12-28, user request) In the third world (12.3, a draft) every beat waits.
 - `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run for those players. Measured (500 runs, 2026-12-28): careful 99.6 turns and 0.42 deaths, talker 110.7 and 0.43.
 
 ## 12. Worlds
@@ -140,6 +140,24 @@ Selectable since 2026-12-28 (plan `doc/plans/2026-12-28-rule-fixes-and-embered-s
   6. At the Sleeper's Eye, you sing the god to sleep, let it wake, or take up its dream. Each choice is an ending.
 - **The cost of each ending:** asleep keeps the city safe and the marked go on paying; awake raises the mountain, empties the tiers and stops the paying; the dreamer holds the dream, and the city is as kind as they are.
 - **Tone:** grim but humane. **Themes:** faith, sacrifice, an indifferent god.
+
+### 12.3 Third world: Threadcaller Station
+
+A draft, not selectable yet (plan `doc/plans/2026-12-28-threadcaller-station.md`). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-28).
+
+- **Premise.** A relay at the seam of mapped space, shut forty years ago, still has someone answering its calls. You came on a supply run to find out who. You are not the first of you: the far end of the line keeps a thread of everyone it hears and sends you back through the pod each time, and the one answering is an earlier you who took the name Ansel Vey.
+- **Place.** A station that spins, so there is weight everywhere. About a dozen people live on the Ring, which is both where you start and where you come back. The Listening Office wants the line kept secret and the Free Habitats want it heard by everyone.
+- **Clock.** The same rule as the tide clock, shown as **Charge**: the suit cell that keeps you warm and breathing. State fields keep their names, so saves hold.
+- **Gates** (charge): the Supply Arm (16), the Muster Deck (14), the Archive Bay (14, with a one-way chute), the Antenna Mast (12), the Far Lattice (14).
+- **Ranks:** Static, Murmur, Signal, Relay, Caller.
+- **Key beats.** All six wait, so standing still never moves the story:
+  1. You find the berth empty, your ship years gone.
+  2. The station already counts you aboard, and striking your old name off the Muster Board is the required job.
+  3. You find the replies are written in your own hand.
+  4. You give your word to the Listening Office or to the Free Habitats, which picks your way up the Antenna Mast.
+  5. You find Ansel Vey, who was you: take them off the desk or leave them answering.
+  6. At the Open Line you let the line go quiet, leave it open, or go to answer in person. Each choice is an ending.
+- **Tone:** quiet, uneasy and kind. **Themes:** isolation, identity, what is listening.
 
 ## 13. LLM use
 

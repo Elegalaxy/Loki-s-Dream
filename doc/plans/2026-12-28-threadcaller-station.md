@@ -252,7 +252,9 @@ One worktree, one commit per step, in order. Hash-neutral means `playRun(bot, 't
 All steps must keep these. Do not touch `src/sim`, `tests/fixtures`, or either existing world's folder.
 
 ### C1. Design doc, name check and death phrases
-Status: `todo`
+Status: `done`
+
+Progress 2026-12-28: web-searched the twelve bare names (US search results only). No existing work, game, company or character turned up under any of them, so none was renamed. Nearest: two small US trucking firms called Marin Hauling / Marin Haulers (not Marrin Haulage). Design 12.3 and the section 11 note added; two death phrases and three samples added.
 
 **Files:** this plan, `doc/GAME_DESIGN.md`, `src/llm/check.ts`, `src/llm/check.test.ts`
 
