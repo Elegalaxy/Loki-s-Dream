@@ -96,7 +96,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, and, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door. The order of beats is fixed in the first playable; what you do inside them is not.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not.
 - `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run for those players. Measured (500 runs, 2026-12-28): careful 99.6 turns and 0.42 deaths, talker 110.7 and 0.43.
 
 ## 12. Worlds
@@ -115,7 +115,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
   2. The licensing office blames you, and you work off the debt alone. `[PROVISIONAL]` (2026-12-28) Working it off is a required choice in the Toll Door's Strongroom, and it opens the Wrongway Door.
   3. You find a door that was opened from the city side.
   4. You side with the office's registrar or with a smuggler.
-  5. A lost crewmate's lantern is still burning below: rescue them or leave them.
+  5. A lost crewmate's lantern is still burning below: rescue them or leave them. `[CONFIRMED]` (2026-12-28) This beat waits for the dive.
   6. At the deepest door, you close it from inside, leave it open, or claim it. Each choice is an ending.
 - `[PROVISIONAL]` **The tide clock.** Every dive has a tide budget. Each action spends one, resting spends two. At zero the water returns and hurts more every turn.
 - `[PROVISIONAL]` **Why you come back from death.** A diver's lantern is tied to a flame kept in the city's Flame House. When a diver dies, the flame pulls them back and keeps something in return. Your crew did not come back because someone put out their flames. This ties the resurrection rule to the mystery in beats 3 to 5.

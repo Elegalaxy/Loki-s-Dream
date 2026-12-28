@@ -12,7 +12,7 @@ export const beats: BeatDef[] = [
   { id: 'theDebt', name: 'The debt', trigger: { locationId: 'licensingHall', flag: 'crew:lost' }, sets: ['debt:owed'], closesDoor: 'lowDoor' },
   { id: 'cityDoor', name: 'A door opened from the city', trigger: { locationId: 'wrongHinge', flag: 'debt:owed' }, sets: ['door:forced'], closesDoor: null, waits: true },
   { id: 'theSides', name: 'Choosing a side', trigger: { locationId: 'steps', flag: 'door:forced' }, sets: ['sides:open'], closesDoor: null },
-  { id: 'theLantern', name: 'The lantern below', trigger: { locationId: 'lampHollow', flag: 'sides:open' }, sets: ['lantern:found'], closesDoor: null },
+  { id: 'theLantern', name: 'The lantern below', trigger: { locationId: 'lampHollow', flag: 'sides:open' }, sets: ['lantern:found'], closesDoor: null, waits: true },
   { id: 'deepestDoor', name: 'The deepest door', trigger: { locationId: 'farSide', flag: 'lantern:found' }, sets: ['last:reached'], closesDoor: null },
 ]
 

@@ -343,7 +343,7 @@ function playTo(ending: string, seed: string, side: Choice['options'][number]): 
     )
     // A side is owed from its beat on, so go and take it before anything else.
     const unsided = state.beat.index >= expected.side.from && !taken(expected.side)
-    // The last decision's beat may also come to a player waiting in the city, so it may be owed.
+    // The last decision stays owed from its beat on, however the player left the room.
     const unsettled = state.beat.index >= expected.last.from && !taken(expected.last)
     const goal = pending
       ? pending.locationId
@@ -380,6 +380,27 @@ describe('the real world in play', () => {
     expect(state.flags['door:forced']).toBeUndefined()
     expect(openExits(state, world, 'flats')).toContain('tollArch')
     expect(openExits(state, world, 'flats')).not.toContain('wrongPorch')
+  })
+
+  it.runIf(world.id === ebbDoors.world.id)('never brings the lantern beat to a player waiting in the city', () => {
+    let state = start('waiting')
+    state.beat = { index: 4, freeTurns: 0 }
+    Object.assign(state.flags, { 'crew:lost': 1, 'debt:owed': 1, 'debt:worked': 1, 'door:forced': 1, 'sides:open': 1 })
+    for (let turn = 0; turn < 60; turn += 1) {
+      state = send(state, { type: 'intent', intent: { action: 'rest', target: null, item: null }, confirmed: true })
+    }
+    expect(state.turn).toBe(60)
+    expect(state.beat.index).toBe(4)
+    expect(state.flags['lantern:found']).toBeUndefined()
+    expect(openExits(state, world, 'flats')).toContain('lampStairs')
+    expect(openExits(state, world, 'flats')).not.toContain('lastThreshold')
+  })
+
+  // The last beat may come early: its endings are still only at the end of its dive.
+  it('lets no earlier dive be skipped by waiting', () => {
+    const diving = world.beats.slice(0, -1).filter(({ trigger }) => world.locations[trigger.locationId!].zone === 'dive')
+    expect(diving.length).toBeGreaterThanOrEqual(3)
+    for (const beat of diving) expect(beat.waits, beat.id).toBe(true)
   })
 
   it('survives random choices and free actions for many seeds', () => {
