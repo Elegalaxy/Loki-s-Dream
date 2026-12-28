@@ -96,12 +96,12 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 ## 11. Story structure
 
 - `[CONFIRMED]` Hybrid: each world has an authored arc of key beats, and play between beats is free.
-- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not. `[PROVISIONAL]` (2026-12-28, user request) In the third world (12.3) every beat waits.
+- `[PROVISIONAL]` A beat is data: a trigger, the scene it sets up, and the flags it sets. Beats fire on progress, with a turn budget as a fallback: after 10 free turns in the city the next beat comes to you. `[CONFIRMED]` The exceptions are the first beat, which waits until you have dived the Low Door so the teaching dive cannot be missed, from 2026-12-28 (user decision, to close two dive skips), the third, which waits until you have dived the Wrongway Door, and, also from 2026-12-28 (user decision, to close the last skip), the fifth, which waits until you have dived the Lantern Door, so the dive and what you do about the lantern below cannot be passed by waiting in the city. The order of beats is fixed in the first playable; what you do inside them is not. `[PROVISIONAL]` (2026-12-28, user request) In the third world (12.3) every beat waits. The fourth (12.4) follows the first two: beats 1, 3 and 5 wait.
 - `[CONFIRMED]` A full game takes a careful or talkative player about 60 to 120 turns (user decision 2026-12-28; it was 60 to 100, which cannot be kept with every dive required and sneaking dangerous). Harness deaths stay between 0.3 and 2 a run for those players. Measured (500 runs, 2026-12-28): careful 99.6 turns and 0.42 deaths, talker 110.7 and 0.43.
 
 ## 12. Worlds
 
-- `[CONFIRMED]` One preset world in the first playable. More presets later (the second, 12.2, and the third, 12.3, were added on 2026-12-28). A world builder only after that (`[LATER]`).
+- `[CONFIRMED]` One preset world in the first playable. More presets later (the second, 12.2, and the third, 12.3, were added on 2026-12-28; the fourth, 12.4, is being built from 2026-12-29). A world builder only after that (`[LATER]`).
 - `[CONFIRMED]` Worlds are original, in genres the user likes. Not the world, characters or names of an existing work.
 - `[CONFIRMED]` World schema carried over from the first version: identity, setting, tone, themes, factions, lore. `[PROVISIONAL]` The rebuild adds engine data: locations and connections, NPCs with attitudes, items, enemies, beats, and the rank ladder. Prose fields feed the cached world bible; engine fields are typed data in `src/content`.
 - `[LATER]` The five first-version worlds on tag `flutter-v1-final` (`lib/data/preset_worlds.dart`) are candidates for more presets, The Embered Spire first. The power-system templates there are a source for power rules; some taglines name existing works, so use only the generic mechanics.
@@ -158,6 +158,24 @@ Selectable since 2026-12-28 (plan `doc/plans/2026-12-28-threadcaller-station.md`
   5. You find Ansel Vey, who was you: take them off the desk or leave them answering.
   6. At the Open Line you let the line go quiet, leave it open, or go to answer in person. Each choice is an ending.
 - **Tone:** quiet, uneasy and kind. **Themes:** isolation, identity, what is listening.
+
+### 12.4 Fourth world: The Hush at Wellpoint
+
+A draft, not yet selectable (plan `doc/plans/2026-12-29-hush-at-wellpoint.md`, which spoils the story). The setting is from the first version (tag `flutter-v1-final`, `lib/data/preset_worlds.dart`). `[PROVISIONAL]` throughout (2026-12-29).
+
+- **Premise.** A grey-stone fishing town between cliff and sea makes you welcome. You came on the late boat with a letter of introduction, and at low water the wells whisper your name. The town has fed names to what listens for a very long time, and yours was sent for.
+- **Place.** One long street from the Old Jetty to the Cliff Road, with the ways down hanging off both ends. The Council of Five wants it kept going and the Sober Brethren want it stopped.
+- **Clock.** The same rule as the tide clock, shown as **Hush**: the quiet that keeps the wells from fixing on you. State fields keep their names, so saves hold.
+- **Gates** (hush): the Shore Drain (16), the Salting House (14), Greypool Well (14, joined underground to the Salting House), the Vaults (12), the Under Strand (14, from the Old Jetty).
+- **Ranks:** Stranger, Lodger, Neighbour, Kin, Elder.
+- **Key beats.** 1, 3 and 5 wait, as in the first two worlds:
+  1. You follow a boy into the drain and the water whispers your name.
+  2. The town counts you its own, and carrying the Council’s basket is the required job.
+  3. You learn what the wells are fed.
+  4. You give your word to the Council or to the Brethren, which picks your way into the Vaults.
+  5. You find who sent for you, and settle whose name stays on the slip.
+  6. At the Deep Ear you give it nothing, climb back and stay, or tell it every name. Each choice is an ending.
+- **Tone:** grim, polite and wrong. **Themes:** complicity, small-town secrets, what a kindness costs.
 
 ## 13. LLM use
 
