@@ -40,9 +40,9 @@ export const options: AuthoredOption[] = [
 
   // Beat 5: whose name stays on the slip.
   option('hersSlip', 'tallyRoom', 'gambit', { action: 'improvise', approach: 'cunning' },
-    'Put a slip with Nan’s own name where yours lies', { beat: 'theHand', setsFlag: 'slip:hers', excludes: SLIP }),
+    'Swap your slip for one with Nan’s name on it', { beat: 'theHand', setsFlag: 'slip:hers', excludes: SLIP }),
   option('yoursSlip', 'tallyRoom', 'diplomatic', { action: 'talk', target: 'nan', manner: 'persuade' },
-    'Tell Nan your name can stand', { beat: 'theHand', setsFlag: 'slip:yours', excludes: SLIP }),
+    'Tell Nan your name can stay on the slip', { beat: 'theHand', setsFlag: 'slip:yours', excludes: SLIP }),
 
   // Beat 6: the three endings. Each is always possible where it is offered.
   option('keepMute', 'deepEar', 'cautious', { action: 'rest' },
@@ -55,5 +55,5 @@ export const options: AuthoredOption[] = [
   gambit('hagfishGambit', 'smokeLoft', 'hagfishKnot', 'Plunge your arm into the hagfish knot'),
   gambit('crawlerGambit', 'ironRungs', 'wrackCrawler', 'Drop off the rungs onto the wrack crawler'),
   gambit('waderGambit', 'pumpShaft', 'paleWader', 'Grapple the pale wader over the drop'),
-  gambit('mutterGambit', 'wrackField', 'oldMutter', 'Charge Old Mutter across the weed'),
+  gambit('mutterGambit', 'wrackField', 'oldMutter', 'Charge across the weed at Old Mutter'),
 ]

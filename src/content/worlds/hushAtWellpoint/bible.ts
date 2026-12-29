@@ -69,10 +69,10 @@ Greypool Well is the eldest of the seven. Within lie the Long Rungs, iron staple
 
 The Vaults lie beneath the middle of the town. Within lie the Pump Shaft, a ladder beside rusting pipes; the Crypt Stair, worn steps behind a low door; the Bone Gallery, a long passage of niches; and the Tally Room, a small dry chamber with a desk, an inkwell and shelves of ledgers.
 
-The Under Strand is uncovered only at the lowest water, below the jetty. Within lie the Third Step, where the stair goes on past where a stair should; the Wrack Field, a wide floor of weed and wreckage under a roof of rock; and the Deep Ear, a smooth round hollow where the sound of the sea stops altogether.
+The Under Strand is uncovered only at the lowest water, below the jetty. Within lie the Third Step, where the stair goes on past where any stair should end; the Wrack Field, a wide floor of weed and wreckage under a roof of rock; and the Deep Ear, a smooth round hollow where the sound of the sea stops altogether.
 
 ## People
-- Obed Crole: who speaks for the Council. Heavy, clean-handed, soft of voice, with a ring of keys at his belt.
+- Obed Crole: the Council’s spokesman. Heavy, clean-handed, soft of voice, with a ring of keys at his belt.
 - Amery Stott: of the Brethren. Thin, black-coated, earnest, with a much handled book under one arm.
 - Percy Lusk: a traveller off an earlier boat. Unshaven, bitter and drinking, in a city suit gone green at the cuffs.
 - Hester Gedge: keeper of the inn. Round, floury, motherly, forever warming something.

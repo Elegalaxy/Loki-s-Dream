@@ -5,7 +5,7 @@ import type { LabelKey } from '../../../sim/types.ts'
 
 export const labels: Record<LabelKey, string[]> = {
   attack: ['Attack the {target}', 'Drive the {target} back', 'Go straight at the {target}'],
-  defend: ['Hold your guard', 'Put your back to the wet stone', 'Stand your ground, knife low'],
+  defend: ['Hold your guard', 'Brace your feet and wait for it', 'Stand your ground, knife low'],
   flee: ['Break for {target}', 'Fall back to {target}', 'Scramble for {target}'],
   sneak: ['Slip away to {target}', 'Creep toward {target}', 'Go soft-footed to {target}'],
   study: ['Study the {target}', 'Watch how the {target} moves', 'Look for a weak spot on the {target}'],

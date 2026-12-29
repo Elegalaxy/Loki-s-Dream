@@ -78,7 +78,7 @@ describe('locked ways', () => {
     const reason = (place: string, to: string, ...flags: string[]): string | undefined =>
       lockedWays(hushAtWellpoint, at(hushAtWellpoint, place, ...flags)).find((way) => way.to === to)?.reason
     expect(reason('square', 'ironRungs', 'share:owed')).toBe(
-      'chained until you carry the Council’s basket from the Brine Cellar, past the Cliff Road',
+      'chained until you carry the Council’s basket from the Brine Cellar of the Salting House, up the Cliff Road',
     )
     expect(reason('square', 'ironRungs', 'share:owed', 'basket:carried')).toBeUndefined()
     expect(reason('oldJetty', 'ironGrate', 'closed:shoreDrain')).toBe(

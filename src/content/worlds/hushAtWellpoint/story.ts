@@ -35,7 +35,7 @@ export const story: StoryText = {
       name: 'the way down Greypool Well',
       knownWhen: 'share:owed',
       cases: [],
-      otherwise: 'chained until you carry the Council’s basket from the Brine Cellar, past the Cliff Road',
+      otherwise: 'chained until you carry the Council’s basket from the Brine Cellar of the Salting House, up the Cliff Road',
     },
     pumpShaft: {
       name: 'the pump-house way',
@@ -59,23 +59,23 @@ export const story: StoryText = {
   opening:
     'Wellpoint is a grey-stone fishing town wedged between the cliff and the sea. ' +
     'You came on the late boat with a sealed letter of introduction that promises you a clerk’s place at the Post Office, and the boat did not linger. ' +
-    'A lamp swings on its hook at the Old Jetty. The tide is two steps under the third step. ' +
+    'A lamp swings on its hook at the Old Jetty. The tide laps two steps below the third step, which someone has marked in chalk. ' +
     'A small boy with sea-grey eyes watches you without blinking and says, very softly, “They’ve been waiting.” ' +
-    'Then he walks into the Shore Drain, looking back to see that you follow.',
+    'Then he steps to the mouth of the Shore Drain and looks back to see that you follow.',
   beats: {
     theName: 'under the town, in the Black Cistern, the water whispers your own name, which you have told to nobody here',
     theWelcome: 'the town counts you one of its own now, and every house owes the wells a share: yours is to carry the Council’s basket up from the Brine Cellar of the Salting House, at the far end of the Cliff Road',
     theSlips: 'the wells are fed on names written on slips, and the newest is yours, in the same hand as your letter; in Well Square they will want to know what you saw',
     theSides: 'Obed Crole wants the names to keep going down, Amery Stott wants them stopped, and each asks for your word, Crole at the Post Office and Stott at the chapel',
-    theHand: 'the hand on your slip is Nan Ockley’s, who wrote the letter that brought you, so that your name could go down in place of the boy’s',
+    theHand: 'the hand on your slip is Nan Ockley’s: she wrote the letter that brought you, so that your name could go down in place of the boy’s',
     theEar: 'what listens under the sea, down past the Third Step below the Old Jetty, has turned its ear to you, and what it hears next is yours to settle',
   },
   decisions: {
     'basket:carried': 'you shoulder the Council’s basket, and the chain comes off Greypool Well',
-    'side:council': 'you have given your word to Obed Crole',
-    'side:brethren': 'you have given your word to Amery Stott',
-    'slip:hers': 'you lay a slip with Nan Ockley’s own name where yours was, and she watches you do it',
-    'slip:yours': 'you leave your name where it lies, and the boy’s stays off the pile',
+    'side:council': 'you have given your word to Obed Crole, and the pump house in Well Square is open to you',
+    'side:brethren': 'you have given your word to Amery Stott, and the crypt under the chapel is open to you',
+    'slip:hers': 'you lay a slip with Nan Ockley’s own name where yours was, and she watches you do it; the stair below the Old Jetty is open to you',
+    'slip:yours': 'you leave your name where it lies, and the boy’s stays off the pile; the stair below the Old Jetty is open to you',
   },
   endings: {
     mute: {
@@ -84,18 +84,18 @@ export const story: StoryText = {
         'Obed Crole writes down that nothing was given, and begins to count the doors.',
         'Amery Stott unties the chapel bell and rings it until the whole town comes out.',
         'In the morning the wells taste faintly of salt.',
-        'Nan Ockley’s slip is still down there, and at night she sits up listening for it.',
+        'Nan Ockley’s slip is still down there, and at night she sits up listening for her own name.',
         'Nan Ockley does not thank you, but every week a loaf is left at your door.',
         'You never learn who it was that sent for you.',
       ),
     },
     kept: {
-      opening: 'You climb back up with it still listening. Wellpoint has a place laid for you, and you take it, and in time you learn to smile without saying which.',
+      opening: 'You climb back up with it still listening. Wellpoint has a place laid for you, and you take it, and in time you learn to smile without saying which travellers left and which stayed.',
       parts: aftermath(
         'Obed Crole shakes your hand and gives you the key to the pump house.',
-        'Amery Stott sees your face at the Council’s table and crosses the street.',
+        'Amery Stott sees you at the Council’s table, and from then on crosses the street to avoid you.',
         'By spring the wells are as sweet as ever.',
-        'Nan Ockley is never asked after, and Wim comes to you for his supper.',
+        'Nobody asks after Nan Ockley, and Wim comes to you for his supper.',
         'Nan Ockley sorts the post beside you and helps you write the next letter.',
         'The next letter of introduction is already in the post.',
       ),
@@ -106,7 +106,7 @@ export const story: StoryText = {
         'Obed Crole hears his own name go down and does not speak again.',
         'Amery Stott rings the chapel bell and reads the struck names aloud, one by one.',
         'In the morning the wells are salt, and nobody can draw from them.',
-        'Nan Ockley takes Wim’s hand and walks him to the cliff to see the road dug clear.',
+        'Nan Ockley takes Wim’s hand and walks him up the cliff to watch the road out being mended.',
         'Nan Ockley burns every copy of the letter she wrote, and Wim sleeps the night through.',
         'Somewhere, someone stops waiting for the next boat.',
       ),
