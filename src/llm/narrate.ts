@@ -111,6 +111,7 @@ export async function narrateTurn(
   const context: CheckContext = {
     ...input,
     told: [account(input), buildSummary(input.after, input.content.world), ...recent(input)],
+    account: account(input),
   }
   let rejected: Violation[] = []
   let error: LlmError | undefined

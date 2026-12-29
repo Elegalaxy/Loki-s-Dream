@@ -42,7 +42,7 @@ Tags: `[CONFIRMED]` = the user decided it. `[PROVISIONAL]` = Claude's proposal, 
 
 - `[CONFIRMED]` Two passes. First, keyword checks in code. Then a cheap model lists the facts stated in the prose, and code compares that list with the engine's result. The model only extracts; code decides.
 - `[PROVISIONAL]` Keyword pass: rejects prose that names a known item, NPC or place that is not in the scene, the result or the recent history, or that says the player died or lived against the result.
-- `[PROVISIONAL]` Extraction pass: items gained and lost, characters who act, where the player ends up, who died. Anything the engine did not produce is a violation.
+- `[PROVISIONAL]` Extraction pass: items gained and lost, characters who act, where the player ends up, who died. Anything the engine did not produce is a violation. Whoever the turn's own plain account names may act, and an ending may leave you where its words say.
 - `[PROVISIONAL]` On a violation, regenerate once with the violation named, then fall back to template text. If the extraction call itself fails, prose that passed the keyword pass is accepted.
 
 ## 5. Stats and the light RPG layer

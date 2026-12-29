@@ -49,6 +49,27 @@ Each command clones the state, changes the clone and lists what changed as `Fact
 
 The player's words are never sent to the narrator. The opening passage is the first entry of the narrator's history, so the names in it pass the keyword check for the first turns. The extraction pass still checks items, actors and places.
 
+## Narration check
+
+Stress test of 2026-12-29, with scripted text only. `llm/check.corpus.test.ts` holds hand-written passages for all four worlds, each with the list a correct extractor would give. `harness/narrationCheck.test.ts` runs the check over the states the six bots reach: every template account passes, and a line naming an absent person is caught.
+
+| Distinct corpus lines | Before | After |
+| --- | --- | --- |
+| Invented, not caught (of 54) | 4 | 0 |
+| Good prose, rejected (of 45) | 27 | 0 |
+
+The rejections came from ordinary words that are also names ("steps", "undertow", "lanterns", "shroud"), deaths that did not happen ("that nearly killed you", "if it reaches you, you die"), described names ("the wounded crab") and people the turn's own account names. The misses were deaths in other words ("you're dead"). The corpus was fixed against, so a zero means no regression, not that nothing gets through.
+
+Known gaps:
+
+- The extracted list has no field for an enemy fleeing, a thing lying there, a door shutting or any other change to the scene, so inventing one passes.
+- A one-word item such as "lantern" is checked by keyword only as "your lantern". "The lantern in your hand" passes unless the extractor lists it as gained or lost.
+- "Like a hound" and "shroud", "husk", "lampless" or "undertow" are left to the extraction pass, so they pass when that call fails.
+- A hypothetical without "if", "unless" or "lest" ("one wrong breath and you are dead") is still rejected, and a death after "if" in the same sentence is left to the extraction pass.
+- A remembered place or person that is not in the scene, the result or the recent history is rejected (design 4.2).
+- Someone present before the move may still "act" after it.
+- Whether the real extractor lists things correctly is unmeasured.
+
 ## `src/persist`, `src/ui`, `src/harness`
 
 - `persist`: one versioned save per world (`lokis-dream.save.v1` for The Ebb Doors, `lokis-dream.save.v1.<worldId>` for the others), settings and token count, and the API key in an entry of its own. All loads treat stored text as untrusted.

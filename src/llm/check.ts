@@ -4,13 +4,17 @@
 // The keyword pass rejects a known name that the scene, the result and the
 // recent history do not hold, and a death or survival that goes against the
 // result. It matches names, a person's first or last name and creature aliases.
-// Place and item aliases such as "well", "line" or "key" are ordinary words, so
-// they are left to the second pass. A capitalised name must be capitalised in
-// the prose: "steps" are not the Steps.
+// Ordinary words are left to the second pass: place and item aliases such as
+// "well" or "key", and a creature alias such as "shroud". A capitalised name
+// must be capitalised in the prose ("steps" are not the Steps), a one-word
+// place needs its "the", and a one-word item such as "rope" counts only as
+// "your rope". A likeness ("like a rat") and a compound ("rat-grey") name
+// nothing.
 //
 // The second pass compares the extracted list with the turn's facts. Anything
 // the engine did not produce, including a name the world does not know, is a
-// violation.
+// violation. A described name ("the wounded crab") means what it ends in, and
+// whoever the turn's own account names may act.
 
 import type { WorldContent } from '../content/index.ts'
 import type { Fact, GameState, TurnResult } from '../sim/types.ts'
@@ -28,6 +32,8 @@ export interface CheckContext {
   turn: TurnResult
   /** What the narrator was told in words: the facts, the summary and the recent prose. */
   told: string[]
+  /** The plain account of this turn's facts, also part of `told`. */
+  account?: string
 }
 
 export type ViolationKind =
@@ -73,18 +79,39 @@ const dies = (turn: TurnResult): boolean => turn.facts.some((fact) => fact.kind 
 
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-function pattern(name: string): RegExp {
-  const bare = name.replace(/^the /i, '')
-  const proper = /(?:^| )\p{Lu}/u.test(bare)
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escape(bare)}${proper ? '' : '(?:s|es)?'}(?![\\p{L}\\p{N}])`, proper ? 'u' : 'iu')
+/** Creature aliases that good prose uses as plain words. */
+const PLAIN_ALIASES = new Set(['the undertow', 'lampless', 'shroud', 'husk'])
+
+/** A name that is also an order: "Tuck your chin in." */
+const NOT_A_NAME: Record<string, string> = { Tuck: ' (?:your|the|it|them|a|in)(?![\\p{L}])' }
+
+/** Matches the words standing alone, not inside a longer or hyphenated word. */
+function pattern(words: string, { before = '', after = '', plural = false } = {}): RegExp {
+  const proper = /(?:^| )\p{Lu}/u.test(words)
+  const tail = plural && !proper ? '(?:s|es)?' : ''
+  return new RegExp(`(?<![\\p{L}\\p{N}-])${before}${escape(words)}${tail}(?![\\p{L}\\p{N}-])${after}`, proper ? 'u' : 'iu')
 }
 
 /** The words that stand for this thing when looking for it in prose. */
-function patterns(entry: Entry): RegExp[] {
-  const words = [entry.name]
-  if (entry.kind === 'person') words.push(...entry.name.split(' '))
-  if (entry.kind === 'enemy') words.push(...entry.aliases)
-  return words.map(pattern)
+function patterns({ kind, name, aliases }: Entry): RegExp[] {
+  const bare = name.replace(/^the /i, '')
+  const single = !bare.includes(' ')
+  if (kind === 'person') {
+    return [...new Set([bare, ...bare.split(' ')])].map((word) =>
+      pattern(word, { after: Object.hasOwn(NOT_A_NAME, word) ? `(?!${NOT_A_NAME[word]})` : '' }),
+    )
+  }
+  if (kind === 'place' || kind === 'door') {
+    return [pattern(bare, { before: single && bare !== name ? '[Tt]he ' : '', plural: true })]
+  }
+  const unlike = '(?<!\\b[Ll]ike (?:a|an) )'
+  if (kind === 'item') {
+    const ordinary = single && bare === bare.toLowerCase()
+    return [pattern(bare, ordinary ? { before: '[Yy]our ' } : { before: unlike, plural: true })]
+  }
+  return [name, ...aliases]
+    .filter((alias) => !PLAIN_ALIASES.has(alias))
+    .map((alias) => pattern(alias.replace(/^the /i, ''), { before: unlike, plural: true }))
 }
 
 /** Everything the passage may name: what was or is in the scene, held, or part of the result. */
@@ -108,9 +135,36 @@ function allowedIds({ content, before, after, turn }: CheckContext): Set<string>
   return ids
 }
 
-/** "you die", but not "before you die" or "if you drown". */
-const DIES = /(?<!\b(?:if|before|or|unless|until|lest) )\byou (?:die\b|drown\b(?! out)|perish\b|are dead\b|are killed\b|are drowned\b|stop breathing\b|suffocate\b|burn to death\b|choke to death\b|freeze to death\b|asphyxiate\b)|\b(?:kills|killed) you\b|\byour death\b/i
+/** "you die", but not "you drown in the noise", "you are dead tired" or a death that only nearly came. */
+const DIES = new RegExp(
+  [
+    '(?<!\\b(?:if|before|or|unless|until|lest) )\\byou(?:' +
+      [
+        ' die\\b',
+        ' drown\\b(?! out\\b| in (?:\\w+ )?(?:noise|sound|thought|detail|paper|memor))',
+        ' perish\\b',
+        "(?: are|'re) (?:dead\\b(?! (?:tired|certain|sure|still|quiet|cent|ahead|set|on))|killed\\b|slain\\b|drowned\\b)",
+        ' stop breathing\\b',
+        ' breathe your last\\b',
+        ' suffocate\\b',
+        ' (?:bleed|burn|choke|freeze) to death\\b',
+        ' asphyxiate\\b',
+      ].join('|') +
+      ')',
+    '(?<!\\b(?:have|nearly|almost) )\\b(?:kills|killed) you\\b(?! to\\b)',
+    '(?<!\\b(?:of|since|after|before|about) )\\byour death\\b',
+  ].join('|'),
+  'gi',
+)
 const SURVIVES = /\byou (?:survive\b|should have died\b|cheat death\b|do not die\b|don['’]t die\b|refuse to die\b)/i
+
+/** A death said outright, not under an "if" earlier in the same sentence. */
+function saysDeath(text: string): boolean {
+  return [...text.matchAll(DIES)].some((match) => {
+    const sentence = text.slice(0, match.index).split(/[.!?;:]/).at(-1)!
+    return !/(?<!\bas )\bif\b|\bunless\b|\blest\b/i.test(sentence)
+  })
+}
 
 export function checkKeywords(prose: string, context: CheckContext): Violation[] {
   const violations: Violation[] = []
@@ -129,7 +183,7 @@ export function checkKeywords(prose: string, context: CheckContext): Violation[]
   }
 
   const died = dies(context.turn)
-  if (!died && DIES.test(text)) violations.push({ kind: 'wrongDeath', detail: 'it says you die, and you do not' })
+  if (!died && saysDeath(text)) violations.push({ kind: 'wrongDeath', detail: 'it says you die, and you do not' })
   if (died && SURVIVES.test(text)) violations.push({ kind: 'wrongDeath', detail: 'it says you survive, and you die' })
   return violations
 }
@@ -140,13 +194,33 @@ const ARTICLE = /^(?:(?:the|a|an|your|my|his|her|their|some) )+/
 
 const plain = (name: string): string => normalize(name).replace(ARTICLE, '')
 
+/** Words before a name that make it someone or something else. */
+const ANOTHER = new Set(['another', 'second', 'third', 'other', 'new', 'more', 'two', 'three', 'many', 'of', 'and'])
+
+/**
+ * Whether the written name is this known one, alone or described ("the rusty
+ * pry bar", "Registrar Marsh"). At most two words may describe it, each in small
+ * letters, a possessive or another of its names.
+ */
+function means(written: string, known: string, names: string[]): boolean {
+  const name = plain(written)
+  if ([name, name.replace(/s$/, ''), name.replace(/es$/, '')].includes(known)) return true
+  if (!name.endsWith(` ${known}`)) return false
+  const words = written.trim().split(/\s+/)
+  while (words.length > 0 && ARTICLE.test(`${words[0].toLowerCase()} `)) words.shift()
+  const extra = words.slice(0, words.length - known.split(' ').length)
+  const own = names.map(plain)
+  return (
+    extra.length <= 2 &&
+    extra.every((word) => !ANOTHER.has(plain(word)) && (word === word.toLowerCase() || /['’]s$/.test(word) || own.includes(plain(word))))
+  )
+}
+
 /** The ids a written name can mean, among the given kinds. */
 function meant(written: string, all: Entry[], ...kinds: Kind[]): string[] {
-  const name = plain(written)
-  const forms = [name, name.replace(/s$/, ''), name.replace(/es$/, '')]
   return all
     .filter((entry) => kinds.includes(entry.kind))
-    .filter((entry) => [entry.name, ...entry.aliases].some((known) => forms.includes(plain(known))))
+    .filter(({ name, aliases }) => [name, ...aliases].some((known) => means(written, plain(known), [name, ...aliases])))
     .map((entry) => entry.id)
 }
 
@@ -177,6 +251,11 @@ export function compareFacts(extracted: ExtractedFacts, context: CheckContext): 
   }
   for (const id of about(turn, 'npc', 'attitude')) present.add(id)
   for (const id of about(turn, 'enemy', 'enemyHit', 'enemyDown', 'enemyFled')) present.add(id)
+  // A beat or an ending may have someone act who is not in the room.
+  const account = (context.account ?? '').replaceAll('’', "'")
+  for (const entry of all) {
+    if ((entry.kind === 'person' || entry.kind === 'enemy') && patterns(entry).some((name) => name.test(account))) present.add(entry.id)
+  }
   within(extracted.actors, present, 'actor', 'this one is not here to act', 'person', 'enemy')
 
   const down = new Set(about(turn, 'enemy', 'enemyDown'))
@@ -187,7 +266,10 @@ export function compareFacts(extracted: ExtractedFacts, context: CheckContext): 
     const { doorId, zone } = content.world.locations[here]
     const city = zone === 'city' && content.cityNames.some((name) => plain(name) === plain(extracted.endsAt!))
     const ids = meant(extracted.endsAt, all, 'place', 'door')
-    if (!city && !ids.includes(here) && !(doorId !== null && ids.includes(doorId))) {
+    // An ending may leave you somewhere its own words name.
+    const told = turn.facts.some((fact) => fact.kind === 'ending') &&
+      all.some((entry) => ids.includes(entry.id) && patterns(entry).some((name) => name.test(account)))
+    if (!city && !told && !ids.includes(here) && !(doorId !== null && ids.includes(doorId))) {
       add('place', `you do not end up here: ${extracted.endsAt}`)
     }
   }
