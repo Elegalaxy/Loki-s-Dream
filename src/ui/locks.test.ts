@@ -64,11 +64,11 @@ describe('locked ways', () => {
 
     const reason = (place: string, to: string, ...flags: string[]): string | undefined =>
       lockedWays(threadcallerStation, at(threadcallerStation, place, 'sides:open', ...flags)).find((way) => way.to === to)?.reason
-    expect(reason('listeningPost', 'officeStair')).toBe('the Office wants your word first')
-    expect(reason('listeningPost', 'officeStair', 'side:habitats')).toBe('your word is with the Free Habitats')
+    expect(reason('listeningPost', 'officeStair')).toBe('the Office wants your word first, given to Sabel Quist at the Listening Post')
+    expect(reason('listeningPost', 'officeStair', 'side:habitats')).toBe('your word is with the Free Habitats, so go over the hull from the Salvage Camp')
     expect(reason('listeningPost', 'officeStair', 'side:office')).toBeUndefined()
-    expect(reason('salvageCamp', 'outerHull')).toBe('the Free Habitats want your word first')
-    expect(reason('salvageCamp', 'outerHull', 'side:office')).toBe('your word is with the Office')
+    expect(reason('salvageCamp', 'outerHull')).toBe('the Free Habitats want your word first, given to Kit Osei at the Salvage Camp')
+    expect(reason('salvageCamp', 'outerHull', 'side:office')).toBe('your word is with the Office, so take the Office’s way up from the Listening Post')
     expect(reason('salvageCamp', 'outerHull', 'side:habitats')).toBeUndefined()
   })
 

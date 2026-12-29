@@ -30,16 +30,16 @@ export const story: StoryText = {
     officeStair: {
       name: 'the Office’s way up',
       knownWhen: 'sides:open',
-      cases: [{ flag: 'side:habitats', text: 'your word is with the Free Habitats' }],
-      otherwise: 'the Office wants your word first',
+      cases: [{ flag: 'side:habitats', text: 'your word is with the Free Habitats, so go over the hull from the Salvage Camp' }],
+      otherwise: 'the Office wants your word first, given to Sabel Quist at the Listening Post',
     },
     outerHull: {
       name: 'the way over the hull',
       knownWhen: 'sides:open',
-      cases: [{ flag: 'side:office', text: 'your word is with the Office' }],
-      otherwise: 'the Free Habitats want your word first',
+      cases: [{ flag: 'side:office', text: 'your word is with the Office, so take the Office’s way up from the Listening Post' }],
+      otherwise: 'the Free Habitats want your word first, given to Kit Osei at the Salvage Camp',
     },
-    turningGate: { name: 'the way to the line', knownWhen: 'ansel:found', cases: [], otherwise: 'first decide what to do about Ansel' },
+    turningGate: { name: 'the way to the line', knownWhen: 'ansel:found', cases: [], otherwise: 'first decide what to do about Ansel, up in the Answering Room' },
   },
   opening:
     'Threadcaller Station hangs at the seam of mapped space. ' +
@@ -52,15 +52,15 @@ export const story: StoryText = {
     theRoll: 'the station already counts you aboard, and its inner doors will not open twice for one name, so yours must come off the board on the Muster Deck, past the Stores Cage',
     theReplies: 'the replies are being written aboard, in your own hand, and the Listening Post will want to hear of it',
     theSides: 'Sabel Quist wants the line kept secret, Kit Osei at the Salvage Camp wants it heard by everyone, and each asks for your word',
-    theAnswerer: 'the one who answers is Ansel Vey, who was you before you were',
+    theAnswerer: 'the one who answers is Ansel Vey, an earlier you who took another name',
     theLine: 'the far end is listening, and what it hears next is yours to settle',
   },
   decisions: {
     'name:struck': 'your old name is off the board, and the inner doors open to you',
-    'side:office': 'you have given your word to Sabel Quist',
-    'side:habitats': 'you have given your word to the Free Habitats',
-    'ansel:relieved': 'you bring Ansel down from the desk',
-    'ansel:answering': 'you leave Ansel to go on answering',
+    'side:office': 'you have given your word to Sabel Quist, and the Office’s way up the Antenna Mast is open from the Listening Post',
+    'side:habitats': 'you have given your word to the Free Habitats, and their way over the hull is open from the Salvage Camp',
+    'ansel:relieved': 'you lead Ansel down from the desk, and the way on to the line opens from the Listening Post',
+    'ansel:answering': 'you leave Ansel to go on answering, and the way on to the line opens from the Listening Post',
   },
   endings: {
     silent: {

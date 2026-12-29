@@ -53,7 +53,7 @@ The signal ranks are how the old crew marked a hand, lowest first: Static, Murmu
 Hands aboard name their crafts in plain words. Wrench Arm is the strength that comes of turning seized bolts. Dead Quiet is moving so that the deck does not ring. Open Channel is knowing how to talk so that people keep talking. Signal Eye reads what has been left behind. Steady Hands lifts and uses things before anyone objects. Cold Reserve keeps a walker moving when the charge is nearly gone.
 
 ## Places on the Ring
-- The Long Sleep Pod: a padded berth under a curved lid in a small dim bay, with a console beside it and a shelf for folded blankets.
+- The Long Sleep Pod: a padded bed under a curved lid in a small dim bay, with a console beside it and a shelf for folded blankets.
 - The Ring Galley: a warm curved room with a long table bolted to the floor, urns, tin bowls and the smell of boiled grain.
 - The Stores Cage: a mesh wall and a hatch counter, with shelves of numbered tins behind and a ledger on a chain.
 - The Spoke Junction: a round chamber where the spokes meet, with heavy inner doors and a port full of turning stars.

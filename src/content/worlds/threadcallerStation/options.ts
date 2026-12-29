@@ -40,7 +40,7 @@ export const options: AuthoredOption[] = [
 
   // Beat 5: the one who answers.
   option('relieve', 'answeringRoom', 'gambit', { action: 'improvise', approach: 'finesse' },
-    'Slip the headset off Ansel and take them down', { beat: 'theAnswerer', setsFlag: 'ansel:relieved', excludes: ANSEL }),
+    'Ease the headset off Ansel and lead them down', { beat: 'theAnswerer', setsFlag: 'ansel:relieved', excludes: ANSEL }),
   option('letAnswer', 'answeringRoom', 'diplomatic', { action: 'talk', target: 'ansel', manner: 'persuade' },
     'Tell Ansel to go on answering', { beat: 'theAnswerer', setsFlag: 'ansel:answering', excludes: ANSEL }),
 
@@ -52,7 +52,7 @@ export const options: AuthoredOption[] = [
   option('goAcross', 'openLine', 'gambit', { action: 'improvise', approach: 'cunning' },
     'Step into the line and answer in person', { beat: 'theLine', ending: 'across' }),
 
-  gambit('mothGambit', 'bunkRows', 'staticMoth', 'Walk into the static moths swinging'),
+  gambit('mothGambit', 'bunkRows', 'staticMoth', 'Wade into the static moth swinging'),
   gambit('walkerGambit', 'sortingFloor', 'cargoWalker', 'Climb the cargo walker while it moves'),
   gambit('suitGambit', 'officeStair', 'hollowSuit', 'Tackle the hollow suit down the stair'),
   gambit('humGambit', 'quietSpan', 'overhum', 'Run straight through the Overhum'),
