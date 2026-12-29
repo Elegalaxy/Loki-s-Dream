@@ -130,3 +130,19 @@ describe('store with two worlds', () => {
     expect(storage.values.get(SAVE_KEY)).toBe('not json')
   })
 })
+
+describe('the world played last', () => {
+  it('is the one started or continued, and outlives the store', () => {
+    const storage = memory()
+    const first = createStore([ebbDoors, OTHER], storage, () => 'store-seed')
+    expect(first.getSnapshot().lastWorld).toBeNull()
+    first.newGame(ID, STATS, false)
+    first.newGame(OTHER.world.id, STATS, false)
+    first.toStart()
+    expect(first.getSnapshot().lastWorld).toBe(OTHER.world.id)
+    const second = createStore([ebbDoors, OTHER], storage, () => 'store-seed')
+    second.continueGame(ID)
+    second.toStart()
+    expect(second.getSnapshot().lastWorld).toBe(ID)
+  })
+})

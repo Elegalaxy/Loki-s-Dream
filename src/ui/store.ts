@@ -15,7 +15,7 @@ import type { CallUsage, LlmClient, LlmError } from '../llm/client.ts'
 import { matchIntent } from '../llm/matcher.ts'
 import { narrateTurn, type Narration } from '../llm/narrate.ts'
 import { understand } from '../llm/understand.ts'
-import { loadSave, writeSave, type KeyValue, type LoadResult, type PlainReason, type ProseEntry } from '../persist/save.ts'
+import { loadLastWorld, loadSave, writeLastWorld, writeSave, type KeyValue, type LoadResult, type PlainReason, type ProseEntry } from '../persist/save.ts'
 import { FREE_TEXT_MAX } from '../sim/constants.ts'
 import { createGame } from '../sim/game.ts'
 import { refreshScene } from '../sim/scene.ts'
@@ -72,6 +72,8 @@ export interface Snapshot {
   /** What is in each world's save slot, by world id, read when the start screen is shown. */
   saved: Record<string, LoadResult | null>
   /** Why the last action did nothing. */
+  /** The world continued or started last, if any. */
+  lastWorld: string | null
   notice: string | null
   /** Why the game is not being saved. */
   saveProblem: string | null
@@ -121,6 +123,7 @@ export function createStore(
     content,
     session: null,
     saved: Object.fromEntries(worlds.map(({ world }) => [world.id, loadSave(slot, world)])),
+    lastWorld: loadLastWorld(slot),
     notice: null,
     saveProblem: null,
     pending: null,
@@ -272,6 +275,7 @@ export function createStore(
       const content = worldOf(worldId)
       const saved = snapshot.saved[worldId]
       if (!content || !saved?.ok) return
+      writeLastWorld(slot, worldId)
       // The rules may have changed since it was saved.
       set({ content, session: { state: refreshScene(saved.state, content.world), transcript: saved.transcript } })
     },
@@ -283,6 +287,7 @@ export function createStore(
       const made = createGame(content.world, newSeed(), stats)
       if (!made.ok) return set({ notice: made.reason })
       stop()
+      writeLastWorld(slot, worldId)
       set({ content, reading: null })
       save({ state: made.state, transcript: [] }, replace, [])
     },

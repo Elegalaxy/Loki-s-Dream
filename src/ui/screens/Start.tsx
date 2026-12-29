@@ -39,14 +39,17 @@ interface Props {
   worlds: WorldContent[]
   /** By world id. */
   saved: Record<string, LoadResult | null>
+  lastWorld: string | null
   notice: string | null
   onContinue: (worldId: string) => void
   onNew: (worldId: string, stats: Record<Stat, number>, replace: boolean) => void
   onSettings: () => void
 }
 
-export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSettings }: Props) {
+export function Start({ worlds, saved: slots, lastWorld, notice, onContinue, onNew, onSettings }: Props) {
   const [chosen, setChosen] = useState(() => {
+    // The world played last; without one on record, the first with a game under way.
+    if (worlds.some(({ world }) => world.id === lastWorld)) return lastWorld
     const inPlay = worlds.find(({ world }) => {
       const slot = slots[world.id]
       return slot?.ok === true && slot.state.phase === 'play'
@@ -90,7 +93,8 @@ export function Start({ worlds, saved: slots, notice, onContinue, onNew, onSetti
 
       {saved?.ok && (
         <section className="panel saved" aria-labelledby="saved-title">
-          <h2 id="saved-title">Saved game</h2>
+          {/* The chosen card may be off a small screen, so the panel names it. */}
+          <h2 id="saved-title">{worlds.length === 1 ? 'Saved game' : `Saved game: ${content.world.name}`}</h2>
           {/* With more worlds than one, the chosen card above already shows these. */}
           {worlds.length === 1 && (
             <dl className="grid">

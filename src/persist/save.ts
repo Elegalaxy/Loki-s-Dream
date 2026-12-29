@@ -265,6 +265,25 @@ export function loadSave(storage: KeyValue, world: WorldDef): LoadResult | null 
   }
 }
 
+/** Saves carry no time, so the world played last is kept beside them. */
+export const LAST_WORLD_KEY = 'lokis-dream.lastWorld'
+
+export function loadLastWorld(storage: KeyValue): string | null {
+  try {
+    return storage.getItem(LAST_WORLD_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function writeLastWorld(storage: KeyValue, worldId: string): void {
+  try {
+    storage.setItem(LAST_WORLD_KEY, worldId)
+  } catch {
+    // Only a convenience; the save itself reports storage trouble.
+  }
+}
+
 /** `replace` overwrites a save that does not load; ask the player before passing it. */
 export function writeSave(
   storage: KeyValue,

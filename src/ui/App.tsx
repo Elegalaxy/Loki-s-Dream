@@ -48,6 +48,7 @@ export default function App() {
       <Start
         worlds={picks}
         saved={snapshot.saved}
+        lastWorld={snapshot.lastWorld}
         notice={snapshot.notice}
         onContinue={store.continueGame}
         onNew={store.newGame}
